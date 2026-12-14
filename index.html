@@ -870,7 +870,9 @@ const kgBasis=()=>`${EF.weight}kg${EF.est.weight?'(기본값)':''} 기준`;
  · 훈련 부하 = Banister TRIMP: Σ 분 × %HRR × k1·e^(k2·%HRR), 남 0.64·e^1.92x / 여 0.86·e^1.67x (Morton, Fitz-Clarke & Banister 1990)
  · 심박이 없는 기록: RPE(CR-10)를 ACSM 강도 분류표(Garber 2011)의 %HRR로 바꿔 같은 식에 넣습니다.
  · 3존 강도 분포(Seiler): 저강도 < VT1 ≤ 역치 < VT2 ≤ 고강도. VT2는 젖산역치 심박(프로필 → 가민 측정 → 없으면 HRmax의 90% 추정),
-   VT1은 VT2의 8/9(≈ HRmax 80%)로 추정합니다. 실험실 검사값이 있으면 프로필의 ‘젖산역치 심박’에 넣으세요. */
+   VT1은 VT2의 8/9(≈ HRmax 80%)로 추정합니다. 실험실 검사값이 있으면 프로필의 ‘젖산역치 심박’에 넣으세요.
+   VT1은 늘 추정값이고, VT2도 직접 잰 환기역치가 아니라 젖산역치 심박으로 대신하거나 추정한 값이라 화면에는 vtNote()로 출처를 함께 보여 줍니다.
+ · 쉬운 날(조깅·저강도)의 심박 상한은 판정과 안내 모두 VT1 하나를 씁니다(easyCap). 회복은 Z1이 목표이고 VT1은 넘지 않을 선입니다. */
 const TRIMP_K={m:[0.64,1.92],f:[0.86,1.67]};
 function trimpOf(hs){const k=TRIMP_K[EF.sex]||TRIMP_K.m,span=EF.hrMax-EF.hrRest;let t=0;
  for(const p of hs){const x=clamp((p[1]-EF.hrRest)/span,0,1);t+=(p[0]/60)*x*k[0]*Math.exp(k[1]*x)}return t}
@@ -882,6 +884,14 @@ function ltHrInfo(){
  return {v:Math.round(0.90*EF.hrMax),src:'est'}}
 function vtHr(){const lt=ltHrInfo();return {vt2:lt.v,vt1:Math.round(lt.v*8/9),src:lt.src}}
 const LT_SRC={profile:'프로필 입력값',garmin:'가민 측정값',est:'HRmax 90% 추정'};
+/* VT1·VT2가 측정값처럼 보이지 않게 출처를 붙인 문구. VT1은 언제나 추정, VT2는 젖산역치 심박(입력·가민)으로 대신하거나 추정 */
+function vtNote(vt,short){
+ const v2=vt.src==='est'?'추정: HRmax의 90%':vt.src==='garmin'?'가민이 잰 젖산역치 심박':'입력한 젖산역치 심박';
+ if(short)return `VT1≈${vt.vt1}(추정)·VT2≈${vt.vt2}bpm(${vt.src==='est'?'추정':vt.src==='garmin'?'가민 젖산역치':'입력 젖산역치'})`;
+ return vt.src==='est'?`VT1 ≈ ${vt.vt1} · VT2 ≈ ${vt.vt2}bpm — 둘 다 추정값(VT2 = HRmax의 90%, VT1 = VT2의 8/9)`
+  :`VT1 ≈ ${vt.vt1}bpm(추정: VT2의 8/9) · VT2 ≈ ${vt.vt2}bpm(${v2})`}
+/* 쉬운 날 심박 상한: VT1 바로 아래. 판정(저강도 = VT1 아래)과 안내가 같은 값을 씁니다 */
+const easyCap=vt=>(vt||vtHr()).vt1-1;
 const KIND={hit:'고강도',thr:'역치·템포',lit:'저강도 지구력',rec:'회복',str:'근력·기술'};
 const WTYPE={easy:{n:'저강도',i:'🙂',d:'대화가 되는 편한 강도'},long:{n:'장거리',i:'🛣',d:'평소보다 길게, 낮은 강도로'},tempo:{n:'템포·역치',i:'🔥',d:'편하게 힘든 강도를 꾸준히 유지'},interval:{n:'인터벌',i:'⚡',d:'빠른 구간과 쉬는 구간을 반복'},race:{n:'기록 측정',i:'🏁',d:'대회·타임 트라이얼처럼 전력으로 기록을 잰 운동'},recovery:{n:'회복',i:'🌿',d:'아주 가볍게 몸을 푸는 운동'}};
 /* 운동 유형 이름은 종목에 맞춰 부릅니다(러닝의 저강도는 ‘조깅’, 나머지는 ‘저강도’) */
@@ -936,18 +946,35 @@ function countSpikes(a,sg){
  if(tr&&tr.some(p=>p[4])){let armed=true;const hi=hrAt(0.9),lo=hrAt(0.84);for(const p of tr){const h=p[4];if(!h)continue;if(armed&&h>=hi){n++;armed=false}else if(h<lo)armed=true}return n}
  sg.forEach(s=>{if(s.maxHr&&s.maxHr>=hrAt(0.88)&&(s.maxHr-(s.avgHr||s.maxHr))>=8)n++});return n;
 }
+/* 디커플링·표류 계산 구간: 워밍업과 쿨다운을 뺀 본 운동만 봅니다.
+   Smyth 외(Sports Med 2022)는 시작·끝 구간을 ‘갑작스런 페이스 변화에 따른 왜곡’을 피하려고 빼고 계산했어요.
+   랩에 워밍업·쿨다운 표시가 있으면 그 랩을, 없으면 앞 10분·끝 5분을 뺍니다. 남는 본 운동이 20분 미만이면 계산하지 않습니다.
+   인터벌 세션은 analyze()에서 아예 계산하지 않습니다(강도가 오르내려 심박:페이스 비율이 의미를 잃음). */
+const DRIFT_WU=600,DRIFT_CD=300,DRIFT_MIN=1200,WU_RE=/워밍업|웜업|warm\s*-?\s*up/i,CD_RE=/쿨다운|쿨\s*다운|정리\s*운동|cool\s*-?\s*down/i;
+function driftWindow(T,sg){
+ const ls=(sg||[]).filter(s=>s.duration>0);let w=0,c=0,i=0,j=ls.length-1;
+ while(i<ls.length&&WU_RE.test(ls[i].label||'')){w+=ls[i].duration;i++}
+ while(j>=i&&CD_RE.test(ls[j].label||'')){c+=ls[j].duration;j--}
+ const lw=w>0,lc=c>0;if(!lw)w=DRIFT_WU;if(!lc)c=DRIFT_CD;
+ return {t0:w,t1:T-c,w,c,lw,lc,i0:i,i1:j}}
 function calcDrift(a,sg){
  let h1={t:0,d:0,hb:0},h2={t:0,d:0,hb:0};
- const tr=a.track,mt=a.mt;
- if(mt&&mt.h&&mt.h.length>3){const N=mt.h.length;mt.h.forEach((hr,i)=>{if(!hr)return;const h=i<N/2?h1:h2;h.t+=mt.s;h.d+=(mt.d&&mt.d[i])||0;h.hb+=hr*mt.s})}
+ const tr=a.track,mt=a.mt;let win=null;
+ if(mt&&mt.h&&mt.h.length>3){const N=mt.h.length;win=driftWindow(N*mt.s,sg);const mid=(win.t0+win.t1)/2;
+ mt.h.forEach((hr,i)=>{if(!hr)return;const tm=(i+0.5)*mt.s;if(tm<win.t0||tm>win.t1)return;const h=tm<mid?h1:h2;h.t+=mt.s;h.d+=(mt.d&&mt.d[i])||0;h.hb+=hr*mt.s})}
  else if(tr&&tr.length>20&&tr.some(p=>p[4])){
- const c=trackCum(tr),T=tr[tr.length-1][3]-tr[0][3];
- for(let i=1;i<tr.length;i++){const dt=tr[i][3]-tr[i-1][3];if(dt<=0||dt>180||!tr[i][4])continue;const h=(tr[i][3]-tr[0][3])<=T/2?h1:h2;h.t+=dt;h.d+=c[i]-c[i-1];h.hb+=tr[i][4]*dt}
+ const c=trackCum(tr),T=tr[tr.length-1][3]-tr[0][3];win=driftWindow(T,sg);const mid=(win.t0+win.t1)/2;
+ for(let i=1;i<tr.length;i++){const dt=tr[i][3]-tr[i-1][3];if(dt<=0||dt>180||!tr[i][4])continue;const tm=tr[i][3]-tr[0][3];if(tm<win.t0||tm>win.t1)continue;const h=tm<mid?h1:h2;h.t+=dt;h.d+=c[i]-c[i-1];h.hb+=tr[i][4]*dt}
  }else{
- const ss=sg.filter(s=>s.duration&&s.avgHr);if(ss.length<2)return null;
- const T=sum(ss,s=>s.duration);let acc=0;
- ss.forEach(s=>{const mid=acc+s.duration/2;acc+=s.duration;const h=mid<=T/2?h1:h2;h.t+=s.duration;h.d+=(s.distance||0);h.hb+=s.avgHr*s.duration});
+ const all=sg.filter(s=>s.duration&&s.avgHr);if(all.length<2)return null;
+ const T=sum(sg.filter(s=>s.duration>0),s=>s.duration);win=driftWindow(T,sg);
+ /* 랩 단위: 가운데 시점이 계산 구간 안에 드는 랩만 씁니다 */
+ let acc=0;const ss=[];sg.forEach(s=>{if(!(s.duration>0))return;const m=acc+s.duration/2;acc+=s.duration;if(s.avgHr&&m>=win.t0&&m<=win.t1)ss.push(s)});
+ if(ss.length<2)return null;
+ const TT=sum(ss,s=>s.duration);let ac2=0;
+ ss.forEach(s=>{const m=ac2+s.duration/2;ac2+=s.duration;const h=m<=TT/2?h1:h2;h.t+=s.duration;h.d+=(s.distance||0);h.hb+=s.avgHr*s.duration});
  }
+ if(!win||h1.t+h2.t<DRIFT_MIN)return null;
  if(!h1.t||!h2.t)return null;
  const hr1=h1.hb/h1.t,hr2=h2.hb/h2.t;
  const end=SP(a.sport).end&&h1.d>0&&h2.d>0;
@@ -957,7 +984,8 @@ function calcDrift(a,sg){
  /* 5% 기준은 Friel의 현장 규칙(일정 강도 유산소 세션용). 인터벌처럼 강도가 오르내리는 세션에서는 의미가 약합니다. */
  if(type==='pa'){ if(pct<5){st='5% 미만 — 이 시간·강도에 유산소 지구력이 충분해요';lv='good'}else if(pct<10){st='5% 이상 — 후반 효율 저하(유산소 지구력·보급·더위 점검)';lv='warn'}else{st='10% 이상 — 후반에 크게 벌어짐(오버페이스·연료 부족 가능)';lv='crit'} }
  else{ if(pct<6){st='후반 심박 상승이 작아요';lv='good'}else if(pct<12){st='후반 심박이 올라갔어요(누적 피로)';lv='info'}else{st='후반 심박이 크게 올랐어요 — 휴식 간격·세트 구성 점검';lv='warn'} }
- return {pct:r1(pct),type,hr1:Math.round(hr1),hr2:Math.round(hr2),sp1:h1.d/h1.t,sp2:h2.d/h2.t,st,lv};
+ const ex=`${win.lw?`워밍업 랩 ${Math.round(win.w/60)}분`:`앞 ${Math.round(win.w/60)}분`}·${win.lc?`쿨다운 랩 ${Math.round(win.c/60)}분`:`끝 ${Math.round(win.c/60)}분`}을 빼고 본 운동 ${Math.round((h1.t+h2.t)/60)}분을 전반·후반으로 비교`;
+ return {pct:r1(pct),type,hr1:Math.round(hr1),hr2:Math.round(hr2),sp1:h1.d/h1.t,sp2:h2.d/h2.t,st,lv,ex};
 }
 function gradeScore(g){
  if(g==null)return null;g=String(g).trim().toUpperCase();
@@ -1026,6 +1054,8 @@ function analyze(a){
  }
  R.kind=sessionKind(a,R);
  R.hard=R.kind==='hit'||(rpe!=null&&rpe>=8)||(R.kind==='thr'&&tiz[1]>=1800)||!!(R.str&&R.str.rir!=null&&R.str.rir<=1);
+ /* 인터벌 세션은 디커플링·표류를 계산하지 않습니다(빠른 구간·쉬는 구간이 섞여 전반·후반 비교가 의미를 잃음) */
+ if(a.sport!=='tri'&&WT_SP.includes(a.sport)&&dur>=1200){const W=wtOf(a,R);if(W.k==='interval'){R.drift=null;R.driftSkip='interval'}}
  R.loadBy={};
  if(R.legs){const tot=sum(R.legs,x=>x.load)||1;R.legs.forEach(x=>{if(SP_ORDER.includes(x.sport))R.loadBy[x.sport]=(R.loadBy[x.sport]||0)+load*x.load/tot})}
  else if(SP_ORDER.includes(a.sport))R.loadBy[a.sport]=load;
@@ -1325,9 +1355,10 @@ function wtFeedback(a,R,W){
  if(R.hsT)add(pz(0)>=80?'good':'info',`저강도 비율 ${pz(0)}% — ${pz(0)>=80?'장거리 목적(유산소 기반)에 맞게 편하게 달렸어요':'장거리치고 강도가 높은 편이에요. 회복에 시간이 더 걸릴 수 있어요'}`);
  if(R.dur>=5400)add('info',`${fmtDur(R.dur)} 운동 — 90분이 넘으면 시간당 탄수화물 30~60g, 2시간 30분이 넘으면 최대 90g이 권장돼요(Jeukendrup 2014)`)}
  if(k==='easy'||k==='recovery'){
- const cap=k==='recovery'?zoneLo(1)-1:zoneLo(2)-1,lim=k==='recovery'?5:15;
- if(R.hsT){const hi=100-pz(0);add(hi>lim?'warn':'good',hi>lim?`${wtN(k,a.sport)}인데 VT1(첫 번째 역치) 위 강도가 ${hi}%예요 — 심박 ${cap}bpm 이하로 더 천천히 하세요. 쉬운 날이 쉬워야 힘든 날을 제대로 할 수 있어요(Seiler 2010)`:`VT1 아래 강도 ${pz(0)}% — ${wtN(k,a.sport)} 목적에 맞게 편하게 했어요`)}
- else add('info',`${jo(wtN(k,a.sport),'은','는')} 대화가 가능한 편한 강도(심박 ${cap}bpm 이하)로 하는 게 좋아요`)}
+ /* 판정과 안내가 같은 선(VT1)을 씁니다. 회복은 Z1이 목표라 안내에 Z1을 덧붙입니다 */
+ const vc=easyCap(R.vt),z1=zoneLo(1)-1,lim=k==='recovery'?5:15,go=k==='recovery'?`회복은 Z1(심박 ${z1}bpm 이하)에서 아주 가볍게 하세요.`:`심박 ${vc}bpm 이하로 더 천천히 하세요.`;
+ if(R.hsT){const hi=100-pz(0);add(hi>lim?'warn':'good',hi>lim?`${wtN(k,a.sport)}인데 VT1(첫 번째 역치, 추정 ${R.vt.vt1}bpm) 위 강도가 ${hi}%예요 — ${go} 쉬운 날이 쉬워야 힘든 날을 제대로 할 수 있어요(Seiler 2010)`:`VT1(추정 ${R.vt.vt1}bpm) 아래 강도 ${pz(0)}% — ${wtN(k,a.sport)} 목적에 맞게 편하게 했어요`)}
+ else add('info',k==='recovery'?`${jo(wtN(k,a.sport),'은','는')} Z1(심박 ${z1}bpm 이하)에서 아주 가볍게 하세요. 늦어도 VT1(추정 ${R.vt.vt1}bpm) 아래예요`:`${jo(wtN(k,a.sport),'은','는')} 대화가 가능한 편한 강도, 심박 ${vc}bpm 이하(VT1 아래, 추정)로 하는 게 좋아요`)}
  return F}
 function wtRowHTML(a,W){if(!W||!W.auto&&!W.man)return '';
  const auto=W.auto&&W.auto.k;
@@ -1342,8 +1373,9 @@ function diagnose(a,R){
  const D=[],add=(lv,t)=>D.push({lv,t});
  const pm=R.pctMax*100,pz=i=>Math.round(R.tiz[i]/R.tT*100);
  const W=wtOf(a,R);if(W.k)add('info',`운동 유형: ${WTYPE[W.k].i} ${wtN(W.k,a.sport)}${W.man?' (직접 고름)':` (자동 분류 · ${wtWhy(W)} 기준)`}`);
- if(R.kind&&R.hsT&&R.kind!=='str')add('info',`강도 분포: ${KIND[R.kind]} — 저강도 ${pz(0)}% · 역치 ${pz(1)}% · 고강도 ${pz(2)}% (3존 기준 VT1≈${R.vt.vt1} · VT2≈${R.vt.vt2}bpm, ${LT_SRC[R.vt.src]})`);
- if(R.drift&&W.k!=='interval'){add(R.drift.lv,`${R.drift.type==='pa'?'페이스:심박 디커플링':'심박 표류'} ${R.drift.pct}% · ${R.drift.st}`)}
+ if(R.kind&&R.hsT&&R.kind!=='str')add('info',`강도 분포: ${KIND[R.kind]} — 저강도 ${pz(0)}% · 역치 ${pz(1)}% · 고강도 ${pz(2)}% (3존 기준 ${vtNote(R.vt)})`);
+ if(R.drift&&W.k!=='interval'){add(R.drift.lv,`${R.drift.type==='pa'?'페이스:심박 디커플링':'심박 표류'} ${R.drift.pct}% · ${R.drift.st} (${R.drift.ex})`)}
+ else if(R.driftSkip==='interval')add('info','인터벌 세션이라 디커플링은 계산하지 않았어요 — 빠른 구간과 쉬는 구간이 섞이면 전반·후반 비교가 의미를 잃어요(일정 강도 세션에서만 봐요)');
  if(W.k)wtFeedback(a,R,W).forEach(x=>D.push(x));
  if(a.sport==='run'||a.sport==='tri'){
  const rr=a.sport==='run'?R:R.legs&&R.legs.find(x=>x.sport==='run');
@@ -1378,12 +1410,12 @@ function diagnose(a,R){
  return D;
 }
 function nextRx(a,R){
- const out=[],z2=`${zoneLo(2)-1}bpm 이하`,W=wtOf(a,R);
+ const out=[],low=`VT1 아래, 심박 ${easyCap(R.vt)}bpm 이하`,W=wtOf(a,R);
  if(W.k==='race')out.push('기록 측정 뒤에는 며칠 가볍게 — 5K·10K는 3~5일, 하프는 1~2주, 풀코스는 2~3주쯤 강도 훈련을 쉬는 게 흔한 현장 관행이에요. 그동안은 Z1~Z2 저강도로 회복하세요.');
  if(W.k==='interval')out.push('이번 반복이 고르게 끝났다면 다음 인터벌에서는 반복을 1회 늘리거나 목표 페이스를 1~2% 올려 보세요. 끝으로 갈수록 느려졌다면 쉬는 시간을 늘리는 게 먼저예요.');
  if(W.k==='long')out.push(`장거리 다음 날은 쉬거나 30분 안쪽의 ${jo(wtN('recovery',a.sport),'이','가')} 좋아요.`);
- if((W.k==='easy'||W.k==='recovery')&&R.hsT&&R.tiz[0]/R.tT<0.85)out.push(`다음 ${jo(wtN(W.k,a.sport),'은','는')} 심박 ${W.k==='recovery'?zoneLo(1)-1:zoneLo(2)-1}bpm을 넘지 않게 — 숨이 차지 않고 대화가 되는 속도면 충분해요.`);
- if(R.hard)out.push(`다음 고강도 세션까지 48시간 이상 두세요. 그 사이에는 Z1~Z2(${z2})나 휴식 — 고강도 뒤 자율신경 회복에는 48시간 이상이 걸려요(Stanley 2013).`);
+ if((W.k==='easy'||W.k==='recovery')&&R.hsT&&R.tiz[0]/R.tT<0.85)out.push(`다음 ${jo(wtN(W.k,a.sport),'은','는')} 심박 ${W.k==='recovery'?`${zoneLo(1)-1}bpm(Z1)`:`${easyCap(R.vt)}bpm(VT1 아래)`}을 넘지 않게 — 숨이 차지 않고 대화가 되는 속도면 충분해요.`);
+ if(R.hard)out.push(`다음 고강도 세션까지 48시간 이상 두세요. 그 사이에는 저강도(${low})나 휴식 — 고강도 뒤 자율신경 회복에는 48시간 이상이 걸려요(Stanley 2013).`);
  else if(R.kind==='thr')out.push('역치 강도 뒤에는 24~48시간 지나서 다음 강도 훈련을 넣으세요(Stanley 2013).');
  else if(R.kind==='lit'||R.kind==='rec')out.push('저강도 세션은 보통 24시간 안에 회복돼요. 컨디션이 좋으면 내일 강도 훈련을 넣을 수 있어요.');
  if(R.drift&&R.drift.pct>=5&&R.drift.type==='pa')out.push('디커플링 5% 이상 — 이 시간·강도를 버틸 유산소 지구력을 더 쌓을 때예요. Z2 장거리(75~120분)를 주 1~2회, 60분 넘는 세션에는 탄수화물 30~60g/h(Jeukendrup 2014).');
@@ -1494,7 +1526,7 @@ function fatigue(){
  const W=EF.weight,h7=aggregate(7).dur/3600/7;
  const cb=h7<0.5?[3,5]:h7<1.25?[5,7]:h7<3?[6,10]:[8,12];
  const recs=[
- `<b>고강도 사이 휴식</b> 다음 고강도 훈련까지 ${lvl==='good'?'48시간':'48~72시간'} — 그 사이에는 Z1~Z2로만 <span class="dim">(Stanley 2013)</span>`,
+ `<b>고강도 사이 휴식</b> 다음 고강도 훈련까지 ${lvl==='good'?'48시간':'48~72시간'} — 그 사이에는 저강도(VT1 아래, 심박 ${easyCap()}bpm 이하)로만 <span class="dim">(Stanley 2013)</span>`,
  `<b>회복 운동</b> 20~40분, 심박 ${zoneLo(1)-1}bpm 이하(Z1) — 가벼운 조깅·가벼운 자전거·수영 드릴`,
  `<b>탄수화물</b> 운동 뒤 4시간 동안 시간당 ${Math.round(W*1.0)}~${Math.round(W*1.2)}g(1.0~1.2g/kg), 하루 ${Math.round(W*cb[0])}~${Math.round(W*cb[1])}g(${cb[0]}~${cb[1]}g/kg · 최근 하루 평균 ${r1(h7)}시간 훈련 기준) <span class="dim">(ACSM 2016)</span>`,
  `<b>단백질</b> 끼니당 ${Math.round(W*0.25)}~${Math.round(W*0.3)}g(0.25~0.3g/kg)을 3~5시간 간격, 하루 ${Math.round(W*1.2)}~${Math.round(W*2.0)}g(1.2~2.0g/kg) · 취침 전 카제인 30~40g <span class="dim">(ACSM 2016 · ISSN 2017)</span>`,
@@ -3686,7 +3718,7 @@ if(!(o&&o.noLoad)&&date===hToday()&&ACTS.length){const ls=loadStatus(),soon=ls.h
  else if((ls.acwr!=null&&ls.acwr>1.3)||soon)parts.push({k:'훈련 부하',delta:-6,txt:soon?`고강도 세션 뒤 ${Math.round(ls.hardH)}시간`:`단기·장기 부하 비율 ${r2(ls.acwr)}`})}
  const score=clamp(Math.round(75+sum(parts,p=>p.delta)),5,100),lvl=score>=75?'good':score>=55?'warn':'crit';
  const rx=lvl==='good'?'계획한 훈련을 그대로 해도 좋아요. 고강도는 워밍업 뒤 몸 상태를 확인하고 시작하세요.'
- :lvl==='warn'?`강도를 한 단계 낮추세요. Z2 이하(심박 ${zoneLo(2)-1}bpm 이하) 위주로 하고, 인터벌·레이스 페이스는 미루는 편이 좋아요.`
+ :lvl==='warn'?`강도를 한 단계 낮추세요. 저강도(VT1 아래, 심박 ${easyCap()}bpm 이하) 위주로 하고, 인터벌·레이스 페이스는 미루는 편이 좋아요.`
  :`오늘은 쉬거나 Z1 회복 운동(심박 ${zoneLo(1)-1}bpm 이하, 20~40분)만 하세요. 수면과 수분·탄수화물 보충이 먼저예요.`;
  return {score,lvl,parts,rx,label:lvl==='good'?'좋음':lvl==='warn'?'주의':'회복 필요'}}
 /* 최근 1주와 그 전 4주를 비교한 관찰 목록 */
@@ -4069,14 +4101,14 @@ function coachToday(){
  rx=`오늘 ${done.length}개 세션 · 훈련 부하 ${ld}. 운동 뒤 4시간 동안 탄수화물을 시간당 ${Math.round(W)}~${Math.round(W*1.2)}g, 단백질은 끼니마다 ${Math.round(W*0.25)}~${Math.round(W*0.3)}g 챙기세요.`;
  why.unshift(hard?'오늘 고강도 세션을 했어요 — 내일은 저강도나 휴식이 알맞아요(48시간 간격)':'오늘은 저강도 위주였어요 — 컨디션이 좋으면 내일 강도 훈련도 가능해요');
  }else if(lv==='crit'){say='오늘은 쉬어 가요';rx=`완전 휴식이나 Z1 회복 운동 20~40분(심박 ${z1}bpm 이하). 오늘은 잠과 식사가 훈련이에요.`}
- else if(lv==='warn'){say='오늘은 가볍게, 저강도로';rx=`Z1~Z2로 45~75분(심박 ${z2b}bpm 이하). 인터벌과 레이스 페이스는 미루세요.`}
+ else if(lv==='warn'){say='오늘은 가볍게, 저강도로';rx=`저강도로 45~75분(VT1 아래, 심박 ${easyCap()}bpm 이하). 인터벌과 레이스 페이스는 미루세요.`}
  else if((ls.hardH==null||ls.hardH>=48)&&(lowP==null||lowP>=80)){
  say='강도 훈련을 넣기 좋은 날이에요';
  rx=`예: 4×8분을 최대심박의 약 90%(${hi[0]}~${hi[1]}bpm)로, 사이 2분 회복. 계획한 강도 세션이 있으면 그대로 하세요.`;
  why.unshift(ls.hardH==null?'최근 고강도 세션 기록이 없어요':`마지막 고강도 세션 뒤 ${Math.round(ls.hardH)}시간이 지났어요`);
  if(lowP!=null)why.push(`최근 28일 저강도 비율 ${Math.round(lowP)}% (권장 약 80% 이상)`);
  }else{
- say='오늘은 저강도 지구력';rx=`Z2로 60~90분(심박 ${z2a}~${z2b}bpm). 옆 사람과 대화가 되는 강도를 지키세요.`;
+ say='오늘은 저강도 지구력';rx=`Z2로 60~90분(심박 ${z2a}~${z2b}bpm). 옆 사람과 대화가 되는 강도로, VT1(심박 ${easyCap()}bpm 이하)은 넘지 마세요.`;
  if(lowP!=null&&lowP<80)why.unshift(`최근 28일 저강도 비율 ${Math.round(lowP)}% — 권장(약 80% 이상)보다 낮아요. 쉬운 날을 더 쉽게`);
  else if(ls.hardH!=null)why.unshift(`마지막 고강도 세션 뒤 ${Math.round(ls.hardH)}시간 — 48시간이 지나면 강도 훈련을 넣을 수 있어요`);
  }
@@ -4527,7 +4559,7 @@ function renderHome(){
  <div class="card" id="tidCard"><h3>⚖️ 강도 분포<span class="sub">지구력 종목 · 3존 모델</span></h3>
  ${hasT?`<div class="split"><i style="width:${lowP}%;background:#5b7fa6;color:#fff">저강도 ${Math.round(lowP)}%</i><i style="width:${thrP}%;background:#c9a227">${thrP>=9?`역치 ${Math.round(thrP)}%`:''}</i><i style="width:${hiP}%;background:#e0662b">${hiP>=9?`고강도 ${Math.round(hiP)}%`:''}</i></div>
  <div class="small mute" style="margin-top:8px">저강도 ${Math.round(lowP)} : 역치 ${Math.round(thrP)} : 고강도 ${Math.round(hiP)} · ${lowP>=80?lvlTag('good','저강도 80% 이상'):lvlTag('warn','저강도 비율이 낮아요 — 쉬운 날은 더 쉽게')}${lowP>=80&&hiP<2&&T.n>=6?' '+lvlTag('info','고강도 자극이 거의 없어요'):''}</div>
- <div class="small dim" style="margin-top:8px">정상급 지구력 선수는 훈련의 약 80%를 첫 번째 역치(VT1) 아래 저강도로 해요(Seiler 2010). 시간 기준으로는 저강도가 85~90%를 넘는 일이 흔해요. 경계: VT1 ≈ ${vt.vt1}bpm · VT2 ≈ ${vt.vt2}bpm (${LT_SRC[vt.src]})</div>`:'<div class="small dim">심박이 기록된 지구력 운동이 있으면 표시돼요.</div>'}
+ <div class="small dim" style="margin-top:8px">정상급 지구력 선수는 훈련의 약 80%를 첫 번째 역치(VT1) 아래 저강도로 해요(Seiler 2010). 시간 기준으로는 저강도가 85~90%를 넘는 일이 흔해요. 경계: ${vtNote(vt)}</div>`:'<div class="small dim">심박이 기록된 지구력 운동이 있으면 표시돼요.</div>'}
  <h4>5존 체류 시간 <span class="dim" style="font-weight:500">(${zoneBasis()})</span></h4>${zoneBar(T.zones,zt)}</div>
  ${prCard()}
  <div class="card"><h3>🕒 최근 활동<span class="sub"><button class="chip" style="min-height:36px" data-act="tab" data-v="acts">전체 보기</button></span></h3>${ACTS.slice(0,4).map(actItem).join('')}</div>
@@ -4665,11 +4697,11 @@ function renderDetail(a,el){
  <div class="card"><h3>❤️ 심박 정밀 분석</h3>
  <div class="kpis">${kpi(R.drift?`${R.drift.pct}<small>%</small>`:'—',R.drift&&R.drift.type==='hr'?'심박 표류':'디커플링 (Pa:HR)',R.drift?`${R.drift.hr1}→${R.drift.hr2}bpm`:'')}
  ${kpi(R.ei??'—','효율지수',R.ei?(a.sport==='bike'&&R.avgPower?'W/bpm':'m/min/bpm'):'')}${kpi(`${Math.round(R.pctInt*100)}<small>%</small>`,`${intName()} 대비 평균`,EF.method==='hrr'?`HRmax의 ${Math.round(R.pctMax*100)}%`:'')}</div>
- ${R.drift?`<div style="margin-top:10px">${lvlTag(R.drift.lv,R.drift.st)}</div>`:''}
+ ${R.drift?`<div style="margin-top:10px">${lvlTag(R.drift.lv,R.drift.st)}</div><div class="small dim" style="margin-top:6px">${esc(R.drift.ex)}</div>`:R.driftSkip==='interval'?'<div class="small dim" style="margin-top:10px">인터벌 세션은 디커플링을 계산하지 않아요(일정 강도 세션에서만 의미가 있어요)</div>':''}
  ${R.legDrift?`<div class="small mute" style="margin-top:8px">${R.legs.map((l,i)=>l.drift&&l.sport!=='trans'?`${SP(l.sport).i} ${l.drift.pct}%`:'').filter(Boolean).join(' · ')} (종목별 표류)</div>`:''}
  <h4>심박 존 체류 시간 <span class="dim" style="font-weight:500">(${zoneBasis()})</span></h4>${zoneBar(R.zones,R.zT)}
  <div class="small mute" style="margin-top:8px">Z5 도달 ${R.spikes}회 (${Math.ceil(hrAt(0.9)-1e-9)}bpm 이상)</div>
- ${R.hsT?`<h4>3존 강도 분포 <span class="dim" style="font-weight:500">(VT1 ≈ ${R.vt.vt1} · VT2 ≈ ${R.vt.vt2}bpm · ${LT_SRC[R.vt.src]})</span></h4>
+ ${R.hsT?`<h4>3존 강도 분포 <span class="dim" style="font-weight:500">(${vtNote(R.vt)})</span></h4>
  <div class="split">${[['저강도','#5b7fa6','#fff'],['역치','#c9a227','#0b0d10'],['고강도','#e0662b','#0b0d10']].map((z,i)=>{const p=R.tiz[i]/R.tT*100;return `<i style="width:${p}%;background:${z[1]};color:${z[2]}">${p>=14?`${z[0]} ${Math.round(p)}%`:''}</i>`}).join('')}</div>
  <div class="small dim" style="margin-top:6px">저강도 ${fmtDur(R.tiz[0])} · 역치 ${fmtDur(R.tiz[1])} · 고강도 ${fmtDur(R.tiz[2])}</div>`:''}</div>
  <div class="card"><h3>🧭 퍼포먼스 진단</h3><ul class="clean">${D.map(d=>`<li><span class="k">${{good:'✅',warn:'⚠️',crit:'⛔',info:'•'}[d.lv]}</span><span>${esc(d.t)}</span></li>`).join('')}</ul></div>
@@ -5092,7 +5124,7 @@ const REFS=[
  ['VO₂max 추정(러닝)','3.5 + (러닝 산소 비용 − 3.5) ÷ %HRR, 러닝별 값의 중앙값','Daniels & Gilbert 1979 · Swain & Leutholtz, MSSE 1997','A (현장 추정, 오차 큼)'],
  ['VDOT · 역치(T) 페이스','VO₂(속도) ÷ 지속 시간별 %VO₂max · T페이스 = VDOT의 88% 강도','Daniels & Gilbert, Oxygen Power 1979 · Daniels’ Running Formula','A/B'],
  ['레이스 기록 예상','T2 = T1 × (D2/D1)^1.06','Riegel, American Scientist 1981 · 풀코스 과소 예측: Vickers & Vertosick, BMC Sports Sci Med Rehabil 2016','A'],
- ['페이스:심박 디커플링','(전반 효율 − 후반 효율) ÷ 전반 효율. 5% 미만이면 양호','Friel(TrainingPeaks) · 관련 개념 ‘durability’: Maunder 외, Sports Med 2021','B'],
+ ['페이스:심박 디커플링','(전반 효율 − 후반 효율) ÷ 전반 효율. 5% 미만이면 양호. 워밍업·쿨다운을 빼고 본 운동만, 인터벌 세션은 계산하지 않음','Friel(TrainingPeaks) · 시작·끝 구간 제외: Smyth 외, Sports Med 2022 · 관련 개념 ‘durability’: Maunder 외, Sports Med 2021','B'],
  ['러닝 케이던스','선호 케이던스에서 5~10% 올리면 무릎·고관절 부하 감소','Heiderscheit 외, MSSE 2011','A'],
  ['1RM 추정','중량 × (1 + 반복 수/30). 10회 이하에서 믿을 만해요.','Epley 1985','B'],
  ['칼로리(기기 값이 없을 때)','%HRR ≈ %VO₂R → VO₂ × 체중 × 5kcal/L. 웨이트·클라이밍·크로스핏은 심박이 산소 소비를 과대평가해 0.75~0.95배로 낮춰요(이 보정만 앱 자체 값).','Swain & Leutholtz 1997 · ACSM 지침','A (추정)'],
@@ -5425,7 +5457,7 @@ function llmSessionText(a,R){
  const n=(v,d)=>v==null||!isFinite(v)?'':+(+v).toFixed(d||0),pc=(x,t)=>Math.round(x/(t||1)*100),j=arr=>arr.filter(Boolean).join(' · ');
  L.push(`[세션] ${SP(a.sport).n}${a.indoor?' 실내':''} ${String(a.date).slice(0,16).replace('T',' ')}${LLM.sendName?` "${String(a.name).replace(/["\n]/g,' ').slice(0,40)}"`:''}`);
  L.push(j([R.dist?`${n(R.dist/1000,2)}km`:'',`${n(R.dur/60,1)}분`,R.avgHr?`심박 평균${R.avgHr}/최대${R.maxHr||'-'} (HRR ${Math.round(R.hrr*100)}%, HRmax의 ${Math.round(R.pctMax*100)}%)`:'',`부하 TRIMP ${R.load}`,R.srpe!=null?`sRPE ${R.srpe}(RPE ${R.rpe})`:'',(()=>{const W=wtOf(a,R);return W.k?`운동 유형 ${wtN(W.k,a.sport)}${W.man?'(선수가 지정)':'(자동 분류)'}`:''})(),R.kind?`강도 ${KIND[R.kind]}`:'',R.elev?`상승고도 ${R.elev}m`:'',R.ei!=null?`효율지수 ${R.ei}`:'',R.spikes?`Z5 도달 ${R.spikes}회`:'',a.calories?`${Math.round(a.calories)}kcal`:'']));
- if(R.hsT)L.push(`존 시간% Z1~5 ${R.zones.map(z=>pc(z,R.zT)).join('/')} (Z2~5 시작 ${[1,2,3,4].map(zoneLo).join('/')}bpm) · 3존 저강도/역치/고강도 ${R.tiz.map(z=>pc(z,R.tT)).join('/')} (VT1≈${R.vt.vt1}·VT2≈${R.vt.vt2}bpm)`);
+ if(R.hsT)L.push(`존 시간% Z1~5 ${R.zones.map(z=>pc(z,R.zT)).join('/')} (Z2~5 시작 ${[1,2,3,4].map(zoneLo).join('/')}bpm) · 3존 저강도/역치/고강도 ${R.tiz.map(z=>pc(z,R.tT)).join('/')} (${vtNote(R.vt,true)})`);
  const spec=X=>{const o=[];
   if(X.run)o.push(`러닝 ${fmtPace(X.run.pace)}/km${X.run.cad?` 케이던스${X.run.cad}`:''}${X.run.stride?` 보폭${r2(X.run.stride)}m`:''}`);
   if(X.bike)o.push(`사이클 ${n(X.bike.avg,1)}km/h${X.bike.power?` ${Math.round(X.bike.power)}W`:''}${X.bike.IF?` IF${r2(X.bike.IF)}`:''}${X.bike.cad?` ${X.bike.cad}rpm`:''}`);
