@@ -518,8 +518,9 @@ html[data-theme=light] .tab.on{background:rgba(255,255,255,.9);box-shadow:inset 
 /* ＋ 단추: 둥근 라임 유리 구슬 */
 .fab{bottom:calc(var(--tab) + var(--sab) + 26px);width:58px;height:58px;border-radius:50%;background:radial-gradient(120% 120% at 30% 18%,rgba(255,255,255,.6),transparent 42%),linear-gradient(160deg,rgba(214,255,96,.92),rgba(146,198,18,.8));color:#0b0d10;box-shadow:0 16px 32px -12px rgba(198,244,50,.65),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -3px 8px rgba(0,0,0,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 html[data-theme=light] .fab{background:radial-gradient(120% 120% at 30% 18%,rgba(255,255,255,.55),transparent 42%),linear-gradient(160deg,#9bdc2c,#4d7c0f);color:#fff}
-#toast{bottom:calc(var(--tab) + var(--sab) + 96px);border-radius:999px;background:rgba(240,244,250,.82);color:#0b0d10;backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:0 16px 34px -14px rgba(0,0,0,.55),inset 0 1px 0 #fff}
-html[data-theme=light] #toast{background:rgba(15,23,42,.8);color:#fff;box-shadow:0 16px 34px -14px rgba(15,23,42,.5)}
+#toast{bottom:calc(var(--tab) + var(--sab) + 96px);width:max-content;max-width:min(88vw,420px);box-sizing:border-box;border-radius:18px;padding:12px 16px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;background:rgba(22,27,38,.9);color:#f2f5fa;border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:0 18px 40px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08)}
+#toast.long{text-align:left;font-weight:600;font-size:13.5px}
+html[data-theme=light] #toast{background:rgba(255,255,255,.92);color:#0f172a;border-color:rgba(15,23,42,.12);box-shadow:0 16px 34px -14px rgba(15,23,42,.35),inset 0 1px 0 #fff}
 /* 단추 · 칩 · 세그먼트: 캡슐 유리 */
 .btn,.iconbtn{border-radius:999px;background:var(--lg-fill);border:0;box-shadow:var(--lg-fill-hi),0 8px 18px -12px rgba(0,0,0,.6);backdrop-filter:blur(14px) saturate(170%);-webkit-backdrop-filter:blur(14px) saturate(170%)}
 .btn::before,.iconbtn::before{opacity:.7}
@@ -642,7 +643,7 @@ html[data-theme=light] .ring .trk{stroke:rgba(15,23,42,.08)}
 
  <div class="sheet" id="sheet" aria-modal="true" role="dialog"><div class="bk" data-act="closesheet"></div><div class="pn" id="sheetPn"></div></div>
  <div id="toast" role="status" aria-live="polite"></div>
- <div class="xdlg" id="exitDlg" role="alertdialog" aria-modal="true" aria-labelledby="exitT" aria-describedby="exitD" hidden><div class="bk" data-act="exitno"></div><div class="pn"><div class="xic" aria-hidden="true">⏻</div><h3 id="exitT">앱을 종료하시겠습니까?</h3><p class="small mute" id="exitD">더 돌아갈 이전 화면이 없어요.</p><div class="btns"><button class="btn" data-act="exitno">취소</button><button class="btn pri" data-act="exityes">종료</button></div></div></div>
+ <div class="xdlg" id="exitDlg" role="alertdialog" aria-modal="true" aria-labelledby="exitT" aria-describedby="exitD" hidden><div class="bk" data-act="exitno"></div><div class="pn"><div class="xic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg></div><h3 id="exitT">앱을 종료하시겠습니까?</h3><p class="small mute" id="exitD">더 돌아갈 이전 화면이 없어요.</p><div class="btns"><button class="btn" data-act="exitno">취소</button><button class="btn pri" data-act="exityes">종료</button></div></div></div>
  <input type="file" id="fileIn" accept=".json,.gpx,.tcx,.fit,.zip,.geojson,.csv,.tsv,application/zip,application/octet-stream,application/json,application/gpx+xml,application/geo+json,text/csv,text/xml,application/xml" multiple hidden>
 </div>
 
@@ -673,7 +674,7 @@ const WD=['일','월','화','수','목','금','토'];
 function fmtDate(iso,withTime){const d=new Date(iso);if(isNaN(d))return '—';const s=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} (${WD[d.getDay()]})`;return withTime?s+` ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`:s}
 function hav(a,b){const R=6371000,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t;const x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function toast(msg,ms=2200){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),ms)}
+function toast(msg,ms=2200){const t=$('#toast');t.textContent=msg;t.classList.toggle('long',String(msg).length>40);t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),ms)}
 /* ---- 화면 테마(다크 / 라이트 / 시스템) ----
  선택은 이 기기에 저장되고, <head>의 짧은 스크립트가 첫 화면이 그려지기 전에 먼저 적용해 깜박임을 막습니다.
  그래프(Chart.js)는 CSS 변수를 읽지 못하므로 TH()가 테마별 색을 돌려줍니다. */
@@ -4218,17 +4219,19 @@ function geoWeb(hi){return new Promise((res,rej)=>{
  {enableHighAccuracy:!!hi,timeout:hi?20000:12000,maximumAge:10*60e3})})}
 /* 앱(안드로이드)에서는 위치 권한을 먼저 확인하고, 아직 묻지 않았으면 권한 창을 띄웁니다 */
 async function geoPerm(){
+ if(!capHas('Geolocation'))return 'none'; /* 위치 플러그인이 없는 빌드: 웹뷰 위치 요청으로(앱이 권한 창을 띄움) */
  const st=s=>s?[s.location,s.coarseLocation]:[];
+ const noImpl=e=>/not implemented|no-plugin|unimplemented/i.test(String(e&&e.message||e));
  let s=null;
  try{s=await capCall('Geolocation','checkPermissions')}
- catch(e){const m=String(e&&e.message||e);if(/not enabled|disabled|services/i.test(m))throw new Error('휴대폰의 위치(GPS)가 꺼져 있어요 — 빠른 설정에서 ‘위치’를 켠 뒤 다시 시도해 주세요');if(m==='no-plugin')return 'none';s=null}
+ catch(e){const m=String(e&&e.message||e);if(/not enabled|disabled|services/i.test(m))throw new Error('휴대폰의 위치(GPS)가 꺼져 있어요 — 빠른 설정에서 ‘위치’를 켠 뒤 다시 시도해 주세요');if(noImpl(e))return 'none';s=null}
  if(st(s).includes('granted'))return 'granted';
  let r=null;
  try{r=await capCall('Geolocation','requestPermissions',{permissions:['location','coarseLocation']})}
- catch(e){const m=String(e&&e.message||e);if(/not enabled|disabled|services/i.test(m))throw new Error('휴대폰의 위치(GPS)가 꺼져 있어요 — 빠른 설정에서 ‘위치’를 켠 뒤 다시 시도해 주세요');
+ catch(e){const m=String(e&&e.message||e);if(/not enabled|disabled|services/i.test(m))throw new Error('휴대폰의 위치(GPS)가 꺼져 있어요 — 빠른 설정에서 ‘위치’를 켠 뒤 다시 시도해 주세요');if(noImpl(e))return 'none';
  try{r=await capCall('Geolocation','requestPermissions',{permissions:['coarseLocation']})}catch(e2){r=null}}
  if(st(r).includes('granted'))return 'granted';
- throw new Error('위치 권한을 받지 못했어요 — 휴대폰 설정 → 애플리케이션 → 운동 코치 → 권한에서 위치를 ‘앱 사용 중에만 허용’으로 바꿔 주세요. 권한 화면에 ‘요청된 권한 없음’이라고 나오면 설치한 APK에 위치 권한이 빠진 거라 새로 빌드해야 해요')}
+ throw new Error('위치 권한을 받지 못했어요. 휴대폰 설정 → 애플리케이션 → 운동 코치 → 권한 → 위치에서 ‘앱 사용 중에만 허용’을 골라 주세요')}
 function geoGet(){
  if(!NATIVE||!capHas('Geolocation'))return geoWeb(false).catch(e=>/시간이 지났/.test(e.message)?geoWeb(true):Promise.reject(e));
  return (async()=>{
@@ -4238,7 +4241,7 @@ function geoGet(){
  let r;try{r=await get(false)}catch(e){try{r=await get(true)}catch(e2){
  const m=String(e2&&e2.message||e2);
  if(/not enabled|disabled|services/i.test(m))throw new Error('휴대폰의 위치(GPS)가 꺼져 있어요 — 빠른 설정에서 ‘위치’를 켠 뒤 다시 시도해 주세요');
- if(/denied|permission/i.test(m))throw new Error('위치 권한을 받지 못했어요 — 휴대폰 설정 → 애플리케이션 → 운동 코치 → 권한에서 위치를 허용해 주세요. ‘요청된 권한 없음’이면 APK를 새로 빌드해야 해요');
+ if(/denied|permission/i.test(m))throw new Error('위치 권한을 받지 못했어요. 휴대폰 설정 → 애플리케이션 → 운동 코치 → 권한 → 위치에서 ‘앱 사용 중에만 허용’을 골라 주세요');
  return geoWeb(true)}}
  return {lat:r.coords.latitude,lon:r.coords.longitude,acc:r.coords.accuracy}})()}
 async function wxPos(){
