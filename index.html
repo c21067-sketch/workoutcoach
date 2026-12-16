@@ -609,6 +609,24 @@ html[data-theme=light] .ring .trk{stroke:rgba(15,23,42,.08)}
 .wtrow{margin-top:12px}.wtrow .chips{flex-wrap:wrap;overflow:visible;gap:6px}
 .grid3 select{padding-left:10px;padding-right:24px;font-size:14px}
 
+/* 꾹 눌러 자세히 보기: 누르는 동안 칸이 살짝 눌렸다가, 1초가 되면 그 자리에서 떠올라 커집니다 */
+.kpi.lp-arm{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lp-ov{position:fixed;inset:0;z-index:110;touch-action:none}
+.lp-ov .lp-bk{position:absolute;inset:0;background:var(--scrim);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0}
+.lp-pn{position:fixed;overflow:hidden;background:var(--sheet-bg);border-radius:26px;box-shadow:0 34px 70px -22px rgba(0,0,0,.7),var(--lg-in);backdrop-filter:blur(40px) saturate(200%);-webkit-backdrop-filter:blur(40px) saturate(200%);transform-origin:50% 50%;will-change:top,left,width,height,transform}
+.lp-in{position:absolute;left:0;top:0;overflow-x:hidden;overflow-y:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.lp-in.scroll{overflow-y:auto;touch-action:pan-y}
+.lp-hd{display:flex;align-items:flex-start;gap:8px;padding-right:8px}
+.lp-hd .kpi{flex:1;min-width:0;background:none!important;box-shadow:none!important;border:0!important}
+.lp-hd .kpi::before{display:none}
+.lp-hd .iconbtn{flex:none;margin-top:8px;min-width:38px;min-height:38px;padding:0;border-radius:12px;font-size:15px}
+.lp-bd{padding:0 14px 16px}
+.lp-bd h4:first-child{margin-top:2px}
+.lp-st{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.lp-st span{flex:1 1 0;min-width:74px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:7px 9px;font-size:11px;color:var(--tx2)}
+.lp-st b{display:block;font-size:16px;color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lp-st b small{font-size:11px;color:var(--tx2);font-weight:600;margin-left:2px}
+.chartbox.lp-cb{height:210px}
 </style>
 </head>
 <body>
@@ -5711,6 +5729,7 @@ function exitApp(){
  setTimeout(()=>{if(document.visibilityState!=='visible')return;NAV_EXITING=true;try{history.back()}catch(e){NAV_EXITING=false}toast('‘이전’ 버튼을 한 번 더 누르면 앱이 닫혀요',3200)},250)}
 window.addEventListener('popstate',e=>{
  if(SKIP_POP>0){SKIP_POP--;if(sheetOpen())histPush('sheet');else if(NAV_DEFER){NAV_DEFER=false;navPush()}return} /* 방금 닫은 자리에 새 시트가 열렸으면 표시를 다시 남김 */
+ if(LP.open){lpClose(true);return} /* 꾹 눌러 연 자세히 보기 */
  if(NAV_EXITING){NAV_EXITING=false;return}
  const st=e.state||history.state;
  if(EXIT_OPEN){exitClose();if(!st||st.tc==='base'){try{history.pushState(navRootState(),'')}catch(_){}}return}
@@ -5724,6 +5743,7 @@ window.addEventListener('popstate',e=>{
 });
 /* 설치한 앱(안드로이드): 하드웨어 ‘이전’ 버튼을 직접 처리 */
 function nativeBack(){
+ if(LP.open){lpClose();return}
  if(EXIT_OPEN){exitClose();return}
  if(sheetOpen()){closeSheet();return}
  const st=history.state;
@@ -6006,7 +6026,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='fileIn'&&t.files.length)handleFiles(t.files);
 });
 $('#v-acts').addEventListener('click',e=>{const tr=e.target.closest('#segTbl tbody tr');if(!tr||!UI.detail)return;const a=ACTS.find(x=>x.id===UI.detail);if(a)focusSeg(a,+tr.dataset.seg)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(EXIT_OPEN)exitClose();else closeSheet()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(LP.open)lpClose();else if(EXIT_OPEN)exitClose();else closeSheet()}});
 /* ‘AI에 보내는 데이터 보기’를 펼칠 때 실제로 보낼 내용을 그대로 보여 줍니다 */
 document.addEventListener('toggle',e=>{const d=e.target;if(!d||d.id!=='llmPrevBox'||!d.open)return;const a=ACTS.find(x=>x.id===UI.detail);if(!a)return;
  const p=buildLLMPrompt(a,A(a),null);$('#llmPrev').textContent=p.user;$('#llmPrevInfo').textContent=`지침 ${p.sys.length}자 + 데이터 ${p.user.length}자 · 입력 약 ${nf(llmTok(p.sys+p.user))}토큰(어림) · 보내는 곳: ${LLM_PROV[LLM.provider].n}`},true);
@@ -6018,6 +6038,249 @@ function paintSub(){const e=$('#subttl');if(!e)return;const p=[];if(S.name)p.pus
  c.style.setProperty('--mx',((e.clientX-r.left)/r.width*100).toFixed(1)+'%');c.style.setProperty('--my',((e.clientY-r.top)/r.height*100).toFixed(1)+'%')};
  const on=e=>{ev=e;if(!raf)raf=requestAnimationFrame(go)};
  document.addEventListener('pointermove',on,{passive:true});document.addEventListener('pointerdown',on,{passive:true})})();
+
+/* ============================================================
+ 12-B. 꾹 눌러 자세히 보기
+ ------------------------------------------------------------
+ 더 자세한 기록(시간별 그래프 · 날짜별 추이 · 주별 합계)이 있는 지표 칸만, 1초 동안 누르고 있으면
+ 그 칸이 제자리에서 떠오르며 커져서 그래프를 보여 줍니다. 보여 줄 게 없는 칸은 눌러도 반응하지 않아요.
+ · 누르는 동안 손가락이 10px 넘게 움직이거나(스크롤) 손을 떼면 취소돼요. 평소 탭·스크롤은 그대로예요.
+ · 닫기: 바깥 누르기 · ✕ · 휴대폰 ‘이전’ 버튼 · Esc
+============================================================ */
+const LP_MS=1000;
+const LP={t:0,el:null,info:null,x:0,y:0,id:null,fid:null,eat:0,anim:null,open:false,src:null,vis:'',w:0};
+const lpRed=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+const lpLabel=k=>{const s=k.querySelector(':scope>.kh>span')||k.querySelector(':scope>span');return s?s.textContent.trim():''};
+const lpCss=(n,fb)=>{try{const v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)?v:fb}catch(e){return fb}};
+const lpStats=arr=>`<div class="lp-st">${arr.filter(x=>x&&x[1]!=null&&x[1]!=='—').map(([l,v,u])=>`<span>${l}<b>${v}${u?`<small>${u}</small>`:''}</b></span>`).join('')}</div>`;
+const lpOpt=x=>Object.assign({responsive:true,maintainAspectRatio:false,animation:lpRed()?false:{duration:650,easing:'easeOutQuart'}},x);
+
+/* ── 활동 상세: 지표 이름 → 시간별 채널 ── */
+const LP_ACT={hr:['평균/최대 심박','최저 심박','회복 심박(2분)','Z5 도달 횟수','Z4~Z5 시간','심박 표류'],sp:['평균 페이스','최고 페이스','평균 속도','최고 속도','경사 보정 속도'],cd:['평균 케이던스','최대 케이던스'],
+ pw:['평균 파워','정규화 파워 NP','정규화 파워(NP)','최대 파워','20분 최대 파워'],al:['상승','누적 상승','최고 고도','최저 고도','하강'],sl:['평균 보폭','보폭'],rr:['평균 호흡','최대 호흡','최저 호흡'],
+ tp:['평균 기온','최고 기온'],stA:['종료 스태미나'],swf:['SWOLF','평균 SWOLF','최고 SWOLF'],sc:['스트로크 레이트'],stk:['길이당 스트로크'],vo:['수직 진폭'],gct:['지면 접촉 시간'],vr:['수직 비율']};
+function lpActInfo(a,label){
+ const key=Object.keys(LP_ACT).find(k=>LP_ACT[k].includes(label));if(!key||!hasChart())return null;
+ const R=A(a),d=a._det,c=chDef(key),sp=a.sport==='tri'?'run':a.sport;
+ if(d&&c&&chHas(d,key))return lpSerInfo(a,R,d,c,sp);
+ if(key==='hr'&&R.sg&&R.sg.filter(s=>s.avgHr).length>=2)return lpLapHr(a,R);
+ return null}
+function lpSerInfo(a,R,d,c,sp){
+ const useD=UI.serX==='dist'&&!!d.ds,st=chStat(d[c.k]),name=c.spd?(KMH(sp)?'속도':'페이스'):c.n,unit=c.spd?paceUnit(sp):c.cad?cadUnit(sp):c.u;
+ const f=v=>c.dec?(+v).toFixed(c.dec):Math.round(v);
+ const stats=!st?[]:c.spd?[['평균',KMH(sp)?r1(st[1]*3.6):spdShow(st[1],sp),unit],['최고',KMH(sp)?r1(st[2]*3.6):spdShow(st[2],sp),unit]]:[['최저',f(st[0]),unit],['평균',f(st[1]),unit],['최고',f(st[2]),unit]];
+ const pr=CH.find(x=>x.pair===c.k&&chHas(d,x.k));
+ let body=`<h4>${name} 변화 <span class="dim" style="font-weight:500">${useD?'거리별':'시간별'}${unit?` · ${unit}`:''}</span></h4>${lpStats(stats)}<div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div>`;
+ if(pr)body+=`<div class="legend"><span><i style="background:${c.c}"></i>${name}</span><span><i style="background:repeating-linear-gradient(90deg,${pr.c} 0 4px,transparent 4px 7px)"></i>${pr.n}</span></div>`;
+ if(c.k==='hr'&&R.zT)body+=`<h4>심박 존 체류 시간 <span class="dim" style="font-weight:500">(${zoneBasis()})</span></h4>${zoneBar(R.zones,R.zT)}`;
+ body+=`<div class="small dim" style="margin-top:8px">그래프를 누르거나 끌면 그 시점의 값이 보여요.${c.k==='hr'?' 배경 띠는 심박 존이에요.':''}</div>`;
+ return {body,draw(){
+  const N=d.n,K=Math.max(1,Math.ceil(N/420)),xs=[],ix=[];for(let i=0;i<N;i+=K){ix.push(i);xs.push(useD?(isNaN(d.ds[i])?null:d.ds[i]/1000):(i+0.5)*d.step/60)}
+  const xl=v=>useD?`${r1(v)}km`:(v>=60?`${Math.floor(v/60)}:${String(Math.round(v%60)).padStart(2,'0')}`:`${Math.round(v)}분`);
+  const conv=cc=>{if(cc.spd){if(KMH(sp))return v=>v*3.6;const per=sp==='swim'?100:1000;return v=>v>0.25?per/v:null}return v=>v};
+  const fmtOf=cc=>{if(cc.spd)return KMH(sp)?v=>`${r1(v)} km/h`:v=>`${fmtPace(v)} ${paceUnit(sp)}`;if(cc.k==='hr')return v=>`${Math.round(v)} bpm · Z${zoneOf(v)+1}`;const u=cc.cad?cadUnit(sp):cc.u;return v=>`${cc.dec?(+v).toFixed(cc.dec):Math.round(v)}${u?' '+u:''}`};
+  const ptsOf=cc=>{const arr=d[cc.k],fn=conv(cc),out=[];ix.forEach((i,j)=>{let s=0,w=0;for(let q=i;q<Math.min(N,i+K);q++){const v=arr[q];if(!isNaN(v)&&(cc.zero||v!==0)){s+=v;w++}}const y=w?fn(s/w):null;if(xs[j]!=null)out.push({x:xs[j],y:y!=null&&isFinite(y)?y:null})});return out};
+  const pts=ptsOf(c),ys=pts.map(p=>p.y).filter(v=>v!=null).sort((x,y)=>x-y),cv=$('#lpC1');if(!cv||ys.length<2)return;
+  const q=p=>ys[Math.min(ys.length-1,Math.floor(p*(ys.length-1)))],rev=c.spd&&!KMH(sp);
+  const yo=yAx({ticks:{maxTicksLimit:5,callback:v=>rev?fmtPace(v):c.dec&&Math.abs(v)<10?(+v).toFixed(c.dec>1?1:c.dec):Math.round(v)},reverse:rev});
+  if(rev){const lo=q(0),hi=Math.min(q(1),Math.max(q(0.97)*1.08,q(0.5)*1.35)),rg=Math.max(20,hi-lo),stp=[10,15,20,30,60,120,300,600].find(s=>rg/s<=5)||600;yo.min=Math.floor(lo/stp)*stp;yo.max=Math.ceil(hi/stp)*stp;yo.ticks.stepSize=stp}
+  else if(c.mid){const m=Math.max(3,Math.abs(q(0.02)-50),Math.abs(q(0.98)-50));yo.min=r1(50-m);yo.max=r1(50+m)}
+  else if(c.cad||c.k==='gct'||c.k==='rr'||c.k==='vo'||c.k==='sl'||c.k==='vr'){const lo=q(0.03),hi=q(0.99),pad=(hi-lo)*0.15||1;yo.min=Math.max(0,lo-pad);yo.max=hi+pad}
+  else if(c.k==='stA'){yo.min=0;yo.max=100}
+  const ds=[{label:name,data:pts,borderColor:c.c,backgroundColor:c.k==='hr'?c.c:fillGrad(c.c,rev),fill:c.k==='hr'||c.mid?false:(rev?'end':'start'),borderWidth:2,pointRadius:0,pointHoverRadius:5,pointHoverBorderWidth:2,pointHoverBackgroundColor:c.c,tension:.25,spanGaps:false}];
+  if(pr)ds.push({label:pr.n,data:ptsOf(pr),borderColor:pr.c,backgroundColor:pr.c,fill:false,borderWidth:1.5,borderDash:[4,3],pointRadius:0,pointHoverRadius:3,tension:.25,spanGaps:false});
+  const fm=fmtOf(c),fp=pr?fmtOf(pr):fm;
+  CHARTS.lp_1=new Chart(cv,{type:'line',data:{datasets:ds},options:lpOpt({parsing:false,normalized:true,interaction:{mode:'nearest',axis:'x',intersect:false},
+   scales:{x:{type:'linear',min:pts[0].x,max:pts[pts.length-1].x,grid:{display:false},ticks:{maxTicksLimit:6,maxRotation:0,callback:v=>xl(v)}},y:yo},
+   plugins:{tooltip:{callbacks:{title:it=>it.length?xl(it[0].parsed.x):'',label:c2=>c2.parsed.y==null?'':` ${c2.dataset.label} ${c2.datasetIndex?fp(c2.parsed.y):fm(c2.parsed.y)}`}}}}),
+   plugins:c.k==='hr'?[ZONE_BANDS]:[]})}}}
+/* 시간별 기록이 없을 때: 구간(랩)별 평균·최대 심박 */
+function lpLapHr(a,R){
+ const sg=R.sg,av=sg.map(s=>s.avgHr||null),mx=sg.map(s=>s.maxHr||null),ok=av.filter(Boolean);
+ const body=`<h4>구간별 심박 <span class="dim" style="font-weight:500">${sg.length}구간 · bpm</span></h4>${lpStats([['최저 구간',Math.min(...ok),'bpm'],['평균',R.avgHr||Math.round(sum(ok)/ok.length),'bpm'],['최고',R.maxHr||Math.max(...mx.filter(Boolean)),'bpm']])}
+ <div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div><div class="legend"><span><i style="background:#f0453a"></i>평균 심박</span><span><i style="background:#a1acb7"></i>최대 심박</span></div>
+ ${R.zT?`<h4>심박 존 체류 시간 <span class="dim" style="font-weight:500">(${zoneBasis()})</span></h4>${zoneBar(R.zones,R.zT)}`:''}`;
+ return {body,draw(){const cv=$('#lpC1');if(!cv)return;
+  CHARTS.lp_1=new Chart(cv,{type:'line',data:{labels:sg.map((s,i)=>s.label||String(i+1)),datasets:[
+   {label:'평균 심박',data:av,borderColor:'#f0453a',backgroundColor:'#f0453a',borderWidth:2,pointRadius:sg.length>30?0:3,pointHoverRadius:5,tension:.25,spanGaps:true},
+   {label:'최대 심박',data:mx,borderColor:'#a1acb7',backgroundColor:'#a1acb7',borderWidth:2,borderDash:[4,4],pointRadius:0,pointHoverRadius:4,tension:.25,spanGaps:true}]},
+   options:lpOpt({interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:8}},y:yAx()},plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label} ${c.raw} bpm (Z${zoneOf(c.raw)+1})`}}}}),plugins:[ZONE_BANDS]})}}}
+
+/* ── 건강: 지표 이름 → 날짜별 값 ── */
+const LP_HL={
+ '수면 시간':{k:'sleep',cv:v=>v/3600,show:v=>hm(v*3600),u:'',c:'#9887ef',bar:1,n:'수면'},
+ '수면 점수':{k:'sleepScore',c:'#c9a227'},
+ '낮잠':{k:'nap',cv:v=>v/60,u:'분',c:'#5b7fa6',bar:1},
+ '수면 중 심박':{k:'sleepHr',u:'bpm',c:'#f0453a'},
+ '수면 중 호흡':{k:'sleepResp',u:'회/분',c:'#7dd3fc',dec:1},
+ '수면 중 SpO₂':{k:'sleepSpo2',u:'%',c:'#338ced'},
+ 'HRV (어젯밤)':{k:'hrv',u:'ms',c:'#3fb950',band:['hrvLo','hrvHi'],day:'hrv'},
+ 'HRV 주간 평균':{k:'hrvWk',u:'ms',c:'#3fb950'},
+ '안정시 심박':{k:'rhr',u:'bpm',c:'#f0453a',day:'hr'},
+ '바디 배터리 최고/최저':{k:'bbMax',k2:'bbMin',n:'최고',n2:'최저',c:'#00a888',max:100},
+ '스트레스 평균':{k:'stress',k2:'stressMax',n:'평균',n2:'최고',c:'#e0662b',max:100},
+ '호흡':{k:'resp',u:'회/분',c:'#7dd3fc',dec:1},
+ '걸음':{k:'steps',u:'걸음',c:'#00a888',bar:1,goal:'stepGoal'},
+ '이동 거리':{k:'dist',cv:v=>v/1000,u:'km',c:'#338ced',bar:1,dec:1},
+ '소모 칼로리':{k:'kcal',u:'kcal',c:'#eb6263',bar:1},
+ '강도 높은 활동(오늘)':{k:o=>o.modMin!=null||o.vigMin!=null?(o.modMin||0)+2*(o.vigMin||0):null,u:'분',c:'#e3a008',bar:1},
+ '하루 최저/최고 심박':{k:'hrMin',k2:'hrMax',n:'최저',n2:'최고',u:'bpm',c:'#f0453a',day:'hr'},
+ '수분 섭취':{k:'water',u:'ml',c:'#22d3ee',bar:1},
+ '체중':{k:'weight',u:'kg',c:'#c9a227',dec:1,long:1},
+ '체지방':{k:'fat',u:'%',c:'#e76624',dec:1,long:1},
+ 'VO₂max':{k:'vo2',k2:'vo2Bike',n:'러닝',n2:'사이클',c:'#338ced',dec:1,long:1}};
+function lpHlInfo(label){
+ const cfg=LP_HL[label];if(!cfg||!hasChart())return null;
+ const today=hToday(),date=/^\d{4}-\d{2}-\d{2}$/.test(UI.hDate||'')&&UI.hDate<=today?UI.hDate:today;
+ const per0=[14,30,90].includes(+UI.hPer)?+UI.hPer:30,per=cfg.long?Math.max(per0,90):per0,days=[];for(let i=per-1;i>=0;i--)days.push(dayAdd(date,-i));
+ const get=(o,k)=>{const v=typeof k==='function'?k(o):o[k];return v==null||!isFinite(+v)?null:(cfg.cv?cfg.cv(+v):+v)};
+ const V=days.map(x=>get(HD(x),cfg.k)),V2=cfg.k2?days.map(x=>get(HD(x),cfg.k2)):null,ok=V.filter(v=>v!=null);
+ const dd=cfg.day&&H_DAY[date]&&H_DAY[date][cfg.day]&&Array.isArray(H_DAY[date][cfg.day].pts)&&H_DAY[date][cfg.day].pts.length>1?H_DAY[date][cfg.day]:null;
+ if(ok.length<2&&!dd)return null;
+ const show=cfg.show||(v=>cfg.dec?(+v).toFixed(cfg.dec):nf(Math.round(v))),u=cfg.u||'',st=ok.length?hStat(ok):null,last=V[V.length-1];
+ const diff=last!=null&&st?last-st.mean:null;
+ const stats=st?[['기간 평균',show(st.mean),u],['최저',show(Math.min(...ok)),u],['최고',show(Math.max(...ok)),u],diff!=null&&ok.length>=3?['평균 대비',`${diff>0?'+':diff<0?'−':''}${cfg.show?hm(Math.abs(diff)*3600):cfg.dec?Math.abs(diff).toFixed(cfg.dec):nf(Math.round(Math.abs(diff)))}`,cfg.show?'':u]:null]:[];
+ const tl=v=>{const t=new Date(v);return `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`};
+ let body='';
+ if(dd)body+=`<h4>${cfg.day==='hr'?'이 날 24시간 심박':'밤사이 HRV 측정값'} <span class="dim" style="font-weight:500">${cfg.day==='hr'?'bpm':'5분 단위 · ms'}</span></h4><div class="chartbox lp-cb"><canvas id="lpC2"></canvas></div>`;
+ if(ok.length>=2)body+=`<h4>최근 ${per}일 추이 <span class="dim" style="font-weight:500">${date.slice(5).replace('-','/')}까지${u?` · ${u}`:''}</span></h4>${lpStats(stats)}<div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div>
+ ${V2||cfg.band?`<div class="legend"><span><i style="background:${cfg.c}"></i>${cfg.n||label}</span>${V2?`<span><i style="background:repeating-linear-gradient(90deg,${cfg.c} 0 4px,transparent 4px 7px)"></i>${cfg.n2}</span>`:''}${cfg.band?'<span><i style="background:rgba(161,172,183,.5)"></i>평소 범위</span>':''}</div>`:''}
+ <div class="small dim" style="margin-top:8px">가장 오른쪽이 보고 있는 날짜예요. 점선은 기간 평균이에요.</div>`;
+ return {body,draw(){
+  if(dd&&$('#lpC2')){const pts=dd.pts.map(p=>({x:p[0],y:p[1]})).sort((a,b)=>a.x-b.x),K=Math.max(1,Math.ceil(pts.length/360)),P=pts.filter((p,i)=>i%K===0);
+   CHARTS.lp_2=new Chart($('#lpC2'),{type:'line',data:{datasets:[{label:cfg.day==='hr'?'심박':'HRV',data:P,borderColor:cfg.day==='hr'?'#f0453a':'#3fb950',backgroundColor:fillGrad(cfg.day==='hr'?'#f0453a':'#3fb950'),fill:cfg.day!=='hr'?'start':false,borderWidth:1.6,pointRadius:0,pointHoverRadius:4,tension:.2}]},
+    options:lpOpt({parsing:false,interaction:{mode:'nearest',axis:'x',intersect:false},scales:{x:{type:'linear',min:P[0].x,max:P[P.length-1].x,grid:{display:false},ticks:{maxRotation:0,callback:v=>tl(v)},afterBuildTicks:hourTicks},y:yAx()},plugins:{tooltip:{callbacks:{title:it=>it.length?tl(it[0].parsed.x):''}}}}),plugins:cfg.day==='hr'?[ZONE_BANDS]:[]})}
+  const cv=$('#lpC1');if(!cv||ok.length<2)return;
+  const labels=days.map(x=>x.slice(5).replace('-','/')),n=days.length,avg=st?st.mean:null,R2=v=>v==null?null:r2(v);
+  const gl=cfg.goal?(hLast(cfg.goal,date)||{}).v:null;
+  const ds=[];
+  if(cfg.bar)ds.push({type:'bar',label:cfg.n||label,data:V.map(R2),backgroundColor:V.map((v,i)=>i===n-1?cfg.c:gl&&v>=gl?hexA(cfg.c,.8):hexA(cfg.c,.45)),borderRadius:4,maxBarThickness:22,order:2});
+  else ds.push({type:'line',label:cfg.n||label,data:V.map(R2),borderColor:cfg.c,backgroundColor:fillGrad(cfg.c),fill:V2||cfg.band?false:'start',borderWidth:2.2,pointRadius:V.map((v,i)=>i===n-1?4.5:per>30?0:2.4),pointBackgroundColor:cfg.c,pointHoverRadius:5,tension:.3,spanGaps:true,order:1});
+  if(V2)ds.push({type:'line',label:cfg.n2,data:V2.map(R2),borderColor:cfg.c,backgroundColor:cfg.c,borderDash:[4,4],borderWidth:1.6,pointRadius:0,pointHoverRadius:4,tension:.3,spanGaps:true,order:1});
+  if(cfg.band){const lo=days.map(x=>R2(get(HD(x),cfg.band[0]))),hi=days.map(x=>R2(get(HD(x),cfg.band[1])));if(lo.some(v=>v!=null))ds.push({type:'line',label:'평소 범위 아래',data:lo,borderColor:'rgba(161,172,183,.5)',borderDash:[4,4],borderWidth:1.2,pointRadius:0,spanGaps:true,order:3},{type:'line',label:'평소 범위 위',data:hi,borderColor:'rgba(161,172,183,.5)',borderDash:[4,4],borderWidth:1.2,pointRadius:0,spanGaps:true,fill:'-1',backgroundColor:'rgba(161,172,183,.10)',order:3})}
+  if(avg!=null)ds.push({type:'line',label:'기간 평균',data:days.map(()=>R2(avg)),borderColor:isLight()?'rgba(15,23,42,.35)':'rgba(255,255,255,.4)',borderDash:[2,4],borderWidth:1.2,pointRadius:0,pointHoverRadius:0,order:0});
+  CHARTS.lp_1=new Chart(cv,{data:{labels,datasets:ds},options:lpOpt({interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:7}},y:yAx(Object.assign(cfg.bar?{beginAtZero:true}:{},cfg.max?{min:0,max:cfg.max}:{}))},
+   plugins:{tooltip:{callbacks:{label:c=>c.raw==null?'':` ${c.dataset.label} ${cfg.show?cfg.show(c.raw):cfg.dec?(+c.raw).toFixed(cfg.dec):nf(Math.round(c.raw))}${u?' '+u:''}`}}}})})}}}
+
+/* ── 코치(홈): 주별 합계 · 성과 추이 ── */
+function lpWeeks(n){const now=new Date(),end=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime(),wk=Array.from({length:n},(_,i)=>{const s=new Date(end-(n-i)*7*864e5);return {label:`${s.getMonth()+1}/${s.getDate()}`,acts:[]}});
+ ACTS.forEach(a=>{const t=new Date(a.date).getTime();if(!isFinite(t))return;const k=Math.floor((end-t)/(7*864e5));if(k>=0&&k<n)wk[n-1-k].acts.push(a)});return wk}
+const LP_HOME={'누적 거리':{f:R=>(R.dist||0)/1000,u:'km',dec:1,stack:1},'누적 시간':{f:R=>(R.dur||0)/3600,u:'시간',show:v=>fmtDur(v*3600),c:'--swim'},'누적 상승':{f:R=>R.elev||0,u:'m',c:'--climb'},
+ '웨이트 볼륨':{f:R=>R.str?R.str.vol/1000:0,u:'t',dec:1,c:'--str'},'누적 훈련 부하':{f:R=>R.load||0,u:'TRIMP',c:'--acc'},'누적 kcal':{f:R=>R.kcal||0,u:'kcal',c:'--cf'}};
+function lpHomeInfo(label,k){
+ if(!hasChart()||!ACTS.length)return null;
+ if(LP_HOME[label]){const cfg=LP_HOME[label],W=lpWeeks(12),V=W.map(w=>sum(w.acts,a=>cfg.f(A(a))));if(V.filter(v=>v>0).length<2)return null;
+  const show=cfg.show||(v=>cfg.dec?nf(v,cfg.dec):nf(Math.round(v))),nz=V.filter(v=>v>0),u=cfg.show?'':cfg.u;
+  const body=`<h4>최근 12주 주별 합계 <span class="dim" style="font-weight:500">${cfg.u}${cfg.stack?' · 종목별':''}</span></h4>${lpStats([['이번 주',show(V[11]),u],['주 평균',show(sum(V)/12),u],['최고 주',show(Math.max(...V)),u]])}<div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div>${cfg.stack?'<div class="legend" id="lpLg"></div>':''}
+  <div class="small dim" style="margin-top:8px">막대 아래 날짜는 그 주가 시작한 날이에요. 가장 오른쪽이 이번 주예요.${nz.length<12?' 기록이 없는 주는 비어 있어요.':''}</div>`;
+  return {body,draw(){const cv=$('#lpC1');if(!cv)return;const labels=W.map(w=>w.label);let ds;
+   if(cfg.stack){const ks=SP_ORDER.filter(s=>W.some(w=>w.acts.some(a=>(A(a).distBy||{})[s])));ds=ks.map(s=>({label:SP(s).n,data:W.map(w=>r1(sum(w.acts,a=>((A(a).distBy||{})[s]||0)/1000))),backgroundColor:SP(s).c,borderRadius:3,maxBarThickness:26,stack:'s'}));
+    const lg=$('#lpLg');if(lg)lg.innerHTML=ks.map(s=>`<span><i style="background:${SP(s).c};height:10px;width:10px;border-radius:3px"></i>${SP(s).n}</span>`).join('')}
+   else{const col=lpCss(cfg.c,'#c6f432');ds=[{label,data:V.map(v=>r1(v)),backgroundColor:V.map((v,i)=>i===11?col:hexA(col,.5)),borderRadius:4,maxBarThickness:26}]}
+   CHARTS.lp_1=new Chart(cv,{type:'bar',data:{labels,datasets:ds},options:lpOpt({interaction:{mode:'index',intersect:false},scales:{x:{stacked:!!cfg.stack,grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:7}},y:yAx({stacked:!!cfg.stack,beginAtZero:true})},
+    plugins:{legend:{display:false},tooltip:{callbacks:{title:it=>it.length?`${it[0].label} 주`:'',label:c=>c.raw?` ${c.dataset.label} ${show(c.raw)}${u?' '+u:''}`:''}}}})})}}}
+ if(label==='VO₂max'){const t=hToday(),days=[],V=[];for(let i=89;i>=0;i--){const x=dayAdd(t,-i);days.push(x.slice(5).replace('-','/'));const v=HD(x).vo2;V.push(v==null?null:+v)}
+  const ok=V.filter(v=>v!=null);if(ok.length<3)return null;
+  const body=`<h4>가민 VO₂max 최근 90일 <span class="dim" style="font-weight:500">ml/kg/min</span></h4>${lpStats([['최근',r1(ok[ok.length-1])],['최저',r1(Math.min(...ok))],['최고',r1(Math.max(...ok))],['90일 변화',`${ok[ok.length-1]-ok[0]>0?'+':''}${r1(ok[ok.length-1]-ok[0])}`]])}<div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div>`;
+  return {body,draw(){const cv=$('#lpC1');if(!cv)return;CHARTS.lp_1=new Chart(cv,{type:'line',data:{labels:days,datasets:[{label:'VO₂max',data:V,borderColor:'#338ced',backgroundColor:fillGrad('#338ced'),fill:'start',borderWidth:2.2,pointRadius:V.map(v=>v==null?0:2.4),pointHoverRadius:5,tension:.3,spanGaps:true}]},
+   options:lpOpt({interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:7}},y:yAx()}})})}}}
+ const pk={'피트니스':['ctl','#338ced','42일 가중평균 부하'],'피로':['atl','#f0453a','7일 가중평균 부하'],'폼':['tsb','#c6f432','피트니스 − 피로']}[label];
+ if(pk){let P;try{P=computePerformanceDashboard(UI.perfWindow)}catch(e){return null}const S2=P&&P.series||[];if(S2.length<7)return null;
+  const V=S2.map(x=>x[pk[0]]),L=S2.map(x=>x.load),col=pk[0]==='tsb'?lpCss('--acc',pk[1]):pk[1];
+  const body=`<h4>${label} 추이 <span class="dim" style="font-weight:500">최근 ${S2.length}일 · ${pk[2]}</span></h4>${lpStats([['오늘',r1(V[V.length-1])],['기간 최저',r1(Math.min(...V))],['기간 최고',r1(Math.max(...V))],['7일 전 대비',V.length>7?`${V[V.length-1]-V[V.length-8]>0?'+':''}${r1(V[V.length-1]-V[V.length-8])}`:null]])}
+  <div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div><div class="legend"><span><i style="background:${col}"></i>${label}</span><span><i style="background:rgba(161,172,183,.55);height:10px;width:10px;border-radius:3px"></i>하루 훈련 부하</span></div>`;
+  return {body,draw(){const cv=$('#lpC1');if(!cv)return;CHARTS.lp_1=new Chart(cv,{data:{labels:S2.map(x=>x.label),datasets:[
+   {type:'line',label,data:V,borderColor:col,backgroundColor:fillGrad(col),fill:pk[0]==='tsb'?false:'start',borderWidth:2.2,pointRadius:0,pointHoverRadius:5,tension:.3,yAxisID:'y',order:1},
+   {type:'bar',label:'하루 부하',data:L,backgroundColor:'rgba(161,172,183,.35)',borderRadius:2,yAxisID:'y2',order:2}]},
+   options:lpOpt({interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:7}},y:yAx(),y2:{position:'right',beginAtZero:true,grid:{display:false},border:{display:false},ticks:{maxTicksLimit:4}}}})})}}}
+ return null}
+
+function lpResolve(k,v){
+ const label=lpLabel(k);if(!label)return null;
+ try{
+ if(v.id==='v-acts'){if(!UI.detail)return null;const a=ACTS.find(x=>x.id===UI.detail);return a?lpActInfo(a,label):null}
+ if(v.id==='v-health')return lpHlInfo(label);
+ if(v.id==='v-home')return lpHomeInfo(label,k);
+ }catch(e){try{console.error(e)}catch(_){}}
+ return null}
+
+/* ── 누르기 감지 ── */
+function lpArm(k,info,e){
+ lpDisarm();LP.el=k;LP.info=info;LP.x=e.clientX;LP.y=e.clientY;LP.id=e.pointerId;k.classList.add('lp-arm');
+ if(!lpRed()&&k.animate)LP.anim=k.animate([{transform:'none'},{transform:'none',offset:.18},{transform:'scale(.965)'}],{duration:LP_MS,easing:'cubic-bezier(.3,.6,.4,1)',fill:'forwards'});
+ LP.t=setTimeout(lpFire,LP_MS)}
+function lpDisarm(){
+ clearTimeout(LP.t);LP.t=0;const k=LP.el;LP.el=null;LP.info=null;if(!k)return;k.classList.remove('lp-arm');
+ if(LP.anim){let cur='none';try{cur=getComputedStyle(k).transform}catch(e){}try{LP.anim.cancel()}catch(e){}LP.anim=null;if(cur&&cur!=='none'&&k.animate)k.animate([{transform:cur},{transform:'none'}],{duration:180,easing:'ease-out'})}}
+function lpFire(){
+ const k=LP.el,info=LP.info,pid=LP.id;LP.t=0;
+ if(!k||!info||!k.isConnected||LP.open){lpDisarm();return}
+ if(LP.anim){try{LP.anim.cancel()}catch(e){}LP.anim=null}
+ k.classList.remove('lp-arm');LP.el=null;LP.info=null;LP.fid=pid;
+ try{if(navigator.vibrate)navigator.vibrate(12)}catch(e){}
+ lpOpen(k,info)}
+document.addEventListener('pointerdown',e=>{
+ if(LP.open||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
+ const k=e.target&&e.target.closest?e.target.closest('.kpi'):null;if(!k)return;
+ const v=k.closest('#v-acts,#v-health,#v-home');if(!v)return;
+ const info=lpResolve(k,v);if(info)lpArm(k,info,e)},{passive:true});
+window.addEventListener('pointermove',e=>{if(LP.el&&e.pointerId===LP.id&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10)lpDisarm()},{passive:true});
+['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,e=>{
+ if(LP.el&&e.pointerId===LP.id)lpDisarm();
+ if(LP.fid!=null&&e.pointerId===LP.fid){LP.fid=null;LP.eat=Date.now()}},{passive:true}));
+window.addEventListener('scroll',()=>{if(LP.el)lpDisarm()},{passive:true,capture:true});
+document.addEventListener('contextmenu',e=>{if(LP.el||LP.fid!=null)e.preventDefault()});
+document.addEventListener('selectstart',e=>{if(LP.el)e.preventDefault()});
+/* 떠오른 직후 손을 뗄 때 생기는 클릭은 원래 칸이나 팝업 바깥에 닿지 않게 버립니다 */
+window.addEventListener('click',e=>{if(LP.eat&&Date.now()-LP.eat<450){LP.eat=0;e.preventDefault();e.stopPropagation()}},true);
+window.addEventListener('resize',()=>{if(LP.open&&Math.abs(window.innerWidth-LP.w)>40)lpClose()});
+
+/* ── 떠오르며 커지기 / 제자리로 돌아가기 ── */
+function lpOpen(k,info){
+ LP.open=true;LP.src=k;LP.w=window.innerWidth;killCharts('lp_');
+ const ov=document.createElement('div');ov.className='lp-ov';ov.id='lpOv';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label',`${lpLabel(k)} 자세히`);
+ ov.innerHTML=`<div class="lp-bk" data-lp="x"></div><div class="lp-pn"><div class="lp-in"><div class="lp-hd"></div><div class="lp-bd">${info.body}</div></div></div>`;
+ const hk=k.cloneNode(true);hk.classList.remove('lp-arm');hk.removeAttribute('style');hk.querySelectorAll('.spark,[id]').forEach(x=>{if(x.classList.contains('spark'))x.remove();else x.removeAttribute('id')});
+ const hd=ov.querySelector('.lp-hd');hd.appendChild(hk);hd.insertAdjacentHTML('beforeend','<button class="iconbtn" data-lp="x" aria-label="닫기">✕</button>');
+ ov.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-lp="x"]'))lpClose()});
+ document.body.appendChild(ov);
+ const pn=ov.querySelector('.lp-pn'),inn=ov.querySelector('.lp-in'),bd=ov.querySelector('.lp-bd'),bk=ov.querySelector('.lp-bk');
+ const vw=window.innerWidth,vh=window.innerHeight,W=Math.min(vw-24,520),mg=Math.min(56,Math.max(20,vh*.06)),maxH=vh-mg*2;
+ inn.style.width=W+'px';
+ const full=inn.scrollHeight,H=Math.min(full,maxH);if(full>maxH)inn.classList.add('scroll');inn.style.height=H+'px';
+ const L=(vw-W)/2,T=Math.max(mg,(vh-H)/2);
+ Object.assign(pn.style,{left:L+'px',top:T+'px',width:W+'px',height:H+'px'});
+ const r=k.getBoundingClientRect(),rr=getComputedStyle(k).borderRadius||'18px';
+ LP.vis=k.style.visibility;k.style.visibility='hidden';
+ histPush('lp');
+ const red=lpRed(),D=red?1:600;
+ if(pn.animate){
+  const from={left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:rr};
+  LP.anim=pn.animate([{...from,transform:'scale(.965)',offset:0,easing:'cubic-bezier(.2,.7,.3,1)'},{...from,transform:'translateY(-7px) scale(1.06)',offset:.24,easing:'cubic-bezier(.22,1,.36,1)'},{left:L+'px',top:T+'px',width:W+'px',height:H+'px',borderRadius:'26px',transform:'none'}],{duration:D});
+  LP.anim.onfinish=()=>{LP.anim=null};
+  bk.animate([{opacity:0},{opacity:1}],{duration:red?1:340,easing:'ease-out',fill:'forwards'});
+  bd.animate([{opacity:0,transform:'translateY(12px)'},{opacity:0,transform:'translateY(12px)',offset:.35},{opacity:1,transform:'none'}],{duration:D,easing:'ease-out'})}
+ else bk.style.opacity=1;
+ setTimeout(()=>{if(LP.open&&ov.isConnected){try{info.draw()}catch(e){try{console.error(e)}catch(_){}}}},red?0:Math.round(D*.4));
+ setTimeout(()=>{const b=ov.querySelector('.lp-hd [data-lp="x"]');if(b&&LP.open)try{b.focus({preventScroll:true})}catch(e){}},D)}
+function lpClose(fromPop){
+ if(!LP.open)return;LP.open=false;
+ const ov=$('#lpOv'),k=LP.src;LP.src=null;
+ if(!fromPop&&histTop()==='lp'){SKIP_POP++;try{history.back()}catch(e){SKIP_POP--}}
+ const show=land=>{if(!k)return;k.style.visibility=LP.vis||'';LP.vis='';if(land&&!lpRed()&&k.animate)k.animate([{transform:'scale(1.04)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.3,1.5,.5,1)'})};
+ if(!ov){show(false);return}
+ const pn=ov.querySelector('.lp-pn'),bd=ov.querySelector('.lp-bd'),bk=ov.querySelector('.lp-bk');ov.style.pointerEvents='none';
+ const red=lpRed(),D=red?1:420,cur=pn.getBoundingClientRect();
+ if(LP.anim){try{LP.anim.cancel()}catch(e){}LP.anim=null}
+ let r=k&&k.isConnected&&k.getClientRects().length?k.getBoundingClientRect():null;if(r&&(r.bottom<0||r.top>window.innerHeight||!r.width))r=null;
+ let fin=false;const done=()=>{if(fin)return;fin=true;killCharts('lp_');ov.remove();show(!!r)};
+ if(!pn.animate){done();return}
+ const from={left:cur.left+'px',top:cur.top+'px',width:cur.width+'px',height:cur.height+'px',borderRadius:'26px',transform:'none'};
+ const a=r?pn.animate([from,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:getComputedStyle(k).borderRadius||'18px',transform:'none'}],{duration:D,easing:'cubic-bezier(.32,.72,.25,1)',fill:'forwards'})
+  :pn.animate([{...from,opacity:1},{...from,opacity:0,transform:'scale(.92)'}],{duration:Math.round(D*.7),easing:'ease-in',fill:'forwards'});
+ bd.animate([{opacity:1},{opacity:0}],{duration:Math.round(D*.4),easing:'ease-in',fill:'forwards'});
+ bk.animate([{opacity:1},{opacity:0}],{duration:D,easing:'ease-in',fill:'forwards'});
+ a.onfinish=done;setTimeout(done,D+400)}
 
 /* ============================================================
  13. 시작
