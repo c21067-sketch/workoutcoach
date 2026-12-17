@@ -6734,12 +6734,13 @@ function ovCtlHTML(){const a=ACTS.find(x=>x.id===OV.id);if(!a)return '';const R=
  return `<div class="ov-prev"><canvas id="ovCv" width="1080" height="1350"></canvas></div>
  <label class="f">크기</label><div class="seg" style="margin-bottom:6px"><button class="${OV.size==='4x5'?'on':''}" data-act="ovset" data-k="size" data-v="4x5">1080×1350 (4:5)</button><button class="${OV.size==='9x16'?'on':''}" data-act="ovset" data-k="size" data-v="9x16">1080×1920 (9:16)</button></div>
  <label class="f">올릴 항목</label><div class="row wrap" style="gap:6px">${OV_ITEMS.map(([k,l])=>{const ok=!!V[k];return `<button class="chip sm${OV.on.has(k)&&ok?' on':''}" data-act="ovtog" data-v="${k}" ${ok?'':'disabled aria-disabled="true" title="이 기록에는 값이 없어요"'} aria-pressed="${OV.on.has(k)&&ok}">${l}</button>`}).join('')}</div>
- <label class="f">차트</label><div class="row wrap" style="gap:6px"><button class="chip sm${OV.chPace?' on':''}" data-act="ovset" data-k="chPace" ${hasSp?'':'disabled aria-disabled="true"'}>페이스 차트</button><button class="chip sm${OV.chHr?' on':''}" data-act="ovset" data-k="chHr" ${hasHr?'':'disabled aria-disabled="true"'}>심박 차트</button></div>
+ <label class="f">차트 <span class="dim" style="font-weight:400">(해당 항목 아래 작게)</span></label><div class="row wrap" style="gap:6px"><button class="chip sm${OV.chPace?' on':''}" data-act="ovset" data-k="chPace" ${hasSp?'':'disabled aria-disabled="true"'}>페이스 차트</button><button class="chip sm${OV.chHr?' on':''}" data-act="ovset" data-k="chHr" ${hasHr?'':'disabled aria-disabled="true"'}>심박 차트</button></div>
  ${why?`<div class="small dim" style="margin-top:4px">${why}</div>`:''}
  <div class="grid2"><div><label class="f">글자 위치</label><div class="seg"><button class="${OV.pos==='bottom'?'on':''}" data-act="ovset" data-k="pos" data-v="bottom">아래</button><button class="${OV.pos==='top'?'on':''}" data-act="ovset" data-k="pos" data-v="top">위</button></div></div>
  <div><label class="f">글자색</label><div class="seg"><button class="${OV.color==='w'?'on':''}" data-act="ovset" data-k="color" data-v="w">흰색</button><button class="${OV.color==='b'?'on':''}" data-act="ovset" data-k="color" data-v="b">검은색</button></div></div></div>
  <label class="check"><input type="checkbox" id="ovGrad" ${OV.grad?'checked':''}> 글자 뒤 반투명 그라데이션</label>
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="ovsave">저장·공유</button><button class="btn" data-act="ovpick">다른 사진</button></div>`}
+function ovChipSync(){document.querySelectorAll('[data-act="ovtog"]').forEach(b=>{const on=OV.on.has(b.dataset.v)&&!b.disabled;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});document.querySelectorAll('[data-act="ovset"][data-k="chPace"],[data-act="ovset"][data-k="chHr"]').forEach(b=>b.classList.toggle('on',!!OV[b.dataset.k]))}
 function ovRender(){const body=$('#ovBody');if(!body)return;body.innerHTML=ovCtlHTML();ovDraw()}
 /* 상세 스트림을 차트용으로 줄여요(빈 값은 건너뜀) */
 function ovSeries(d,k,n){const v=d&&d[k];if(!v||!v.length)return null;const step=Math.max(1,Math.floor(v.length/n)),out=[];
@@ -6751,9 +6752,16 @@ function ovDraw(){const cv=$('#ovCv');if(!cv)return;const a=ACTS.find(x=>x.id===
  x.fillStyle='#1b1f24';x.fillRect(0,0,W,H);
  const b=OV.bmp;if(b){const bw=b.width||b.naturalWidth,bh=b.height||b.naturalHeight,s=Math.max(W/bw,H/bh),dw=bw*s,dh=bh*s;x.drawImage(b,(W-dw)/2,(H-dh)/2,dw,dh)}
  const fg=OV.color==='w'?'#ffffff':'#0b0d10',shade=OV.color==='w'?'0,0,0':'255,255,255',top=OV.pos==='top';
- const keys=OV_ITEMS.map(i=>i[0]).filter(k=>OV.on.has(k)&&V[k]&&k!=='date'&&k!=='sport'),charts=[OV.chPace&&chHas(OV.det,'sp')?'sp':null,OV.chHr&&chHas(OV.det,'hr')?'hr':null].filter(Boolean);
+ const hasSp=OV.chPace&&chHas(OV.det,'sp'),hasHr=OV.chHr&&chHas(OV.det,'hr');
+ /* 차트는 그 항목 칸 바로 아래 작게 그려요. 차트를 켰는데 항목이 꺼져 있으면 그 항목 칸을 함께 보여 줘요. */
+ const on=new Set(OV.on);if(hasSp&&V.pace)on.add('pace');
+ let hrK=null;if(hasHr){hrK=on.has('avgHr')&&V.avgHr?'avgHr':on.has('maxHr')&&V.maxHr?'maxHr':V.avgHr?'avgHr':V.maxHr?'maxHr':null;
+  if(!hrK){const m=chAvg(OV.det,'hr');if(m){V.avgHr={l:'평균 심박',v:`${Math.round(m)} bpm`};hrK='avgHr'}}if(hrK)on.add(hrK)}
+ const spark={};if(hasSp&&V.pace)spark.pace='sp';if(hrK)spark[hrK]='hr';
+ const keys=OV_ITEMS.map(i=>i[0]).filter(k=>on.has(k)&&V[k]&&k!=='date'&&k!=='sport');
  const head=[OV.on.has('sport')?V.sport.v:'',OV.on.has('date')?V.date.v:''].filter(Boolean).join('  ·  ');
- const pad=64,rows=Math.ceil(keys.length/3),rowH=150,chH=150,blockH=(head?70:0)+rows*rowH+charts.length*(chH+24)+20;
+ const pad=64,rows=Math.ceil(keys.length/3),rowH=150,spH=64,rowHs=[];for(let r=0;r<rows;r++)rowHs.push(rowH+(keys.slice(r*3,r*3+3).some(k=>spark[k])?spH+14:0));
+ const blockH=(head?70:0)+rowHs.reduce((t,h)=>t+h,0)+20;
  const y0=top?pad+10:H-pad-blockH;
  if(OV.grad){const gh=blockH+pad*2+120,g=top?x.createLinearGradient(0,0,0,gh):x.createLinearGradient(0,H,0,H-gh);g.addColorStop(0,`rgba(${shade},.72)`);g.addColorStop(.6,`rgba(${shade},.38)`);g.addColorStop(1,`rgba(${shade},0)`);x.fillStyle=g;top?x.fillRect(0,0,W,gh):x.fillRect(0,H-gh,W,gh)}
  const F='"SamsungOne","Samsung Sans","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif';
@@ -6761,16 +6769,15 @@ function ovDraw(){const cv=$('#ovCv');if(!cv)return;const a=ACTS.find(x=>x.id===
  let y=y0;
  if(head){x.font=`600 40px ${F}`;x.globalAlpha=.92;x.fillText(head,pad,y+44,W-pad*2);x.globalAlpha=1;y+=70}
  const cw=(W-pad*2)/3;
- keys.forEach((k,i)=>{const cx=pad+(i%3)*cw,cy=y+Math.floor(i/3)*rowH;x.globalAlpha=.8;x.font=`600 30px ${F}`;x.fillText(V[k].l,cx,cy+36,cw-16);x.globalAlpha=1;
-  let fs=74;x.font=`800 ${fs}px ${F}`;while(fs>40&&x.measureText(V[k].v).width>cw-18){fs-=4;x.font=`800 ${fs}px ${F}`}x.fillText(V[k].v,cx,cy+36+fs+8)});
- y+=rows*rowH;
- charts.forEach(k=>{const s=ovSeries(OV.det,k,240);if(!s)return;let v=s.filter(z=>z!=null);if(v.length<3)return;
-  if(k==='sp')v=v.filter(z=>z>0.3); /* 멈춘 구간 제외 */
-  const lo=Math.min(...v),hi=Math.max(...v),rg=hi-lo||1,cx0=pad,cw2=W-pad*2,cy0=y+24;
-  x.globalAlpha=.8;x.font=`600 28px ${F}`;x.fillText(k==='sp'?(actPaceUnit(a.sport)==='spd'?'속도 (위로 갈수록 빠름)':'페이스 (위로 갈수록 빠름)'):'심박',cx0,cy0);x.globalAlpha=1;
-  x.save();x.shadowBlur=0;x.strokeStyle=fg;x.lineWidth=5;x.lineJoin='round';x.lineCap='round';x.beginPath();let pen=false;
-  s.forEach((z,i)=>{if(z==null||(k==='sp'&&z<=0.3)){pen=false;return}const px=cx0+i/(s.length-1)*cw2,py=cy0+16+(chH-30)*(1-(z-lo)/rg);if(!pen){x.moveTo(px,py);pen=true}else x.lineTo(px,py)});x.stroke();x.restore();
-  y+=chH+24});
+ /* 작은 선 차트(페이스는 빠를수록 위) */
+ const sparkDraw=(k,cx,cy,w,h)=>{const s=ovSeries(OV.det,k,120);if(!s)return;let v=s.filter(z=>z!=null);if(k==='sp')v=v.filter(z=>z>0.3);if(v.length<3)return;
+  const lo=Math.min(...v),hi=Math.max(...v),rg=hi-lo||1;
+  x.save();x.shadowBlur=OV.grad?0:6;x.strokeStyle=fg;x.globalAlpha=.95;x.lineWidth=3.5;x.lineJoin='round';x.lineCap='round';x.beginPath();let pen=false;
+  s.forEach((z,i)=>{if(z==null||(k==='sp'&&z<=0.3)){pen=false;return}const px=cx+i/(s.length-1)*w,py=cy+h*(1-(z-lo)/rg);if(!pen){x.moveTo(px,py);pen=true}else x.lineTo(px,py)});x.stroke();x.restore()};
+ let ry=y;
+ keys.forEach((k,i)=>{const r=Math.floor(i/3);if(i%3===0&&r>0)ry+=rowHs[r-1];const cx=pad+(i%3)*cw,cy=ry;x.globalAlpha=.8;x.font=`600 30px ${F}`;x.fillText(V[k].l,cx,cy+36,cw-16);x.globalAlpha=1;
+  let fs=74;x.font=`800 ${fs}px ${F}`;while(fs>40&&x.measureText(V[k].v).width>cw-18){fs-=4;x.font=`800 ${fs}px ${F}`}x.fillText(V[k].v,cx,cy+36+fs+8);
+  if(spark[k])sparkDraw(spark[k],cx+2,cy+rowH+4,cw-30,spH)});
  x.shadowBlur=0;x.globalAlpha=.55;x.font=`600 24px ${F}`;x.textAlign='right';x.fillText('운동 코치',W-pad,top?H-36:52);x.textAlign='left';x.globalAlpha=1}
 async function ovSave(){const cv=$('#ovCv');if(!cv||!OV.bmp){toast('먼저 사진을 고르세요');return}
  const name=`workout-${ymd(new Date())}-${Date.now()%100000}.png`;
@@ -7061,8 +7068,13 @@ const X14={
  attdel:t=>{ATT.items.splice(+t.dataset.v,1);attRefresh()},
  ovopen:t=>ovSheet(t.dataset.id||UI.detail),
  ovpick:()=>{const i=$('#ovIn');if(i){i.value='';i.click()}},
- ovtog:t=>{const k=t.dataset.v;if(t.disabled)return;OV.on.has(k)?OV.on.delete(k):OV.on.add(k);t.classList.toggle('on',OV.on.has(k));t.setAttribute('aria-pressed',OV.on.has(k));ovDraw()},
- ovset:t=>{if(t.disabled)return;const k=t.dataset.k;if(k==='chPace'||k==='chHr'){OV[k]=!OV[k];t.classList.toggle('on',OV[k])}else{OV[k]=t.dataset.v;t.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))}ovDraw()},
+ ovtog:t=>{const k=t.dataset.v;if(t.disabled)return;OV.on.has(k)?OV.on.delete(k):OV.on.add(k);t.classList.toggle('on',OV.on.has(k));t.setAttribute('aria-pressed',OV.on.has(k));
+  /* 차트가 붙은 항목을 끄면 그 차트도 꺼요 */
+  if(k==='pace'&&!OV.on.has('pace'))OV.chPace=false;if((k==='avgHr'||k==='maxHr')&&!OV.on.has('avgHr')&&!OV.on.has('maxHr'))OV.chHr=false;ovChipSync();ovDraw()},
+ ovset:t=>{if(t.disabled)return;const k=t.dataset.k;if(k==='chPace'||k==='chHr'){OV[k]=!OV[k];
+   /* 차트를 켜면 차트가 붙을 항목도 켜요 */
+   if(OV[k]){const V=ovVals(ACTS.find(x=>x.id===OV.id)||{},A(ACTS.find(x=>x.id===OV.id)||{}));if(k==='chPace'&&V.pace)OV.on.add('pace');if(k==='chHr'&&!OV.on.has('avgHr')&&!OV.on.has('maxHr')){if(V.avgHr)OV.on.add('avgHr');else if(V.maxHr)OV.on.add('maxHr')}}
+   ovChipSync()}else{OV[k]=t.dataset.v;t.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))}ovDraw()},
  ovsave:()=>ovSave(),
  poseopen:()=>poseSheet(),
  posepick:()=>{const i=$('#poseIn');if(i){i.value='';i.click()}},
