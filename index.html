@@ -891,7 +891,7 @@ if(typeof UI.tab!=='string')UI.tab='home';UI.period=+UI.period||0;UI.perfWindow=
 UI.detail=null;
 const saveActs=()=>store.set(LS.acts,ACTS);
 const saveRec=()=>store.set(LS.rec,REC);
-const saveUI=()=>store.set(LS.ui,{tab:UI.tab,filter:UI.filter,period:UI.period,mapId:UI.mapId,manage:UI.manage,simMode:UI.simMode,perfWindow:UI.perfWindow,simOpen:!!UI.simOpen});
+const saveUI=()=>store.set(LS.ui,{tab:UI.tab,filter:UI.filter,period:UI.period,mapId:UI.mapId,manage:UI.manage,simMode:UI.simMode,perfWindow:UI.perfWindow,simOpen:!!UI.simOpen,ovWm:UI.ovWm!==false});
 
 /* ============================================================
  2. 종목 메타
@@ -5216,7 +5216,7 @@ function setHTML(){
  else if(e.hrRest==='gap')warn.push(`안정시 심박이 최대 심박과 너무 가까워 <b>${EF.hrRest}bpm</b>으로 낮춰 계산하고 있어요. 두 값을 확인해 주세요.`);
  if(e.sex)warn.push('성별이 비어 있어 훈련 부하를 남성 계수로 계산하고 있어요. 아래에서 골라 주세요.');
  return themeCardHTML()+wxSetHTML()+`<div class="card"><h3>🧍 프로필<span class="sub">비워 둔 칸은 기본값으로 계산</span></h3>
- <label class="f" for="set_name" style="margin-top:0">이름 (선택)</label><input id="set_name" maxlength="30" autocomplete="off" value="${esc(S.name||'')}" placeholder="코치 브리핑에 표시돼요">
+ <label class="f" for="set_name" style="margin-top:0">이름 (선택)</label><input id="set_name" maxlength="30" autocomplete="off" value="${esc(S.name||'')}" placeholder="코치 브리핑과 공유 사진에 표시돼요">
  <label class="f">성별 <span class="dim">(훈련 부하 계수에 쓰여요)</span></label>
  <div class="seg" id="sexSeg" role="group" aria-label="성별" style="margin-bottom:0"><button class="${S.sex==='m'?'on':''}" data-act="sexset" data-v="m" aria-pressed="${S.sex==='m'}">남성</button><button class="${S.sex==='f'?'on':''}" data-act="sexset" data-v="f" aria-pressed="${S.sex==='f'}">여성</button></div>
  <div class="grid2">${f('age','나이','세','numeric')}${f('weight','체중','kg')}${f('hrMax','최대 심박','bpm','numeric')}${f('hrRest','안정시 심박','bpm','numeric')}${f('lthr','젖산역치 심박','bpm','numeric')}${f('vo2max','VO₂max','ml/kg/min')}${f('ftp','FTP','W','numeric')}${f('poolLen','기본 풀 길이','m','numeric')}</div>
@@ -6739,6 +6739,8 @@ function ovCtlHTML(){const a=ACTS.find(x=>x.id===OV.id);if(!a)return '';const R=
  <div class="grid2"><div><label class="f">글자 위치</label><div class="seg"><button class="${OV.pos==='bottom'?'on':''}" data-act="ovset" data-k="pos" data-v="bottom">아래</button><button class="${OV.pos==='top'?'on':''}" data-act="ovset" data-k="pos" data-v="top">위</button></div></div>
  <div><label class="f">글자색</label><div class="seg"><button class="${OV.color==='w'?'on':''}" data-act="ovset" data-k="color" data-v="w">흰색</button><button class="${OV.color==='b'?'on':''}" data-act="ovset" data-k="color" data-v="b">검은색</button></div></div></div>
  <label class="check"><input type="checkbox" id="ovGrad" ${OV.grad?'checked':''}> 글자 뒤 반투명 그라데이션</label>
+ <label class="check"><input type="checkbox" id="ovWm" ${UI.ovWm!==false&&(S.name||'').trim()?'checked':''} ${(S.name||'').trim()?'':'disabled'}> 오른쪽 위에 내 이름 넣기${(S.name||'').trim()?` <span class="dim">(${esc(S.name.trim())})</span>`:''}</label>
+ ${(S.name||'').trim()?'':`<div class="small dim" style="margin-top:2px">회복·관리 탭의 설정 › 프로필에서 이름을 넣으면 사진에 이름을 넣을 수 있어요.</div>`}
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="ovsave">저장·공유</button><button class="btn" data-act="ovpick">다른 사진</button></div>`}
 function ovChipSync(){document.querySelectorAll('[data-act="ovtog"]').forEach(b=>{const on=OV.on.has(b.dataset.v)&&!b.disabled;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});document.querySelectorAll('[data-act="ovset"][data-k="chPace"],[data-act="ovset"][data-k="chHr"]').forEach(b=>b.classList.toggle('on',!!OV[b.dataset.k]))}
 function ovRender(){const body=$('#ovBody');if(!body)return;body.innerHTML=ovCtlHTML();ovDraw()}
@@ -6778,7 +6780,7 @@ function ovDraw(){const cv=$('#ovCv');if(!cv)return;const a=ACTS.find(x=>x.id===
  keys.forEach((k,i)=>{const r=Math.floor(i/3);if(i%3===0&&r>0)ry+=rowHs[r-1];const cx=pad+(i%3)*cw,cy=ry;x.globalAlpha=.8;x.font=`600 30px ${F}`;x.fillText(V[k].l,cx,cy+36,cw-16);x.globalAlpha=1;
   let fs=74;x.font=`800 ${fs}px ${F}`;while(fs>40&&x.measureText(V[k].v).width>cw-18){fs-=4;x.font=`800 ${fs}px ${F}`}x.fillText(V[k].v,cx,cy+36+fs+8);
   if(spark[k])sparkDraw(spark[k],cx+2,cy+rowH+4,cw-30,spH)});
- x.shadowBlur=0;x.globalAlpha=.55;x.font=`600 24px ${F}`;x.textAlign='right';x.fillText('운동 코치',W-pad,top?H-36:52);x.textAlign='left';x.globalAlpha=1}
+ const wm=(S.name||'').trim();if(wm&&UI.ovWm!==false){x.shadowBlur=OV.grad?0:8;x.globalAlpha=.75;x.font=`700 30px ${F}`;x.textAlign='right';x.fillText(wm,W-pad,top?H-40:60,W/2);x.textAlign='left';x.globalAlpha=1}x.shadowBlur=0}
 async function ovSave(){const cv=$('#ovCv');if(!cv||!OV.bmp){toast('먼저 사진을 고르세요');return}
  const name=`workout-${ymd(new Date())}-${Date.now()%100000}.png`;
  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){toast('이미지를 만들지 못했어요');return}
@@ -7092,6 +7094,7 @@ document.addEventListener('change',async e=>{const t=e.target;
  if(t.id==='attClip'){ATT.clipOn=t.checked;if(t.checked&&!(ATT.clip&&ATT.clip.ready))attClipMake();else attRefresh();return}
  if(t.id==='ovIn'&&t.files&&t.files[0]){try{if(OV.bmp&&OV.bmp.close)OV.bmp.close();OV.bmp=await fileBitmap(t.files[0]);ovRender()}catch(err){toast('🖼 '+(err.message||'사진을 읽지 못했어요'),4000)}return}
  if(t.id==='ovGrad'){OV.grad=t.checked;ovDraw();return}
+ if(t.id==='ovWm'){UI.ovWm=t.checked;saveUI();ovDraw();return}
  if(t.id==='poseIn'&&t.files&&t.files[0]){posePanel($('#posePn'),t.files[0],{att:false});return}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.id==='attPrevBox'&&d.open)attPrevFill()},true);
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='llmQ'){const pb=$('#attPrevBox');if(pb&&pb.open)attPrevFill()}});
