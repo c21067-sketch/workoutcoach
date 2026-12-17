@@ -7054,7 +7054,7 @@ function poseSheet(){openSheet(`<h2>🦴 영상으로 자세 분석</h2><div cla
  <button class="btn pri block" style="margin-top:10px" data-act="posepick">영상 고르기</button><input type="file" id="poseIn" accept="video/*" hidden>
  <div id="posePn"></div><button class="btn ghost block" style="margin-top:10px" data-act="closesheet">닫기</button>`)}
 /* 활동 상세의 카드 */
-function mediaCardHTML(a){return `<div class="card" id="mediaCard"><h3>🦴 영상 자세 분석<span class="sub">기기 안에서 처리</span></h3>
+function mediaCardHTML(a){/* 러닝(트레일·트랙·트레드밀 포함)과 수영에서만 보여요 */if(a.sport!=='run'&&a.sport!=='swim')return '';return `<div class="card" id="mediaCard"><h3>🦴 영상 자세 분석<span class="sub">기기 안에서 처리</span></h3>
  <div class="btns"><button class="btn" data-act="poseopen">🦴 영상 자세 분석</button></div>
  <div class="small dim" style="margin-top:8px">러닝(옆·뒤)과 수영 영상의 자세를 AI 키 없이 분석해요. 결과는 AI 질문에 붙일 수 있어요.</div>
  <div id="poseLast">${poseLastHTML(a.id)}</div></div>`}
