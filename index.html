@@ -612,6 +612,9 @@ html[data-theme=light] .ring .trk{stroke:rgba(15,23,42,.08)}
 /* 꾹 눌러 자세히 보기: 누르는 동안 칸이 살짝 눌렸다가, 1초가 되면 그 자리에서 떠올라 커집니다 */
 .kpi{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .lp-sep{height:1px;background:var(--line);margin:18px 0 6px}
+/* 글자 넘침 방지: 긴 이름은 칸 안에서 줄바꿈, 강도 막대 라벨은 한 줄(안 들어가면 숨김) */
+.kpi span,.kpi em{overflow-wrap:anywhere}
+.split i{white-space:nowrap}.split i.cut{font-size:0}
 .kpi.lp-arm{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .lp-ov{position:fixed;inset:0;z-index:110;touch-action:none}
 .lp-ov .lp-bk{position:absolute;inset:0;background:var(--scrim);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0}
@@ -6436,7 +6439,9 @@ function lpOpen(k,info){
   bk.animate([{opacity:0},{opacity:1}],{duration:red?1:340,easing:'ease-out',fill:'forwards'});
   bd.animate([{opacity:0,transform:'translateY(12px)'},{opacity:0,transform:'translateY(12px)',offset:.35},{opacity:1,transform:'none'}],{duration:D,easing:'ease-out'})}
  else bk.style.opacity=1;
- setTimeout(()=>{if(LP.open&&ov.isConnected){try{info.draw()}catch(e){try{console.error(e)}catch(_){}}}},red?0:Math.round(D*.4));
+ setTimeout(()=>{if(LP.open&&ov.isConnected){try{info.draw()}catch(e){try{console.error(e)}catch(_){}}lpFit(ov)}},red?0:Math.round(D*.4));
+ setTimeout(()=>{if(LP.open&&ov.isConnected){fitSoon();lpFit(ov)}},D+30);setTimeout(()=>{if(LP.open&&ov.isConnected)fitSoon()},D+400);
+ try{if(window.ResizeObserver){const ro=new ResizeObserver(()=>{if(!ov.isConnected){ro.disconnect();return}fitSoon();if(LP.open&&!LP.anim)lpFit(ov)});ro.observe(bd)}}catch(e){}
  setTimeout(()=>{const b=ov.querySelector('.lp-hd [data-lp="x"]');if(b&&LP.open)try{b.focus({preventScroll:true})}catch(e){}},D)}
 function lpClose(fromPop){
  if(!LP.open)return;LP.open=false;
@@ -6456,6 +6461,38 @@ function lpClose(fromPop){
  bd.animate([{opacity:1},{opacity:0}],{duration:Math.round(D*.4),easing:'ease-in',fill:'forwards'});
  bk.animate([{opacity:1},{opacity:0}],{duration:D,easing:'ease-in',fill:'forwards'});
  a.onfinish=done;setTimeout(done,D+400)}
+/* 차트를 그린 뒤 내용이 길어졌으면 팝업 높이를 다시 맞춰요(맨 아래 글이 잘리지 않게). */
+function lpFit(ov){
+ const pn=ov.querySelector('.lp-pn'),inn=ov.querySelector('.lp-in');if(!pn||!inn)return;
+ const vh=window.innerHeight,mg=Math.min(56,Math.max(20,vh*.06)),maxH=vh-mg*2,cur=inn.clientHeight,full=inn.scrollHeight;
+ if(full<=cur+1)return;
+ const H=Math.min(full,maxH);if(full>maxH)inn.classList.add('scroll');
+ inn.style.height=H+'px';pn.style.height=H+'px';pn.style.top=Math.max(mg,(vh-H)/2)+'px'}
+
+/* ============================================================
+   12-C. 글자 넘침 방지
+   숫자 칸(.kpi b, 팝업 통계 .lp-st b)의 글자가 칸보다 길면 그 칸만 글자를 줄여 맞춰요.
+   평소 크기에서 들어가는 칸은 그대로 두고, 강도 막대(.split) 라벨은 안 들어가면 숨겨요.
+============================================================ */
+const FIT_SEL='.kpi b,.lp-st b';
+function fitOne(el){
+ /* 움직임 줄이기 설정의 짧은 전환 효과가 끼면 줄인 크기를 바로 못 읽어서, 맞추는 칸은 전환 효과를 꺼 둬요. */
+ const kids=[el,...el.querySelectorAll('small,b')];kids.forEach(x=>{x.style.setProperty('transition','none','important');x.style.fontSize=''});
+ const w=el.clientWidth;if(!w)return;let sw=el.scrollWidth;if(sw<=w+.5)return;
+ const base=kids.map(x=>parseFloat(getComputedStyle(x).fontSize)||0);let r=1;
+ for(let i=0;i<6&&sw>w+.5&&r>.6;i++){r=Math.max(.6,r*Math.min(.97,w/sw));kids.forEach((x,j)=>{x.style.fontSize=(base[j]*r).toFixed(2)+'px'});sw=el.scrollWidth}}
+function fitTxt(){
+ /* 먼저 읽기만 해서 넘치거나 이미 줄여 둔 칸만 고르고, 그 칸만 다시 맞춰요(화면이 느려지지 않게). */
+ const els=[...document.querySelectorAll(FIT_SEL)].filter(el=>!(el.parentElement&&el.parentElement.closest(FIT_SEL)));
+ const need=els.filter(el=>el.style.fontSize||el.scrollWidth>el.clientWidth+.5);
+ need.forEach(el=>{try{fitOne(el)}catch(e){}});
+ const sp=[...document.querySelectorAll('.split i')].filter(el=>el.textContent.trim());sp.forEach(el=>{el.style.setProperty('transition','none','important');el.classList.remove('cut');el.style.fontSize=''});
+ const big=sp.filter(el=>el.scrollWidth>el.clientWidth+.5).map(el=>[el,el.clientWidth/el.scrollWidth,parseFloat(getComputedStyle(el).fontSize)]);
+ big.forEach(([el,r,f])=>{if(r>=.8)el.style.fontSize=(f*r*.97).toFixed(2)+'px'});
+ big.filter(([el])=>el.scrollWidth>el.clientWidth+.5).forEach(([el])=>el.classList.add('cut'))}
+let FIT_Q=0;function fitSoon(){if(FIT_Q)return;FIT_Q=setTimeout(()=>{FIT_Q=0;fitTxt()},16)}
+try{new MutationObserver(fitSoon).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
+window.addEventListener('resize',fitSoon);try{if(document.fonts){document.fonts.ready.then(fitSoon);document.fonts.addEventListener('loadingdone',fitSoon)}}catch(e){}
 
 /* ============================================================
  13. 시작
