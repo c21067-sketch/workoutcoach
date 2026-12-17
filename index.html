@@ -4728,7 +4728,7 @@ function renderDetail(a,el){
  const D=diagnose(a,R),W=wtOf(a,R);
  el.innerHTML=`
  <div class="row" style="margin-bottom:10px"><button class="iconbtn" data-act="back" aria-label="뒤로">←</button><div class="grow"><b style="font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.name)}</b><span class="small mute">${s.i} ${s.n}${a.sub&&SUB_N[a.sub]?' · '+SUB_N[a.sub]:''} · ${fmtDate(a.date,true)}</span></div>
- <button class="iconbtn" data-act="editname" data-id="${a.id}" aria-label="이름 수정">✎</button><button class="iconbtn" data-act="del" data-id="${a.id}" aria-label="삭제">🗑</button></div>
+ <button class="iconbtn" data-act="ovopen" data-id="${a.id}" aria-label="공유 (사진에 기록 올리기)" title="공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button><button class="iconbtn" data-act="editname" data-id="${a.id}" aria-label="이름 수정">✎</button><button class="iconbtn" data-act="del" data-id="${a.id}" aria-label="삭제">🗑</button></div>
  <div class="row wrap" style="margin-bottom:10px;gap:6px"><span class="tag ${a.indoor?'in':'out'}">${a.indoor?'실내':'야외'}</span>${a.source==='nrc'?'<span class="tag out">👟 NRC</span>':''}${a.track?`<span class="tag out">📍 GPS${a.trackSample?' (샘플)':''}</span>`:a.gps?'<span class="tag out">📍 GPS</span>':'<span class="tag">GPS 없음</span>'}${(a.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${a.notes?`<span class="small dim">${esc(a.notes)}</span>`:''}</div>
  ${R.err?`<div class="note" role="alert"><span class="grow">⚠️ 이 기록은 값이 비정상이라 분석하지 못했어요. 삭제한 뒤 다시 가져와 보세요. <span class="dim">(${esc(R.err)})</span></span></div>`:''}
  <div class="card"><h3>⚡ 활동 요약<span class="sub">${W.k?WTYPE[W.k].i+' '+wtN(W.k,a.sport)+' · ':''}${R.kind?KIND[R.kind]+' 강도':kgBasis()}</span></h3>
@@ -7054,8 +7054,8 @@ function poseSheet(){openSheet(`<h2>🦴 영상으로 자세 분석</h2><div cla
  <button class="btn pri block" style="margin-top:10px" data-act="posepick">영상 고르기</button><input type="file" id="poseIn" accept="video/*" hidden>
  <div id="posePn"></div><button class="btn ghost block" style="margin-top:10px" data-act="closesheet">닫기</button>`)}
 /* 활동 상세의 카드 */
-function mediaCardHTML(a){return `<div class="card" id="mediaCard"><h3>📸 사진·영상<span class="sub">기기 안에서 처리</span></h3>
- <div class="btns"><button class="btn" data-act="ovopen" data-id="${a.id}">🖼 사진에 기록 올리기</button><button class="btn" data-act="poseopen">🦴 영상 자세 분석</button></div>
+function mediaCardHTML(a){return `<div class="card" id="mediaCard"><h3>🦴 영상 자세 분석<span class="sub">기기 안에서 처리</span></h3>
+ <div class="btns"><button class="btn" data-act="poseopen">🦴 영상 자세 분석</button></div>
  <div class="small dim" style="margin-top:8px">러닝(옆·뒤)과 수영 영상의 자세를 AI 키 없이 분석해요. 결과는 AI 질문에 붙일 수 있어요.</div>
  <div id="poseLast">${poseLastHTML(a.id)}</div></div>`}
 
