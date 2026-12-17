@@ -610,6 +610,8 @@ html[data-theme=light] .ring .trk{stroke:rgba(15,23,42,.08)}
 .grid3 select{padding-left:10px;padding-right:24px;font-size:14px}
 
 /* 꾹 눌러 자세히 보기: 누르는 동안 칸이 살짝 눌렸다가, 1초가 되면 그 자리에서 떠올라 커집니다 */
+.kpi{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lp-sep{height:1px;background:var(--line);margin:18px 0 6px}
 .kpi.lp-arm{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .lp-ov{position:fixed;inset:0;z-index:110;touch-action:none}
 .lp-ov .lp-bk{position:absolute;inset:0;background:var(--scrim);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0}
@@ -6042,12 +6044,13 @@ function paintSub(){const e=$('#subttl');if(!e)return;const p=[];if(S.name)p.pus
 /* ============================================================
  12-B. 꾹 눌러 자세히 보기
  ------------------------------------------------------------
- 더 자세한 기록(시간별 그래프 · 날짜별 추이 · 주별 합계)이 있는 지표 칸만, 1초 동안 누르고 있으면
- 그 칸이 제자리에서 떠오르며 커져서 그래프를 보여 줍니다. 보여 줄 게 없는 칸은 눌러도 반응하지 않아요.
+ 더 자세한 기록(시간별 그래프 · 날짜별 추이 · 주별 합계 · 지난 기록 비교)이 있는 지표 칸만, 0.6초 동안 누르고 있으면
+ 그 칸이 제자리에서 떠오르며 커져서 그래프를 보여 줍니다. 보여 줄 게 없는 칸은 눌러도 반응하지 않고,
+ 휴대폰의 글자 선택·복사 메뉴도 뜨지 않아요.
  · 누르는 동안 손가락이 10px 넘게 움직이거나(스크롤) 손을 떼면 취소돼요. 평소 탭·스크롤은 그대로예요.
  · 닫기: 바깥 누르기 · ✕ · 휴대폰 ‘이전’ 버튼 · Esc
 ============================================================ */
-const LP_MS=1000;
+const LP_MS=600;
 const LP={t:0,el:null,info:null,x:0,y:0,id:null,fid:null,eat:0,anim:null,open:false,src:null,vis:'',w:0};
 const lpRed=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 const lpLabel=k=>{const s=k.querySelector(':scope>.kh>span')||k.querySelector(':scope>span');return s?s.textContent.trim():''};
@@ -6056,15 +6059,25 @@ const lpStats=arr=>`<div class="lp-st">${arr.filter(x=>x&&x[1]!=null&&x[1]!=='�
 const lpOpt=x=>Object.assign({responsive:true,maintainAspectRatio:false,animation:lpRed()?false:{duration:650,easing:'easeOutQuart'}},x);
 
 /* ── 활동 상세: 지표 이름 → 시간별 채널 ── */
-const LP_ACT={hr:['평균/최대 심박','최저 심박','회복 심박(2분)','Z5 도달 횟수','Z4~Z5 시간','심박 표류'],sp:['평균 페이스','최고 페이스','평균 속도','최고 속도','경사 보정 속도'],cd:['평균 케이던스','최대 케이던스'],
- pw:['평균 파워','정규화 파워 NP','정규화 파워(NP)','최대 파워','20분 최대 파워'],al:['상승','누적 상승','최고 고도','최저 고도','하강'],sl:['평균 보폭','보폭'],rr:['평균 호흡','최대 호흡','최저 호흡'],
- tp:['평균 기온','최고 기온'],stA:['종료 스태미나'],swf:['SWOLF','평균 SWOLF','최고 SWOLF'],sc:['스트로크 레이트'],stk:['길이당 스트로크'],vo:['수직 진폭'],gct:['지면 접촉 시간'],vr:['수직 비율']};
-function lpActInfo(a,label){
- const key=Object.keys(LP_ACT).find(k=>LP_ACT[k].includes(label));if(!key||!hasChart())return null;
- const R=A(a),d=a._det,c=chDef(key),sp=a.sport==='tri'?'run':a.sport;
- if(d&&c&&chHas(d,key))return lpSerInfo(a,R,d,c,sp);
- if(key==='hr'&&R.sg&&R.sg.filter(s=>s.avgHr).length>=2)return lpLapHr(a,R);
- return null}
+const LP_ACT={hr:['평균/최대 심박','최저 심박','회복 심박(2분)','Z5 도달 횟수','Z4~Z5 시간','심박 표류','디커플링 (Pa:HR)','심박','심박 bpm'],sp:['평균 페이스','최고 페이스','평균 속도','최고 속도','경사 보정 속도','페이스/속도','스프린트 횟수','고속 달리기 거리','분당 이동 거리'],cd:['평균 케이던스','최대 케이던스','케이던스'],
+ pw:['평균 파워','정규화 파워 NP','정규화 파워(NP)','최대 파워','20분 최대 파워','파워'],al:['상승','누적 상승','최고 고도','최저 고도','하강','고도','오르막 상승 속도'],sl:['평균 보폭','보폭'],rr:['평균 호흡','최대 호흡','최저 호흡','호흡'],
+ tp:['평균 기온','최고 기온','기온'],stA:['종료 스태미나','스태미나'],swf:['SWOLF','평균 SWOLF','최고 SWOLF'],sc:['스트로크 레이트'],stk:['길이당 스트로크'],vo:['수직 진폭'],gct:['지면 접촉 시간','접지 시간'],vr:['수직 비율'],
+ lrb:['좌우 밸런스(왼쪽)','좌우 밸런스'],te:['토크 효율 왼쪽','토크 효율 오른쪽','토크 효율'],ps:['페달 부드러움 왼쪽','페달 부드러움 오른쪽','페달 부드러움'],gctb:['접지 밸런스 (왼쪽)'],gr:['경사도'],pc:['퍼포먼스 컨디션']};
+/* 칸 하나에: 이 활동 안의 자세한 기록(시간별 · 구간별) + 지난 같은 종목 기록과 비교 */
+function lpActInfo(a,label,o){
+ if(!a||!hasChart())return null;o=o||{};
+ const R=A(a),d=a._det,sp=a.sport==='tri'?'run':a.sport,key=Object.keys(LP_ACT).find(k=>LP_ACT[k].includes(label)),c=key&&chDef(key);let m=null;
+ if(key&&d&&c&&chHas(d,key))m=lpSerInfo(a,R,d,c,sp);
+ else if(key==='hr'&&R.sg&&R.sg.filter(s=>s.avgHr).length>=2)m=lpLapHr(a,R);
+ if(!m&&LP_CURVE[label])m=lpCurveInfo(a,label);
+ if(!m&&LP_RR.includes(label))m=lpRrInfo(a);
+ if(!m&&LP_LEN.includes(label))m=lpLenInfo(a,label);
+ if(!m&&LP_SET.includes(label))m=lpSetInfo(a,R);
+ if(!m&&LP_BLK.includes(label))m=lpBlkInfo(a,R);
+ if(!m&&LP_RT.includes(label))m=lpRtInfo(a,R);
+ const cmp=o.noCmp?null:lpCmpInfo(a,label);
+ if(m&&cmp)return {body:`${m.body}<div class="lp-sep"></div>${cmp.body}`,draw(){m.draw();cmp.draw()}};
+ return m||cmp}
 function lpSerInfo(a,R,d,c,sp){
  const useD=UI.serX==='dist'&&!!d.ds,st=chStat(d[c.k]),name=c.spd?(KMH(sp)?'속도':'페이스'):c.n,unit=c.spd?paceUnit(sp):c.cad?cadUnit(sp):c.u;
  const f=v=>c.dec?(+v).toFixed(c.dec):Math.round(v);
@@ -6195,12 +6208,172 @@ function lpHomeInfo(label,k){
    options:lpOpt({interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:7}},y:yAx(),y2:{position:'right',beginAtZero:true,grid:{display:false},border:{display:false},ticks:{maxTicksLimit:4}}}})})}}}
  return null}
 
+/* ── 활동 상세: 지난 기록과 비교 · 종목별 세부 ── */
+const lpSpCol=s=>{const c=SP(s).c;return /^#[0-9a-f]{6}$/i.test(c)?c:'#338ced'};
+const lpMD=t=>{const x=new Date(t);return isFinite(x)?`${x.getMonth()+1}/${x.getDate()}`:''};
+const lpGx=(x,k)=>{const dg=x._det&&x._det.demo&&x._det.dgx||null,g=Object.assign({},dg&&dg.gx,x.gx);return g[k]!=null&&typeof g[k]==='number'?gxVal(k,g[k]):null};
+const lpGxKeys=l=>Object.keys(GX_LABEL).filter(k=>GX_LABEL[k][0]===l);
+function lpPwx(x,R){const d=x._det,g=x.gx||{},avg=R.avgPower||(d?chAvg(d,'pw'):null);if(!avg)return null;
+ const np=g.np||(d?npOf(d):null),ftp=S.ftp,IF=g.if||(np&&ftp?np/ftp:null);
+ return {IF,tss:g.tss||(np&&ftp?R.dur*np*IF/(ftp*3600)*100:null),vi:np?np/avg:null,work:g.work?g.work/1000:avg*R.dur/1000}}
+const lpPace=R=>(R.run&&R.run.pace)||(R.swim&&R.swim.pace)||(R.out&&R.out.pace)||null;
+const LP_CMP={
+ '거리':{f:R=>R.dist?R.dist/1000:null,u:'km',dec:2},'뛴 거리':{f:R=>R.dist?R.dist/1000:null,u:'km',dec:2},
+ '시간':{f:R=>R.dur||null,t:1},'움직인 시간':{f:R=>R.out&&R.out.moving||null,t:1},
+ '칼로리 kcal':{f:R=>R.kcal||null,u:'kcal'},'훈련 부하':{f:R=>R.load||null,u:'TRIMP'},'세션 RPE 부하':{f:R=>R.srpe},
+ '평균/최대 심박':{f:R=>R.avgHr||null,u:'bpm'},'최저 심박':{f:(R,x)=>lpGx(x,'minHr'),u:'bpm'},
+ '평균 페이스':{f:R=>lpPace(R),pace:1},'평균 속도':{f:R=>R.bike&&R.bike.avg||null,u:'km/h',dec:1},'최고 속도':{f:R=>(R.bike&&R.bike.max)||(R.soc&&R.soc.max)||null,u:'km/h',dec:1},
+ '평균 케이던스':{f:R=>(R.run&&R.run.cad)||(R.bike&&R.bike.cad)||(R.out&&R.out.cad)||null},
+ '평균 파워':{f:R=>R.avgPower||null,u:'W'},
+ '상승':{f:R=>R.elev||null,u:'m'},'누적 상승':{f:R=>(R.out&&R.out.gain)||R.elev||null,u:'m'},
+ '평균 보폭':{f:R=>(R.run&&R.run.stride)||(R.out&&R.out.stride)||null,u:'m',dec:2},
+ '효율지수':{f:R=>R.ei||null,dec:2},
+ '디커플링 (Pa:HR)':{f:R=>R.drift&&R.drift.type==='pa'?R.drift.pct:null,u:'%',dec:1,z:1},'심박 표류':{f:R=>R.drift&&R.drift.type==='hr'?R.drift.pct:null,u:'%',dec:1,z:1},
+ '강도계수 IF':{f:(R,x)=>{const p=lpPwx(x,R);return p&&p.IF},dec:2},'TSS':{f:(R,x)=>{const p=lpPwx(x,R);return p&&p.tss}},
+ '변동 지수 VI':{f:(R,x)=>{const p=lpPwx(x,R);return p&&p.vi},dec:2},'총 일량':{f:(R,x)=>{const p=lpPwx(x,R);return p&&p.work},u:'kJ'},
+ '총 볼륨':{f:R=>R.str&&R.str.vol||null,u:'kg'},'평균 RIR':{f:R=>R.str?R.str.rir:null,dec:1,z:1},
+ '라운드':{f:R=>R.cf?R.cf.rounds:null},'총 반복':{f:R=>R.cf&&R.cf.reps||null},'Z5 도달 횟수':{f:R=>R.spikes,z:1},'Z4~Z5 시간':{f:R=>R.cf?R.cf.hiMin:null,u:'분',dec:1,z:1},
+ '완등/시도':{f:R=>R.climb?R.climb.sends:null,z:1},'루트 수':{f:R=>R.climb&&R.climb.routes||null},'등반 부하 지수':{f:R=>R.climb?R.climb.fatigue:null,u:'%',z:1},'등반(벽 위) 시간':{f:R=>R.climb&&R.climb.wall||null,t:1},
+ '평지 환산 거리':{f:R=>R.out&&R.out.effort||null,u:'km',dec:1},'오르막 상승 속도':{f:R=>R.out&&R.out.vam||null,u:'m/h'},
+ '스프린트 횟수':{f:R=>R.soc?R.soc.sprints:null,z:1},'고속 달리기 거리':{f:R=>R.soc?R.soc.hsd:null,u:'m',z:1},'분당 이동 거리':{f:R=>R.soc&&R.soc.perMin||null,u:'m/분'},
+ '총 스트로크':{f:R=>R.swim&&R.swim.strokes||null},'SWOLF':{f:R=>R.swim&&R.swim.swolf||null}};
+function lpCmpCfg(label){
+ if(LP_CMP[label])return LP_CMP[label];
+ if(/ 대비 평균$/.test(label))return {f:R=>R.pctInt!=null?R.pctInt*100:null,u:'%'};
+ const ks=lpGxKeys(label);if(ks.length)return {f:(R,x)=>{for(const k of ks){const v=lpGx(x,k);if(v!=null&&isFinite(v))return v}return null},u:GX_LABEL[ks[0]][1],gx:1};
+ return null}
+function lpCmpInfo(a,label,cid){
+ const cfg=lpCmpCfg(label);if(!cfg||!hasChart())return null;cid=cid||'lpC3';
+ const val=x=>{try{const v=cfg.f(A(x),x);return v==null||!isFinite(+v)||(!cfg.z&&+v===0)?null:+v}catch(e){return null}};
+ const cur=val(a);if(cur==null)return null;
+ const L=ACTS.filter(x=>x.sport===a.sport).sort((p,q)=>new Date(p.date)-new Date(q.date)).map(x=>({x,v:x===a?cur:val(x)})).filter(o=>o.v!=null);
+ if(L.length<2)return null;
+ const i=L.findIndex(o=>o.x===a),s0=Math.max(0,Math.min(i-9,L.length-12)),W=L.slice(s0,s0+12),V=W.map(o=>o.v),oth=W.filter(o=>o.x!==a).map(o=>o.v);
+ const sp=a.sport,col=lpSpCol(sp),u=cfg.pace?paceUnit(sp):cfg.u||'';
+ const show=cfg.t?v=>fmtDur(v):cfg.pace?v=>fmtPace(v):cfg.gx?v=>Math.abs(v)>=100?nf(Math.round(v)):String(r1(v)):v=>cfg.dec?(+v).toFixed(cfg.dec):nf(Math.round(v));
+ const avg=sum(oth)/oth.length,lo=Math.min(...V),hi=Math.max(...V);
+ const body=`<h4>지난 ${SP(sp).n} 기록과 비교 <span class="dim" style="font-weight:500">${W.length}회${u&&!cfg.t?` · ${u}`:''}</span></h4>${lpStats([['이번',show(cur),cfg.t?'':u],['다른 기록 평균',show(avg),cfg.t?'':u],[cfg.pace?'가장 빠름':'최저',show(lo),cfg.t?'':u],[cfg.pace?'가장 느림':'최고',show(hi),cfg.t?'':u]])}
+ <div class="chartbox lp-cb"><canvas id="${cid}"></canvas></div><div class="small dim" style="margin-top:8px">진한 막대가 지금 보고 있는 활동이에요. 점선은 다른 기록의 평균이에요.${cfg.pace?' 막대가 짧을수록 빨라요.':''}</div>`;
+ return {body,draw(){const cv=$('#'+cid);if(!cv)return;
+  CHARTS['lp_'+cid]=new Chart(cv,{data:{labels:W.map(o=>lpMD(o.x.date)),datasets:[
+   {type:'bar',label,data:V.map(v=>r2(v)),backgroundColor:W.map(o=>o.x===a?col:hexA(col,.38)),borderRadius:4,maxBarThickness:26,order:2},
+   {type:'line',label:'다른 기록 평균',data:W.map(()=>r2(avg)),borderColor:isLight()?'rgba(15,23,42,.4)':'rgba(255,255,255,.45)',borderDash:[3,4],borderWidth:1.3,pointRadius:0,pointHoverRadius:0,order:1}]},
+   options:lpOpt({interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:7}},y:yAx({beginAtZero:!cfg.pace,ticks:{maxTicksLimit:5,callback:v=>cfg.t?fmtDur(v):cfg.pace?fmtPace(v):show(v)}})},
+    plugins:{legend:{display:false},tooltip:{filter:c=>c.datasetIndex===0,callbacks:{title:it=>{if(!it.length)return '';const x=W[it[0].dataIndex].x;return `${lpMD(x.date)} · ${x.name||''}`},label:c=>` ${show(c.raw)}${u&&!cfg.t?' '+u:''}${W[c.dataIndex].x===a?' (이번)':''}`}}}})})}}}
+
+/* 파워 커브(구간 길이별 최고 평균 파워) */
+const LP_CURVE={'5초 최고':5,'1분 최고':60,'5분 최고':300,'20분 최고':1200};
+function lpCurveInfo(a,label){const x=detX(a);if(!x||!x.mmp||x.mmp.length<3)return null;
+ const sel=LP_CURVE[label],g=s=>{const e=x.mmp.find(v=>v[0]===s);return e?Math.round(e[1]):null},p20=g(1200);
+ const body=`<h4>파워 커브 <span class="dim" style="font-weight:500">구간 길이별 최고 평균 파워 · W</span></h4>${lpStats([['5초',g(5),'W'],['1분',g(60),'W'],['5분',g(300),'W'],['20분',g(1200),'W']])}
+ <div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div><div class="small dim" style="margin-top:8px">큰 점이 누른 칸의 구간이에요.${p20?` 20분 최고 ${p20}W × 0.95 ≈ FTP ${Math.round(p20*0.95)}W 추정이에요.`:''}${x.approx?' 구간 평균으로 근사한 값이에요.':''}</div>`;
+ return {body,draw(){const cv=$('#lpC1');if(!cv)return;const arr=x.mmp,xs=arr.map(v=>v[0]);
+  CHARTS.lp_1=new Chart(cv,{type:'line',data:{datasets:[{label:'최고 평균 파워',data:arr.map(([s,v])=>({x:s,y:v})),borderColor:'#ff8a3d',backgroundColor:fillGrad('#ff8a3d'),fill:'start',borderWidth:2,pointRadius:arr.map(v=>v[0]===sel?6:1.6),pointBackgroundColor:'#ff8a3d',pointHoverRadius:5,tension:.3}]},
+   options:lpOpt({parsing:false,interaction:{mode:'nearest',axis:'x',intersect:false},scales:{x:{type:'logarithmic',min:xs[0],max:xs[xs.length-1],grid:{color:TH().grid},border:{display:false},afterBuildTicks:ax=>{ax.ticks=[1,5,15,60,300,1200,3600,7200,14400].filter(v=>v>=ax.min&&v<=ax.max).map(v=>({value:v}))},ticks:{callback:v=>DUR_LAB(v),maxRotation:0}},y:yAx({ticks:{maxTicksLimit:5}})},
+    plugins:{tooltip:{callbacks:{title:it=>it.length?`${DUR_LAB(it[0].parsed.x)} 최고 평균`:'',label:c=>` ${Math.round(c.parsed.y)} W · ${r2(c.parsed.y/EF.weight)} W/kg`}}}})})}}}
+
+/* 운동 중 심박 간격(RR) */
+const LP_RR=['RMSSD','SDNN','pNN50','RMSSD (HRV)','SDRR (HRV)'];
+function lpRrInfo(a){const d=a._det;if(!d||!d.rr||d.rr.length<60)return null;const ok=rrClean(Array.from(d.rr)),s=rrStats(Array.from(d.rr));if(!s||ok.length<20)return null;
+ const body=`<h4>RR 간격 · 1분 RMSSD <span class="dim" style="font-weight:500">박동 ${nf(s.n)}개 · ms</span></h4>${lpStats([['RMSSD',Math.round(s.rmssd),'ms'],['SDNN',Math.round(s.sdnn),'ms'],['pNN50',r1(s.pnn50),'%'],['평균 간격',Math.round(s.mean),'ms']])}
+ <div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div><div class="legend"><span><i style="background:#ff4d5e"></i>RR 간격</span><span><i style="background:#c6f432"></i>1분 RMSSD</span></div>
+ <div class="small dim" style="margin-top:8px">운동 중 HRV는 움직임 잡음에 민감해서 참고용이에요.</div>`;
+ return {body,draw(){const cv=$('#lpC1');if(!cv)return;const t=[];let acc=0;ok.forEach(v=>{acc+=v;t.push(acc/60000)});
+  const B=Math.max(1,Math.ceil(ok.length/500)),P=[];for(let i=0;i<ok.length;i+=B){let q=0,c=0;for(let j=i;j<Math.min(ok.length,i+B);j++){q+=ok[j];c++}P.push({x:t[Math.min(ok.length-1,i+(c>>1))],y:q/c})}
+  const Rm=[];let st=0;for(let i=1;i<ok.length;i++){if(t[i]-t[st]>=1){let ds=0,c=0;for(let j=st+1;j<=i;j++){const x=ok[j]-ok[j-1];ds+=x*x;c++}if(c>5)Rm.push({x:(t[st]+t[i])/2,y:Math.sqrt(ds/c)});st=i}}
+  const xl=v=>`${Math.round(v)}분`;
+  CHARTS.lp_1=new Chart(cv,{type:'line',data:{datasets:[{label:'RR 간격',data:P,borderColor:'#ff4d5e',backgroundColor:fillGrad('#ff4d5e'),fill:'start',borderWidth:1.4,pointRadius:0,pointHoverRadius:4,tension:.2,yAxisID:'y'},{label:'1분 RMSSD',data:Rm,borderColor:'#c6f432',backgroundColor:'#c6f432',borderWidth:1.8,pointRadius:0,pointHoverRadius:4,tension:.3,yAxisID:'y1'}]},
+   options:lpOpt({parsing:false,interaction:{mode:'nearest',axis:'x',intersect:false},scales:{x:{type:'linear',min:P[0].x,max:P[P.length-1].x,grid:{display:false},ticks:{maxTicksLimit:6,maxRotation:0,callback:v=>xl(v)}},y:yAx(),y1:{position:'right',grid:{display:false},border:{display:false},ticks:{maxTicksLimit:4}}},
+    plugins:{tooltip:{callbacks:{title:it=>it.length?xl(it[0].parsed.x):'',label:c=>` ${c.dataset.label} ${Math.round(c.parsed.y)} ms`}}}})})}}}
+
+/* 수영 길이별 기록 */
+const LP_LEN=['길이당 평균 시간','쉰 횟수','수영한 길이','가장 빠른 길이','쉰 시간','총 스트로크','활성 길이 수'];
+function lpLenInfo(a,label){const d=a._det;if(!d||!d.len)return null;const L=Array.from(d.len),act=L.filter(l=>l[3]);if(act.length<2)return null;
+ const stk=label==='총 스트로크',ta=act.map(l=>l[0]),rest=L.filter(l=>!l[3]),pool=a.poolLength||EF.poolLen;
+ const body=`<h4>길이별 ${stk?'시간 · 스트로크':'시간 · SWOLF'} <span class="dim" style="font-weight:500">${act.length}길이 · ${pool}m 풀</span></h4>${lpStats([['수영한 길이',act.length],['길이당 평균',fmtDur(sum(ta)/ta.length)],['가장 빠른 길이',fmtDur(Math.min(...ta))],['쉰 횟수',rest.length]])}
+ <div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div><div class="legend"><span><i style="background:#338ced;height:10px;width:10px;border-radius:3px"></i>길이별 시간(색 = 영법)</span><span><i style="background:#e3ffa1"></i>${stk?'스트로크':'SWOLF'}</span>${rest.length?'<span><i style="background:rgba(161,172,183,.5);height:10px;width:10px;border-radius:3px"></i>휴식</span>':''}</div>`;
+ return {body,draw(){const cv=$('#lpC1');if(!cv)return;let n=0;const lab=L.map(l=>l[3]?String(++n):'휴식');
+  CHARTS.lp_1=new Chart(cv,{data:{labels:lab,datasets:[{type:'bar',label:'시간',data:L.map(l=>l[0]),backgroundColor:L.map(l=>l[3]?hexA(STK_COL[stkName(l[2])]||'#6e7a86',.85):'rgba(161,172,183,.4)'),borderRadius:3,barPercentage:1,categoryPercentage:.85,yAxisID:'y',order:2},
+   {type:'line',label:stk?'스트로크':'SWOLF',data:L.map(l=>l[3]?(stk?l[1]:l[0]+l[1]):null),borderColor:'#e3ffa1',backgroundColor:'#e3ffa1',borderWidth:1.6,pointRadius:0,pointHoverRadius:4,tension:.3,spanGaps:true,yAxisID:'y1',order:1}]},
+   options:lpOpt({interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:10,maxRotation:0}},y:yAx({beginAtZero:true,ticks:{maxTicksLimit:4,callback:v=>`${Math.round(v)}초`}}),y1:{position:'right',grid:{display:false},border:{display:false},ticks:{maxTicksLimit:4}}},
+    plugins:{tooltip:{callbacks:{title:it=>{if(!it.length)return '';const l=L[it[0].dataIndex];return l[3]?`${it[0].label}번째 길이 · ${FIT_STROKE[stkName(l[2])]||'기타'}`:'휴식'},label:c=>c.raw==null?'':c.datasetIndex?` ${c.dataset.label} ${r1(c.raw)}`:` ${fmtDur(c.raw)}${L[c.dataIndex][3]?` · 스트로크 ${L[c.dataIndex][1]}`:''}`}}}})})}}}
+
+/* 웨이트: 세트별 볼륨 */
+const LP_PAL=['#9887ef','#338ced','#00a888','#e3a008','#eb6263','#22d3ee','#f472b6','#a3e635'];
+const LP_SET=['총 볼륨','세트/반복','평균 RIR'];
+function lpSetInfo(a,R){if(a.sport!=='strength'||!R.str)return null;const sg=R.sg.filter(s=>s.kg!=null&&s.reps);if(sg.length<2)return null;
+ const ex=[...new Set(sg.map(s=>s.ex||s.label))],vol=sg.map(s=>s.kg*s.reps),hasR=sg.some(s=>s.rir!=null);
+ const body=`<h4>세트별 볼륨 <span class="dim" style="font-weight:500">${sg.length}세트 · 중량 × 반복(kg)</span></h4>${lpStats([['총 볼륨',nf(R.str.vol),'kg'],['세트',R.str.sets],['반복',R.str.reps],['가장 무거운 세트',Math.max(...sg.map(s=>s.kg)),'kg']])}
+ <div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div><div class="legend">${ex.slice(0,8).map((e,i)=>`<span><i style="background:${LP_PAL[i%8]};height:10px;width:10px;border-radius:3px"></i>${esc(e)}</span>`).join('')}${hasR?'<span><i style="background:#c6f432"></i>RIR</span>':''}</div>`;
+ return {body,draw(){const cv=$('#lpC1');if(!cv)return;
+  CHARTS.lp_1=new Chart(cv,{data:{labels:sg.map((_,i)=>i+1),datasets:[{type:'bar',label:'볼륨',data:vol,backgroundColor:sg.map(s=>hexA(LP_PAL[ex.indexOf(s.ex||s.label)%8],.85)),borderRadius:4,maxBarThickness:24,yAxisID:'y',order:2},
+   ...(hasR?[{type:'line',label:'RIR',data:sg.map(s=>s.rir??null),borderColor:'#c6f432',backgroundColor:'#c6f432',borderWidth:1.8,pointRadius:2.5,tension:.25,spanGaps:true,yAxisID:'y1',order:1}]:[])]},
+   options:lpOpt({interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:12}},y:yAx({beginAtZero:true}),y1:{display:hasR,position:'right',min:0,grid:{display:false},border:{display:false},ticks:{maxTicksLimit:4}}},
+    plugins:{tooltip:{callbacks:{title:it=>{if(!it.length)return '';const s=sg[it[0].dataIndex];return `${it[0].label}세트 · ${s.ex||s.label||''}`},label:c=>{const s=sg[c.dataIndex];return c.datasetIndex?` RIR ${c.raw}`:` ${s.kg}kg × ${s.reps}회 = ${nf(c.raw)}kg`}}}}})})}}}
+
+/* HIIT·카디오: 블록별 반복 */
+const LP_BLK=['WOD 포맷','라운드','총 반복'];
+function lpBlkInfo(a,R){if(a.sport!=='crossfit'||!R.cf)return null;const sg=R.sg;if(!sg||sg.length<2)return null;const byRep=sg.filter(s=>s.reps).length>=2,hasH=sg.some(s=>s.avgHr);
+ const body=`<h4>블록별 ${byRep?'반복 수':'시간'} <span class="dim" style="font-weight:500">${sg.length}블록${hasH?' · 심박':''}</span></h4>${lpStats([['블록',sg.length],['총 반복',R.cf.reps?nf(R.cf.reps):null],['고강도 시간',r1(R.cf.hiMin),'분'],['평균 심박',R.avgHr,'bpm']])}
+ <div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div><div class="legend"><span><i style="background:#eb6263;height:10px;width:10px;border-radius:3px"></i>${byRep?'반복':'시간'}</span>${hasH?'<span><i style="background:#ff4d5e"></i>평균 심박</span>':''}</div>`;
+ return {body,draw(){const cv=$('#lpC1');if(!cv)return;
+  CHARTS.lp_1=new Chart(cv,{data:{labels:sg.map((s,i)=>s.label||String(i+1)),datasets:[{type:'bar',label:byRep?'반복':'시간',data:sg.map(s=>byRep?s.reps||0:s.duration||0),backgroundColor:hexA('#eb6263',.8),borderRadius:4,maxBarThickness:26,yAxisID:'y',order:2},
+   ...(hasH?[{type:'line',label:'평균 심박',data:sg.map(s=>s.avgHr||null),borderColor:'#ff4d5e',backgroundColor:'#ff4d5e',borderWidth:2,pointRadius:2.5,tension:.3,spanGaps:true,yAxisID:'y1',order:1}]:[])]},
+   options:lpOpt({interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:8}},y:yAx({beginAtZero:true,ticks:{maxTicksLimit:4,callback:v=>byRep?v:fmtDur(v)}}),y1:{display:hasH,position:'right',grid:{display:false},border:{display:false},ticks:{maxTicksLimit:4}}},
+    plugins:{tooltip:{callbacks:{label:c=>c.datasetIndex?` 평균 심박 ${c.raw} bpm`:byRep?` 반복 ${c.raw}회 · ${fmtDur(sg[c.dataIndex].duration||0)}`:` ${fmtDur(c.raw)}`}}}})})}}}
+
+/* 클라이밍: 루트별 시도 */
+const LP_RT=['완등/시도','최고 완등','등반 부하 지수','등반(벽 위) 시간','루트 수','최고 시도'];
+function lpRtInfo(a,R){if(a.sport!=='climb'||!R.climb)return null;const sg=R.sg;if(!sg||sg.length<2)return null;const c=R.climb;
+ const body=`<h4>루트별 시도 <span class="dim" style="font-weight:500">${sg.length}루트 · 초록 = 완등</span></h4>${lpStats([['완등',`${c.sends}/${c.att}`],['최고 완등',c.best?esc(c.best):null],['벽 위 시간',fmtDur(c.wall)],['등반 부하',c.fatigue,'%']])}
+ <div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div><div class="legend"><span><i style="background:#3fb950;height:10px;width:10px;border-radius:3px"></i>완등</span><span><i style="background:#f85149;height:10px;width:10px;border-radius:3px"></i>실패</span></div>`;
+ return {body,draw(){const cv=$('#lpC1');if(!cv)return;
+  CHARTS.lp_1=new Chart(cv,{type:'bar',data:{labels:sg.map((s,i)=>s.grade||s.label||String(i+1)),datasets:[{label:'시도',data:sg.map(s=>s.attempts||1),backgroundColor:sg.map(s=>hexA(s.sent?'#3fb950':'#f85149',.8)),borderRadius:4,maxBarThickness:26}]},
+   options:lpOpt({interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:10}},y:yAx({beginAtZero:true,ticks:{maxTicksLimit:4,precision:0}})},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:q=>{const s=sg[q.dataIndex];return ` ${s.sent?'완등':'실패'} · 시도 ${q.raw}회${s.wallTime?` · 벽 위 ${fmtDur(s.wallTime)}`:''}${s.avgHr?` · ♥${s.avgHr}`:''}`}}}}})})}}}
+
+/* ── 코치(홈): 러닝 기록으로 본 추이 ── */
+function lpLineInfo(o){
+ const P=o.pts;if(!P||P.length<2)return null;const V=P.map(p=>p.v),u=o.u||'',show=o.show||(v=>o.dec?(+v).toFixed(o.dec):nf(Math.round(v)));
+ const lo=Math.min(...V),hi=Math.max(...V);
+ const body=`<h4>${o.title} <span class="dim" style="font-weight:500">${P.length}회${o.sub?` · ${o.sub}`:''}</span></h4>${lpStats([['최근',show(V[V.length-1]),u],[o.low?'가장 빠름':'최저',show(o.low?lo:lo),u],[o.low?'가장 느림':'최고',show(hi),u],o.ref!=null?['기준',show(o.ref),u]:null])}
+ <div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div><div class="small dim" style="margin-top:8px">${o.note||''}</div>`;
+ return {body,draw(){const cv=$('#lpC1');if(!cv)return;const ds=[{label:o.n||o.title,data:V.map(v=>r2(v)),borderColor:o.c,backgroundColor:fillGrad(o.c,!!o.low),fill:o.low?'end':'start',borderWidth:2.2,pointRadius:P.length>30?0:3,pointBackgroundColor:o.c,pointHoverRadius:5,tension:.3}];
+  if(o.ref!=null)ds.push({label:o.refN||'기준',data:P.map(()=>o.ref),borderColor:isLight()?'rgba(15,23,42,.4)':'rgba(255,255,255,.45)',borderDash:[3,4],borderWidth:1.3,pointRadius:0,pointHoverRadius:0,fill:false});
+  CHARTS.lp_1=new Chart(cv,{type:'line',data:{labels:P.map(p=>lpMD(p.d)),datasets:ds},options:lpOpt({interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:7}},y:yAx({reverse:!!o.low,ticks:{maxTicksLimit:5,callback:v=>o.tick?o.tick(v):show(v)}})},
+   plugins:{tooltip:{callbacks:{title:it=>{if(!it.length)return '';const p=P[it[0].dataIndex];return `${lpMD(p.d)}${p.name?` · ${p.name}`:''}`},label:c=>` ${c.dataset.label} ${show(c.raw)}${u?' '+u:''}`}}}})})}}}
+const lpByDate=arr=>arr.filter(p=>p.v!=null&&isFinite(p.v)&&isFinite(new Date(p.d))).sort((x,y)=>new Date(x.d)-new Date(y.d)).slice(-24);
+function lpPrRuns(){const out=[];ACTS.forEach(a=>{const R=A(a),W=wtOf(a,R);if(!(W.k==='race'||(W.k==='tempo'&&(R.hard||R.pctMax>=0.85))))return;if(a.sport==='run'&&R.dist>=3000)out.push({a,run:R})});return out}
+function lpHomeMore(label){
+ let P;try{P=computePerformanceDashboard(UI.perfWindow)}catch(e){return null}const runs=(P&&P.runs||[]).filter(r=>!r.brick);
+ if(label==='VO₂max')return lpLineInfo({title:'러닝별 VO₂max 추정',sub:'심박 기반',u:'ml/kg',dec:1,c:'#338ced',pts:lpByDate(runs.map(r=>({d:r.date,v:r.vo2hr,name:r.name}))),note:'가민 측정값이 없어서 러닝의 속도와 심박으로 추정한 값이에요. 언덕이 많은 코스는 빠져 있어요.'});
+ if(label==='역치 페이스')return lpLineInfo({title:'러닝별 역치 페이스',sub:'VDOT으로 계산',u:'/km',low:1,c:'#00a888',show:v=>fmtPace(v),tick:v=>fmtPace(v),
+  pts:lpByDate(runs.filter(r=>r.vdot>0).map(r=>{const s=speedAtVo2(0.88*r.vdot);return {d:r.date,v:s>0?60000/s:null,name:r.name}})),ref:P.ltPaceSec||null,refN:'현재 역치 페이스',note:'각 러닝의 기록으로 계산한 역치 페이스예요. 점선이 지금 칸에 보이는 값이에요.'});
+ if(label==='젖산역치 심박'){const pts=lpByDate(ACTS.map(a=>({d:a.date,v:lpGx(a,'ltHr'),name:a.name})));return lpLineInfo({title:'가민이 잰 젖산역치 심박',u:'bpm',c:'#eb6263',pts,ref:P.ltHr||null,refN:'현재 값',note:'활동 중에 시계가 측정한 값이에요.'})}
+ if(label==='10K 환산 최고'||label==='하프 환산 최고'){const half=label!=='10K 환산 최고',D=half?21097.5:10000,pr=half?S.prHalf:S.pr10k;
+  const pts=lpByDate(lpPrRuns().filter(x=>!half||x.run.dist>=8000).map(x=>({d:x.a.date,v:riegel(x.run.dur,x.run.dist,D),name:x.a.name})));
+  return lpLineInfo({title:`기록 측정·고강도 러닝의 ${half?'하프':'10K'} 환산`,sub:'리겔 공식',low:1,c:'#00a888',show:v=>fmtDur(v),tick:v=>fmtDur(v),pts,ref:pr||null,refN:'기준 PR',note:pr?'점선이 입력한 기준 PR이에요. 아래로 갈수록 빨라요.':'아래로 갈수록 빨라요.'})}
+ if(label==='올림픽 트라이'){const pts=lpByDate(ACTS.filter(a=>a.sport==='tri'&&triKind(A(a))==='olympic').map(a=>({d:a.date,v:A(a).dur,name:a.name})));
+  return lpLineInfo({title:'올림픽 코스 기록',low:1,c:'#e24d8b',show:v=>fmtDur(v),tick:v=>fmtDur(v),pts,ref:S.goalOly||null,refN:'목표 기록',note:'아래로 갈수록 빨라요.'})}
+ return null}
+
+/* ── 건강: 피트니스 나이 ── */
+function lpFitAge(){const fa=HEALTH.meta&&HEALTH.meta.fitAge;if(!fa||!fa.fit||!hasChart())return null;
+ const t=hToday(),days=[],V=[];for(let i=89;i>=0;i--){const x=dayAdd(t,-i);days.push(x.slice(5).replace('-','/'));const v=HD(x).vo2;V.push(v==null?null:+v)}const ok=V.filter(v=>v!=null);
+ if(!fa.ach&&ok.length<3)return null;
+ let body=`<h4>피트니스 나이 <span class="dim" style="font-weight:500">가민 측정</span></h4>${lpStats([['실제 나이',fa.age?Math.round(fa.age):null,'세'],['피트니스 나이',r1(fa.fit),'세'],['도달 가능',fa.ach?r1(fa.ach):null,'세'],fa.age?['차이',`${fa.fit-fa.age>0?'+':fa.fit-fa.age<0?'−':''}${r1(Math.abs(fa.fit-fa.age))}`,'세']:null])}`;
+ if(ok.length>=3)body+=`<h4>VO₂max 최근 90일 <span class="dim" style="font-weight:500">피트니스 나이를 정하는 주요 값 · ml/kg/min</span></h4><div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div>`;
+ if(fa.ach)body+=`<div class="small dim" style="margin-top:8px">도달 가능 나이는 운동·체중·안정시 심박을 개선하면 닿을 수 있다고 가민이 계산한 값이에요.</div>`;
+ return {body,draw(){const cv=$('#lpC1');if(!cv||ok.length<3)return;CHARTS.lp_1=new Chart(cv,{type:'line',data:{labels:days,datasets:[{label:'VO₂max',data:V,borderColor:'#338ced',backgroundColor:fillGrad('#338ced'),fill:'start',borderWidth:2.2,pointRadius:V.map(v=>v==null?0:2.4),pointHoverRadius:5,tension:.3,spanGaps:true}]},
+  options:lpOpt({interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:7}},y:yAx()}})})}}}
+
 function lpResolve(k,v){
  const label=lpLabel(k);if(!label)return null;
  try{
  if(v.id==='v-acts'){if(!UI.detail)return null;const a=ACTS.find(x=>x.id===UI.detail);return a?lpActInfo(a,label):null}
- if(v.id==='v-health')return lpHlInfo(label);
- if(v.id==='v-home')return lpHomeInfo(label,k);
+ if(v.id==='v-map'){const a=ACTS.find(x=>x.id===UI.mapId);return a?lpActInfo(a,label,{noCmp:1}):null}
+ if(v.id==='v-health')return label==='피트니스 나이'?lpFitAge():lpHlInfo(label);
+ if(v.id==='v-home')return lpHomeInfo(label,k)||lpHomeMore(label);
  }catch(e){try{console.error(e)}catch(_){}}
  return null}
 
@@ -6222,15 +6395,17 @@ function lpFire(){
 document.addEventListener('pointerdown',e=>{
  if(LP.open||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
  const k=e.target&&e.target.closest?e.target.closest('.kpi'):null;if(!k)return;
- const v=k.closest('#v-acts,#v-health,#v-home');if(!v)return;
+ const v=k.closest('#v-acts,#v-health,#v-home,#v-map');if(!v)return;
  const info=lpResolve(k,v);if(info)lpArm(k,info,e)},{passive:true});
 window.addEventListener('pointermove',e=>{if(LP.el&&e.pointerId===LP.id&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10)lpDisarm()},{passive:true});
 ['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,e=>{
  if(LP.el&&e.pointerId===LP.id)lpDisarm();
  if(LP.fid!=null&&e.pointerId===LP.fid){LP.fid=null;LP.eat=Date.now()}},{passive:true}));
 window.addEventListener('scroll',()=>{if(LP.el)lpDisarm()},{passive:true,capture:true});
-document.addEventListener('contextmenu',e=>{if(LP.el||LP.fid!=null)e.preventDefault()});
-document.addEventListener('selectstart',e=>{if(LP.el)e.preventDefault()});
+/* 정보 칸은 꾹 눌러도 휴대폰의 글자 선택·복사 메뉴가 뜨지 않게 합니다(자세히 보기가 없는 칸 포함) */
+const lpOnKpi=e=>!!(e.target&&e.target.closest&&e.target.closest('.kpi'));
+document.addEventListener('contextmenu',e=>{if(LP.el||LP.fid!=null||lpOnKpi(e))e.preventDefault()});
+document.addEventListener('selectstart',e=>{if(LP.el||lpOnKpi(e))e.preventDefault()});
 /* 떠오른 직후 손을 뗄 때 생기는 클릭은 원래 칸이나 팝업 바깥에 닿지 않게 버립니다 */
 window.addEventListener('click',e=>{if(LP.eat&&Date.now()-LP.eat<450){LP.eat=0;e.preventDefault();e.stopPropagation()}},true);
 window.addEventListener('resize',()=>{if(LP.open&&Math.abs(window.innerWidth-LP.w)>40)lpClose()});
