@@ -6739,8 +6739,8 @@ function ovCtlHTML(){const a=ACTS.find(x=>x.id===OV.id);if(!a)return '';const R=
  <div class="grid2"><div><label class="f">글자 위치</label><div class="seg"><button class="${OV.pos==='bottom'?'on':''}" data-act="ovset" data-k="pos" data-v="bottom">아래</button><button class="${OV.pos==='top'?'on':''}" data-act="ovset" data-k="pos" data-v="top">위</button></div></div>
  <div><label class="f">글자색</label><div class="seg"><button class="${OV.color==='w'?'on':''}" data-act="ovset" data-k="color" data-v="w">흰색</button><button class="${OV.color==='b'?'on':''}" data-act="ovset" data-k="color" data-v="b">검은색</button></div></div></div>
  <label class="check"><input type="checkbox" id="ovGrad" ${OV.grad?'checked':''}> 글자 뒤 반투명 그라데이션</label>
- <label class="check"><input type="checkbox" id="ovWm" ${UI.ovWm!==false&&(S.name||'').trim()?'checked':''} ${(S.name||'').trim()?'':'disabled'}> 오른쪽 위에 내 이름 넣기${(S.name||'').trim()?` <span class="dim">(${esc(S.name.trim())})</span>`:''}</label>
- ${(S.name||'').trim()?'':`<div class="small dim" style="margin-top:2px">회복·관리 탭의 설정 › 프로필에서 이름을 넣으면 사진에 이름을 넣을 수 있어요.</div>`}
+ <label class="check"><input type="checkbox" id="ovWm" ${UI.ovWm!==false&&(S.name||'').trim()?'checked':''} ${(S.name||'').trim()?'':'disabled'}> 오른쪽 위에 프로필 이름 넣기${(S.name||'').trim()?` <span class="dim">(${esc(S.name.trim())})</span>`:''}</label>
+ ${(S.name||'').trim()?'':`<div class="small dim" style="margin-top:2px">회복·관리 탭의 설정 › 프로필 › 이름에 입력하면 그 이름을 사진에 넣을 수 있어요.</div>`}
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="ovsave">저장·공유</button><button class="btn" data-act="ovpick">다른 사진</button></div>`}
 function ovChipSync(){document.querySelectorAll('[data-act="ovtog"]').forEach(b=>{const on=OV.on.has(b.dataset.v)&&!b.disabled;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});document.querySelectorAll('[data-act="ovset"][data-k="chPace"],[data-act="ovset"][data-k="chHr"]').forEach(b=>b.classList.toggle('on',!!OV[b.dataset.k]))}
 function ovRender(){const body=$('#ovBody');if(!body)return;body.innerHTML=ovCtlHTML();ovDraw()}
