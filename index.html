@@ -632,6 +632,36 @@ html[data-theme=light] .ring .trk{stroke:rgba(15,23,42,.08)}
 .lp-st b{display:block;font-size:16px;color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
 .lp-st b small{font-size:11px;color:var(--tx2);font-weight:600;margin-left:2px}
 .chartbox.lp-cb{height:210px}
+/* 14. 캘린더 · 첨부 · 사진 기록 · 자세 분석 */
+.simFold{padding:0}
+.foldHd{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:14px 16px;background:none;border:0;color:var(--tx);text-align:left;font:inherit}
+.foldHd b{display:block;font-size:15px}.foldHd small{display:block;font-size:12.5px;color:var(--tx2);margin-top:2px}
+.foldIc{flex:none;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--card2);border:1px solid var(--line);font-size:14px;color:var(--tx2)}
+.cal-hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}.cal-hd b{font-size:17px;text-align:center}
+.cal-wd{display:grid;grid-template-columns:repeat(7,1fr);font-size:12px;color:var(--tx3);text-align:center;margin-bottom:4px}
+.cal-wd .sun,.cal-c.sun .cal-n{color:#f07178}.cal-wd .sat,.cal-c.sat .cal-n{color:#6aa7ff}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;touch-action:pan-y}
+.cal-c{position:relative;min-height:64px;padding:6px 3px 5px;border-radius:12px;border:1px solid transparent;background:none;color:var(--tx);display:flex;flex-direction:column;align-items:center;gap:4px;font:inherit}
+.cal-c.has{background:var(--card2)}.cal-c.empty{pointer-events:none}
+.cal-c.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.cal-n{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.1}
+.cal-bars{display:flex;flex-direction:column;gap:2px;width:100%;padding:0 3px}.cal-bars i{display:block;height:4px;border-radius:2px}
+.cal-bars em{font-style:normal;font-size:10px;color:var(--tx2);line-height:1}
+.cal-dot{position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--tx2)}
+.cal-leg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px}.cal-leg span{display:inline-flex;align-items:center;gap:5px}.cal-leg i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.cal-leg .cal-dot{position:static;display:inline-block}
+.att-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.att-it{display:flex;align-items:center;gap:8px;padding:6px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.att-it img{width:46px;height:46px;object-fit:cover;border-radius:8px;flex:none}.att-it .grow{min-width:0;display:flex;flex-direction:column}
+.att-prev{display:flex;gap:6px;overflow-x:auto;margin:6px 0}.att-prev img{height:92px;border-radius:8px;flex:none}
+.ov-prev{margin:10px 0;border-radius:14px;overflow:hidden;background:#000;text-align:center}.ov-prev canvas{max-width:100%;max-height:58dvh;height:auto;display:block;margin:0 auto}
+.pose-vw{position:relative;border-radius:12px;overflow:hidden;background:#000;margin-bottom:8px}.pose-vw video{display:block;width:100%;max-height:38dvh;object-fit:contain}
+.pose-vw canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.pose-ms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pose-m{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line);min-width:0}
+.pose-m b{font-size:20px;font-variant-numeric:tabular-nums}.pose-m .lvl{align-self:flex-start;margin-top:4px}
+.pose-keys{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pose-keys figure{margin:0}.pose-keys img{width:100%;border-radius:10px;display:block}
+.chip:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -647,7 +677,7 @@ html[data-theme=light] .ring .trk{stroke:rgba(15,23,42,.08)}
  <section class="view" id="v-acts"></section>
  <section class="view" id="v-map"></section>
  <section class="view" id="v-health"></section>
- <section class="view" id="v-sim"></section>
+ <section class="view" id="v-cal"></section>
  <section class="view" id="v-manage"></section>
  </main>
 
@@ -659,7 +689,7 @@ html[data-theme=light] .ring .trk{stroke:rgba(15,23,42,.08)}
  <button class="tab" data-tab="acts"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>활동</button>
  <button class="tab" data-tab="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>지도</button>
  <button class="tab" data-tab="health"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-9.2-9.4A4.9 4.9 0 0 1 12 6.8a4.9 4.9 0 0 1 9.2 3.8C19.5 15.4 12 20 12 20z"/></svg>건강</button>
- <button class="tab" data-tab="sim"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 14l4.5-4.5"/><circle cx="12" cy="14" r="1.3"/></svg>시뮬</button>
+ <button class="tab" data-tab="cal"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.2h2"/></svg>캘린더</button>
  <button class="tab" data-tab="manage"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>회복·관리</button>
  </div>
  </nav>
@@ -855,12 +885,13 @@ applySettings();
 /* 저장된 기록은 모양만 확인해 두고, 항목별 정리(sanitizeAct)는 init()에서 합니다 */
 let ACTS=asArr(store.get(LS.acts,[]));
 let REC=asArr(store.get(LS.rec,[]));
-const UI=Object.assign({tab:'home',detail:null,filter:'all',period:28,mapId:null,mapIdx:null,manage:'rec',simMode:'tri',focusSeg:null,perfWindow:42},store.get(LS.ui,{}));
+const UI=Object.assign({tab:'home',detail:null,filter:'all',period:28,mapId:null,mapIdx:null,manage:'rec',simMode:'tri',focusSeg:null,perfWindow:42,simOpen:false,calYM:null},store.get(LS.ui,{}));
+if(UI.tab==='sim')UI.tab='home'; /* 예전 '시뮬' 탭은 코치 탭 아래 카드로 옮겼어요 */
 if(typeof UI.tab!=='string')UI.tab='home';UI.period=+UI.period||0;UI.perfWindow=+UI.perfWindow||42;
 UI.detail=null;
 const saveActs=()=>store.set(LS.acts,ACTS);
 const saveRec=()=>store.set(LS.rec,REC);
-const saveUI=()=>store.set(LS.ui,{tab:UI.tab,filter:UI.filter,period:UI.period,mapId:UI.mapId,manage:UI.manage,simMode:UI.simMode,perfWindow:UI.perfWindow});
+const saveUI=()=>store.set(LS.ui,{tab:UI.tab,filter:UI.filter,period:UI.period,mapId:UI.mapId,manage:UI.manage,simMode:UI.simMode,perfWindow:UI.perfWindow,simOpen:!!UI.simOpen});
 
 /* ============================================================
  2. 종목 메타
@@ -1419,8 +1450,8 @@ function diagnose(a,R){
  const tot=R.dur;const sh=R.legs.filter(x=>SP_ORDER.includes(x.sport)).map(x=>`${SP(x.sport).n} ${Math.round(x.dur/tot*100)}%`).join(' / ');
  const tk=TRI_DIST_META[triKind(R)],tg=S[tk.goalKey]||null;
  add('info',`종목 비중 ${sh} (${tk.short} 코스에서 흔한 비중: 수영 ${tk.share[0]} / 사이클 ${tk.share[1]} / 러닝 ${tk.share[2]}%)`);
- if(tg){const gap=R.dur-tg;add(gap<=0?'good':'warn',`총 ${fmtDur(R.dur)} — ${tk.short} 목표 ${fmtDur(tg)} 대비 ${fmtSigned(gap)}${a.indoor?' (실내 기록, 시뮬 탭에서 야외 환산)':''}`)}
- else add('info',`총 ${fmtDur(R.dur)}${a.indoor?' (실내 기록, 시뮬 탭에서 야외 환산)':''} — 설정에 ${tk.short} 목표를 넣으면 비교해 드려요`);
+ if(tg){const gap=R.dur-tg;add(gap<=0?'good':'warn',`총 ${fmtDur(R.dur)} — ${tk.short} 목표 ${fmtDur(tg)} 대비 ${fmtSigned(gap)}${a.indoor?' (실내 기록, 코치 탭 시뮬레이터에서 야외 환산)':''}`)}
+ else add('info',`총 ${fmtDur(R.dur)}${a.indoor?' (실내 기록, 코치 탭 시뮬레이터에서 야외 환산)':''} — 설정에 ${tk.short} 목표를 넣으면 비교해 드려요`);
  }
  if(R.str){const s=R.str;add('info',`총 볼륨 ${nf(s.vol)}kg · ${s.sets}세트 ${s.reps}회 · 평균 RIR ${s.rir!=null?r1(s.rir):'—'}`);
  const top=s.ex.slice().sort((x,y)=>(y.int||0)-(x.int||0))[0];if(top&&top.int)add('info',`${top.ex} 최고 강도 ${Math.round(top.int)}%1RM (1RM ${top.orm}kg${a.oneRM&&a.oneRM[top.ex]?'':' · Epley 추정'})`);
@@ -1550,13 +1581,13 @@ function fatigue(){
  const W=EF.weight,h7=aggregate(7).dur/3600/7;
  const cb=h7<0.5?[3,5]:h7<1.25?[5,7]:h7<3?[6,10]:[8,12];
  const recs=[
- `<b>고강도 사이 휴식</b> 다음 고강도 훈련까지 ${lvl==='good'?'48시간':'48~72시간'} — 그 사이에는 저강도(VT1 아래, 심박 ${easyCap()}bpm 이하)로만 <span class="dim">(Stanley 2013)</span>`,
+ `<b>고강도 사이 휴식</b> 다음 고강도 훈련까지 ${lvl==='good'?'48시간':'48~72시간'} — 그 사이에는 저강도(VT1 아래, 심박 ${easyCap()}bpm 이하)로만`,
  `<b>회복 운동</b> 20~40분, 심박 ${zoneLo(1)-1}bpm 이하(Z1) — 가벼운 조깅·가벼운 자전거·수영 드릴`,
- `<b>탄수화물</b> 운동 뒤 4시간 동안 시간당 ${Math.round(W*1.0)}~${Math.round(W*1.2)}g(1.0~1.2g/kg), 하루 ${Math.round(W*cb[0])}~${Math.round(W*cb[1])}g(${cb[0]}~${cb[1]}g/kg · 최근 하루 평균 ${r1(h7)}시간 훈련 기준) <span class="dim">(ACSM 2016)</span>`,
- `<b>단백질</b> 끼니당 ${Math.round(W*0.25)}~${Math.round(W*0.3)}g(0.25~0.3g/kg)을 3~5시간 간격, 하루 ${Math.round(W*1.2)}~${Math.round(W*2.0)}g(1.2~2.0g/kg) · 취침 전 카제인 30~40g <span class="dim">(ACSM 2016 · ISSN 2017)</span>`,
- `<b>수분·나트륨</b> 운동으로 줄어든 체중 1kg당 물 1.25~1.5L를 나트륨(소금)이 든 음료·음식과 함께 <span class="dim">(ACSM 2016)</span>`,
- `<b>냉수욕</b> 11~15°C 물에 11~15분 담그면 근육통 완화에 가장 효과적이에요 <span class="dim">(Machado 2016)</span> — 근육을 키우려는 웨이트 직후에는 피하세요 <span class="dim">(Roberts 2015)</span>`,
- `<b>수면</b> 7~9시간(성인 권장) — 훈련량이 많을수록 더 필요해요 <span class="dim">(Watson 2015 · Walsh 2021)</span>`];
+ `<b>탄수화물</b> 운동 뒤 4시간 동안 시간당 ${Math.round(W*1.0)}~${Math.round(W*1.2)}g(1.0~1.2g/kg), 하루 ${Math.round(W*cb[0])}~${Math.round(W*cb[1])}g(${cb[0]}~${cb[1]}g/kg · 최근 하루 평균 ${r1(h7)}시간 훈련 기준)`,
+ `<b>단백질</b> 끼니당 ${Math.round(W*0.25)}~${Math.round(W*0.3)}g(0.25~0.3g/kg)을 3~5시간 간격, 하루 ${Math.round(W*1.2)}~${Math.round(W*2.0)}g(1.2~2.0g/kg) · 취침 전 카제인 30~40g`,
+ `<b>수분·나트륨</b> 운동으로 줄어든 체중 1kg당 물 1.25~1.5L를 나트륨(소금)이 든 음료·음식과 함께`,
+ `<b>냉수욕</b> 11~15°C 물에 11~15분 담그면 근육통 완화에 가장 효과적이에요 — 근육을 키우려는 웨이트 직후에는 피하세요`,
+ `<b>수면</b> 7~9시간(성인 권장) — 훈련량이 많을수록 더 필요해요`];
  return {score,lvl,label,f,recs,load72,acwr:ls.acwr,ls};
 }
 
@@ -2031,10 +2062,11 @@ function sanitizeAct(x,isLeg){
 function cleanRec(r){if(!r||typeof r!=='object')return null;
  const o={date:strv(r.date,30)||new Date().toISOString().slice(0,10),
  sleep:fin(r.sleep,0,24)||null,cond:fin(r.cond,1,5)||null,gear:Array.isArray(r.gear)?r.gear.slice(0,20).map(g=>strv(g,30)).filter(Boolean):[],gearNote:strv(r.gearNote,200)||'',memo:strv(r.memo,2000)||''};
- const c=r.cold&&typeof r.cold==='object'?r.cold:{};o.cold={on:!!c.on,temp:fin(c.temp,-5,40)??11,min:fin(c.min,0,120)??12};
+ /* 냉수욕 입력은 없앴지만, 예전 기록·백업에 남은 cold 값은 그대로 읽어 둡니다 */
+ const c=r.cold&&typeof r.cold==='object'?r.cold:null;if(c)o.cold={on:!!c.on,temp:fin(c.temp,-5,40)??11,min:fin(c.min,0,120)??12};
  if(isNaN(Date.parse(o.date)))return null;
  const id=strv(r.id,60);
- o.id=id&&/^[\w.:\-]+$/.test(id)?id:'r'+hashStr(JSON.stringify([o.date,o.sleep,o.cond,o.gear,o.gearNote,o.memo,o.cold])); /* id가 없던 기록은 내용으로 만든 고정 id(다시 가져와도 중복되지 않게) */
+ o.id=id&&/^[\w.:\-]+$/.test(id)?id:'r'+hashStr(JSON.stringify([o.date,o.sleep,o.cond,o.gear,o.gearNote,o.memo,o.cold||{on:false,temp:11,min:12}])); /* id가 없던 기록은 내용으로 만든 고정 id(다시 가져와도 중복되지 않게) */
  o.updated=stampOf(r)||Date.parse(o.date)||0;
  return o}
 
@@ -4565,7 +4597,7 @@ async function wxTest(){
 function renderHome(){
  killCharts('home');
  const el=$('#v-home');
- if(!ACTS.length){el.innerHTML=`${storeNote()}${coachHeroHTML()}${wxCardHTML()}${startCardHTML()}`;wxEnsure();return}
+ if(!ACTS.length){el.innerHTML=`${storeNote()}${coachHeroHTML()}${wxCardHTML()}${startCardHTML()}${simFoldHTML()}`;wxEnsure();renderSim();return}
  const T=aggregate(UI.period),P=computePerformanceDashboard(UI.perfWindow);
  const tT=sum(T.tiz)||1,lowP=T.tiz[0]/tT*100,thrP=T.tiz[1]/tT*100,hiP=T.tiz[2]/tT*100,zt=sum(T.zones)||1,vt=vtHr(),hasT=sum(T.tiz)>0;
  const ord=SP_ORDER.filter(k=>T.distBy[k]);const mx=Math.max(1,...ord.map(k=>T.distBy[k]));
@@ -4589,7 +4621,9 @@ function renderHome(){
  <h4>5존 체류 시간 <span class="dim" style="font-weight:500">(${zoneBasis()})</span></h4>${zoneBar(T.zones,zt)}</div>
  ${prCard()}
  <div class="card"><h3>🕒 최근 활동<span class="sub"><button class="chip" style="min-height:36px" data-act="tab" data-v="acts">전체 보기</button></span></h3>${ACTS.slice(0,4).map(actItem).join('')}</div>
+ ${simFoldHTML()}
  `;
+ renderSim();
  if(hasChart()){
  drawWeek();
  drawPmcChart(P);
@@ -4743,6 +4777,7 @@ function renderDetail(a,el){
  ${SP(a.sport).end?`<button class="btn block" style="margin-top:10px" data-act="linkgps" data-id="${a.id}">샘플 야외 GPS 궤적 연결</button>`:''}`}</div>
  <div class="card"><h3>🤖 자동 코칭 피드백 리포트</h3><pre class="rep" id="repTxt">${esc(makeReport(a,R))}</pre>
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="copyrep">📋 클립보드 복사</button><button class="btn" data-act="sharerep">공유</button></div></div>
+ ${mediaCardHTML(a)}
  ${llmCardHTML()}`;
  if(hasChart()&&R.sg.length>1)drawDetailCharts(a,R);
  if(a._det)drawSeries(a);
@@ -5009,8 +5044,10 @@ function durInput(id,v,lab){return `<div><label class="f" for="${id}">${lab}</la
 function rangeIn(id,v,min,max,step,lab,unit){return `<label class="f">${lab} <b class="num" id="${id}_v" style="color:var(--tx)">${v>0&&min<0?'+':''}${v}${unit}</b></label><input type="range" data-sim="${id}" min="${min}" max="${max}" step="${step}" value="${v}">`}
 function selIn(id,v,opts,lab){return `<div><label class="f">${lab}</label><select data-sim="${id}">${opts.map((o,i)=>`<option value="${i}" ${+v===i?'selected':''}>${o}</option>`).join('')}</select></div>`}
 
+/* 시뮬레이터는 코치 탭 맨 아래 접이식 카드 안에 그립니다(기본은 접힘) */
+function simFoldHTML(){const o=!!UI.simOpen;return `<div class="card simFold"><button class="foldHd" data-act="simfold" aria-expanded="${o}"><span class="grow"><b>🏅 레이스 시뮬레이터</b><small>실내·종목별 기록을 야외 레이스 기록으로 환산해요</small></span><span class="foldIc" aria-hidden="true">${o?'▴':'▾'}</span></button></div><div id="simBody"${o?'':' hidden'}></div>`}
 function renderSim(){
- const p=simState(),el=$('#v-sim');
+ const p=simState(),el=$('#simBody');if(!el||!UI.simOpen){if(el)el.innerHTML='';return}
  const tris=ACTS.filter(a=>a.sport==='tri'),singles=ACTS.filter(a=>['swim','bike','run'].includes(a.sport));
  const curDist=p.triDist||'olympic';
  el.innerHTML=`<div class="seg"><button class="${p.mode==='tri'?'on':''}" data-act="simmode" data-v="tri">🏅 철인3종</button><button class="${p.mode==='single'?'on':''}" data-act="simmode" data-v="single">단일 종목</button></div>
@@ -5101,12 +5138,10 @@ function recHTML(){
  <label class="f">컨디션</label><div class="row" style="gap:6px" id="rCond">${[1,2,3,4,5].map(n=>`<button class="chip" style="flex:1;justify-content:center" data-act="cond" data-v="${n}">${['😫','😕','😐','🙂','💪'][n-1]} ${n}</button>`).join('')}</div>
  <label class="f">오늘 쓴 장비</label><div class="row wrap" style="gap:6px" id="rGear">${GEAR.map(g=>`<button class="chip" data-act="gear" data-v="${esc(g)}">${esc(g)}</button>`).join('')}</div>
  <input id="rGearNote" placeholder="장비 메모 (예: 러닝화 누적 420km, 초크 볼 교체)" style="margin-top:8px">
- <label class="check"><input type="checkbox" id="rCold"> 냉수욕을 했어요</label>
- <div class="grid2"><div><label class="f">수온 (°C)</label><input id="rTemp" inputmode="decimal" value="11"></div><div><label class="f">시간 (분)</label><input id="rMin" inputmode="numeric" value="12"></div></div>
- <label class="f">컨디션 메모</label><textarea id="rMemo" placeholder="근육통 부위, 식사, 스트레스, 그 밖의 특이 사항…"></textarea>
+  <label class="f">컨디션 메모</label><textarea id="rMemo" placeholder="근육통 부위, 식사, 스트레스, 그 밖의 특이 사항…"></textarea>
  <button class="btn pri block" style="margin-top:10px" data-act="recsave">기록 저장</button></div>
  <div class="card"><h3>📚 지난 기록<span class="sub">${hist.length}건</span></h3>${hist.length?hist.map(r=>`<div class="hist"><div class="row sp"><b>${fmtDate(r.date)}</b><button class="iconbtn" style="min-height:40px" data-act="recdel" data-id="${r.id}" aria-label="삭제">🗑</button></div>
- <div class="row wrap small" style="gap:6px;margin-top:4px">${r.sleep?`<span class="tag">😴 ${r.sleep}h</span>`:''}${r.cond?`<span class="tag">${['😫','😕','😐','🙂','💪'][r.cond-1]} ${r.cond}/5</span>`:''}${r.cold&&r.cold.on?`<span class="tag" style="color:#9ecbff">🧊 ${r.cold.temp}°C · ${r.cold.min}분</span>`:''}${(r.gear||[]).map(g=>`<span class="tag">${esc(g)}</span>`).join('')}</div>
+ <div class="row wrap small" style="gap:6px;margin-top:4px">${r.sleep?`<span class="tag">😴 ${r.sleep}h</span>`:''}${r.cond?`<span class="tag">${['😫','😕','😐','🙂','💪'][r.cond-1]} ${r.cond}/5</span>`:''}${(r.gear||[]).map(g=>`<span class="tag">${esc(g)}</span>`).join('')}</div>
  ${r.gearNote?`<div class="small mute" style="margin-top:4px">🎒 ${esc(r.gearNote)}</div>`:''}${r.memo?`<div class="small" style="margin-top:4px;white-space:pre-wrap">${esc(r.memo)}</div>`:''}</div>`).join(''):'<div class="small dim">아직 기록이 없어요.</div>'}</div>`;
 }
 function dataHTML(){
@@ -5378,6 +5413,10 @@ function gemThink(model,think,c){
 async function callLLM(sys,user,opt){
  opt=opt||{};
  const p=LLM.provider,P=LLM_PROV[p],pt=P.t,c=llmCur(),key=(c.apiKey||'').trim(),model=llmModel();
+ /* 첨부 이미지(활동 탭 질문만). 프로바이더마다 형식이 달라요. 못 받는 모델이면 지표 글만 보내요. */
+ let IMG=(opt.images||[]).filter(i=>i&&i.data),VID=pt==='gemini'&&opt.video&&opt.video.data?opt.video:null,noImg=false;
+ if((IMG.length||VID)&&(pt==='proxy'||opt.noVision)){IMG=[];VID=null;noImg=true}
+ const imgErr=e=>(IMG.length||VID)&&(e.status===400||e.status===415||e.status===422)&&/image|vision|multimodal|modalit|inline|mime|content|video|attachment|unsupported/i.test(e.message||'');
  const vis=Math.round((opt.chars||500)*1.4)+120; /* 보이는 글에 주는 토큰 한도(요청한 글자 수보다 넉넉히) */
  const chars=sys.length+user.length;
  const once=async()=>{
@@ -5387,7 +5426,7 @@ async function callLLM(sys,user,opt){
  if(!key&&!P.nokey)throw new AppErr('cfg','API 키를 입력하세요');
  if(!model&&pt!=='azure')throw new AppErr('cfg','모델 이름을 입력하거나 ‘모델 목록’에서 고르세요');
  if(pt==='anthropic'){
- const body={model,max_tokens:Math.min(8192,vis+200),system:sys,messages:[{role:'user',content:user}],temperature:0.4};
+ const body={model,max_tokens:Math.min(8192,vis+200),system:sys,messages:[{role:'user',content:IMG.length?[...IMG.map(i=>({type:'image',source:{type:'base64',media_type:i.mime,data:i.data}})),{type:'text',text:user}]:user}],temperature:0.4};
  let d;try{d=await llmPost(llmUrl('chat'),llmHead(key),body,key)}
  catch(e){if(e.status===400&&/temperature/i.test(e.message)){delete body.temperature;d=await llmPost(llmUrl('chat'),llmHead(key),body,key)}else throw e}
  const tx=llmText(d).trim();if(!tx)throw new AppErr('format',d&&d.stop_reason==='refusal'?'모델이 답변을 거절했어요':'응답이 비어 있어요',{usage:llmUsage(d)});
@@ -5399,7 +5438,8 @@ async function callLLM(sys,user,opt){
  for(;;){
  const lvl=tk&&tk.thinkingLevel,allow=tk?(tk.thinkingBudget===0?0:THINK_ALLOW[lvl]||8192):(/2\.5-flash-lite/i.test(model)?0:8192);
  const gc={maxOutputTokens:Math.min(32768,vis+allow)};if(!g4)gc.temperature=0.4;if(tk)gc.thinkingConfig=tk;
- const body={systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:user}]}],generationConfig:gc};
+ const parts=[...(VID?[{inline_data:{mime_type:VID.mime,data:VID.data},videoMetadata:{fps:5}}]:[]),...IMG.map(i=>({inline_data:{mime_type:i.mime,data:i.data}})),{text:user}];
+ const body={systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts}],generationConfig:gc};
  try{d=await llmPost(llmUrl('chat'),{'x-goog-api-key':key},body,key);break}
  catch(e){if(tk&&e.status===400&&/think|minimal/i.test(e.message)&&tries<2){tries++; /* 400은 과금되지 않습니다 */
  if(lvl==='minimal'){c.noMin=model;tk={thinkingLevel:'low'}}else{c.noThink=model;tk=null}llmSave();continue}
@@ -5411,7 +5451,7 @@ async function callLLM(sys,user,opt){
  throw new AppErr('format',fr&&fr!=='STOP'?`응답이 비어 있어요 (종료 사유: ${fr})`:'응답이 비어 있어요',{usage})}
  return {text:t,cut:fr==='MAX_TOKENS'||fr==='CONTINUATION',usage,level:tk?(tk.thinkingLevel||'off'):''}}
  /* OpenAI 호환(Azure 포함) */
- const body={messages:[{role:'system',content:sys},{role:'user',content:user}],temperature:0.4};if(model)body.model=model;
+ const body={messages:[{role:'system',content:sys},{role:'user',content:IMG.length?[{type:'text',text:user},...IMG.map(i=>({type:'image_url',image_url:{url:`data:${i.mime};base64,${i.data}`}}))]:user}],temperature:0.4};if(model)body.model=model;
  let d;
  try{d=await llmPost(llmUrl('chat'),llmHead(key),body,key)}
  catch(e){if(e.status===400&&/temperature|unsupported|not support/i.test(e.message)){delete body.temperature;d=await llmPost(llmUrl('chat'),llmHead(key),body,key)}else throw e} /* temperature를 받지 않는 모델 */
@@ -5419,8 +5459,10 @@ async function callLLM(sys,user,opt){
  if(!t){const rf=ch&&ch.message&&ch.message.refusal;throw new AppErr(rf?'blocked':'format',rf?'모델이 답변을 거절했어요: '+String(rf).slice(0,120):'응답이 비어 있어요')}
  return {text:t,cut:!!(ch&&ch.finish_reason==='length'),usage:llmUsage(d)}};
  const run=async()=>{try{return await once()}
- catch(e){if(e instanceof AppErr&&e.kind==='http'&&(e.status===503||e.status===529)){await new Promise(r=>setTimeout(r,1500));return once()}throw e}}; /* 일시 과부하는 한 번만 재시도 */
- try{const r=await run();llmTally(r.usage,chars);return r}
+ catch(e){if(e instanceof AppErr&&e.kind==='http'&&(e.status===503||e.status===529)){await new Promise(r=>setTimeout(r,1500));return once()}
+  if(e instanceof AppErr&&imgErr(e)){IMG=[];VID=null;noImg=true;return once()} /* 이미지를 못 받는 모델: 지표 글만 다시 보내요 */
+  throw e}}; /* 일시 과부하는 한 번만 재시도 */
+ try{const r=await run();llmTally(r.usage,chars);if(noImg)r.noImg=true;return r}
  catch(e){if(e&&e.usage)llmTally(e.usage,chars);throw e} /* 답이 비어도 쓴 토큰은 집계 */
 }
 /* 쓸 수 있는 모델 이름 목록 (입력 칸의 자동 완성에 채움) */
@@ -5512,9 +5554,13 @@ function llmSys(chars){return [
  '운동 유형에 맞춰 평가하세요: 저강도(러닝은 조깅)·회복은 강도를 낮게 지켰는지, 장거리는 후반 페이스 유지와 보급, 템포는 같은 강도를 꾸준히 이어 갔는지, 인터벌은 반복끼리 속도가 고른지와 쉬는 구간의 심박 회복, 기록 측정은 페이스 배분과 PR 비교를 중심으로 보세요. 기록 측정이나 강도 높은 템포가 아니면 PR과 비교하지 마세요.',
  '권고 기준(검증된 원칙만 사용): 저강도 약 80%·고강도 약 20%, 고강도 뒤 48시간 회복, 단기·장기 부하 비율 0.8~1.3, 주간 러닝 거리 30% 넘는 급증 주의.',
  `분량 ${chars}자 이내. 순서: ①한 줄 총평 ②페이스(속도) 변화 — 구간별 흐름, 감속/가속 지점과 수치 ③심박 변화 — 구간별 심박 상승, 심박 표류·디커플링, 존 분포 ④세션 진행과 운동 효과 — 이 세션이 어떤 자극(유산소 기반·역치·VO2max·회복 등)이었고 최근 같은 종목 세션과 비교해 무엇이 나아지거나 나빠졌는지 ⑤다음 48~72시간 훈련 계획(강도·시간·심박 범위를 숫자로). 요청이 질문이면 그 답을 맨 앞에 쓰세요.`].join('\n')}
-function buildLLMPrompt(a,R,question){
+function buildLLMPrompt(a,R,question,att){
  const q=question?String(question).slice(0,400):'이 세션의 페이스 변화와 심박 변화, 그로 인한 세션 진행과 운동 효과를 분석하고 다음 48~72시간의 훈련 조정을 알려 주세요.';
- return {sys:llmSys(llmLen()[0]),user:llmSessionText(a,R)+'\n\n요청: '+q}}
+ let sys=llmSys(llmLen()[0]),user=llmSessionText(a,R);
+ if(att){ /* 사진·영상 첨부는 활동 질문에만 붙여요(건강 탭에는 보내지 않음) */
+  sys+='\n첨부: 사용자가 사진·영상을 함께 보냈습니다. [영상 자세 분석]의 수치는 앱이 기기에서 영상 속 관절 위치로 잰 값이라 카메라 각도·거리에 따라 오차가 있습니다. 첨부 이미지(사진·핵심 프레임)에서 보이지 않는 것은 추측하지 말고, 보이는 것과 수치를 근거로만 말하세요. 의학적 진단은 하지 마세요.';
+  if(att.text)user+='\n\n'+att.text}
+ return {sys,user:user+'\n\n요청: '+q}}
 
 /* 외부 연결 없이도 동작하는 내장 코치(로컬 분석) — 키가 없거나 외부 호출이 실패했을 때 씁니다 */
 function buildLocalCoachReview(a,R,question){
@@ -5594,21 +5640,24 @@ function llmShow(box,title,text,meta,lv,extra){
  <pre class="rep" style="font-size:13px;line-height:1.6;margin:0;background:transparent;padding:0" id="llmTxt">${esc(text)}</pre>
  ${extra&&extra.use?`<div class="small dim" style="margin-top:6px">${esc(extra.use)}</div>`:''}
  <div class="btns" style="margin-top:8px"><button class="btn ghost" data-act="llmcopy">📋 복사</button>${extra&&extra.fresh?`<button class="btn ghost" data-act="llmfresh" data-q="${esc(extra.q||'')}">🔄 새로 받기</button>`:'<span></span>'}</div></div>`}
-async function runLLMFeedback(actId,question,fresh){
+async function runLLMFeedback(actId,question,fresh,att){
  const a=ACTS.find(x=>x.id===actId);if(!a)return;
- const box=$('#llmCoachOut'),R=A(a),title=question?`질문: ${question}`:'AI 코치 피드백';
- if(!llmReady()){llmShow(box,title,buildLocalCoachReview(a,R,question),'내장 분석');return}
+ if(att&&!question)question=ATT_Q;
+ LLM_LAST_ATT=att?{id:actId,q:question||'',att}:null;
+ const box=$('#llmCoachOut'),R=A(a),title=(question?`질문: ${question}`:'AI 코치 피드백')+(att&&att.label?` (첨부: ${att.label})`:'');
+ if(!llmReady()){llmShow(box,title,buildLocalCoachReview(a,R,question)+(att&&att.text?'\n\n'+att.text:''),'내장 분석');return}
+ const noVis=!!(att&&(att.images.length||att.video)&&!llmVisionGuess());
  if(LLM_BUSY){toast('이미 요청하고 있어요');return}
  /* 같은 세션·같은 질문·같은 설정이면 저장해 둔 답을 보여 줍니다(토큰 0). 날마다 바뀌는 부하 상태는 열쇠에 넣지 않습니다. */
- const ck='s2'+hashStr([actId,a.srcSig||actSig(a),a.rpe,EF.hrMax,EF.hrRest,EF.method,EF.sex,LLM.provider,llmModel(),LLM.focus,LLM.len,question||''].join('::'));
+ const ck='s2'+hashStr([actId,a.srcSig||actSig(a),a.rpe,EF.hrMax,EF.hrRest,EF.method,EF.sex,LLM.provider,llmModel(),LLM.focus,LLM.len,question||'',att?'att:'+att.hash+(noVis?':nv':''):''].join('::'));
  const hit=fresh?null:pcGet(ck);
  if(hit){pcHit();llmShow(box,title,hit.t,`저장된 답 · ${ago(new Date(hit.at).toISOString())}`,null,{use:'토큰을 쓰지 않았어요'+(hit.m?` · 처음 받을 때: ${hit.m}`:''),fresh:true,q:question||''});return}
  LLM_BUSY=true;LLM_CTL={ctl:null};const t0=performance.now();
  if(box)box.innerHTML='<span class="lvl info"><span class="spin"></span> AI 코치가 세션을 읽고 있어요…</span> <button class="chip" style="min-height:32px" data-act="llmstop">취소</button>';
  try{
- const {sys,user}=buildLLMPrompt(a,R,question);
- const r=await callLLM(sys,user,{chars:llmLen()[0]});
- const txt=r.text+(r.cut?'\n\n(답변이 길이 제한으로 잘렸어요. 설정에서 답변 길이를 늘릴 수 있어요.)':'');
+ const {sys,user}=buildLLMPrompt(a,R,question,att);
+ const r=await callLLM(sys,user,{chars:llmLen()[0],images:att?att.images:null,video:att?att.video:null,noVision:noVis});
+ const txt=(r.noImg?'(지금 모델은 이미지를 받지 못해 사진·프레임은 빼고 지표 표만 보냈어요.)\n\n':'')+r.text+(r.cut?'\n\n(답변이 길이 제한으로 잘렸어요. 설정에서 답변 길이를 늘릴 수 있어요.)':'');
  pcPut(ck,txt,tokLine(r.usage));
  if(UI.detail===actId)llmShow($('#llmCoachOut'),title,txt,`${llmModel()||'프록시'} · ${r1((performance.now()-t0)/1000)}초`,null,{use:tokLine(r.usage)});
  }catch(e){
@@ -5620,12 +5669,14 @@ async function runLLMFeedback(actId,question,fresh){
  }finally{LLM_BUSY=false;LLM_CTL=null}
 }
 function llmAskSheet(){
+ if(UI.detail)attFor(UI.detail);
  const ex=['후반 페이스가 떨어진 원인과 다음 훈련 처방은?','이 강도라면 내일은 어떤 훈련이 좋을까?','대회 2주 전이라면 무엇을 줄여야 할까?'];
  openSheet(`<h2>💬 이 세션에 대해 질문하기</h2><div class="small mute">${llmReady()?'세션 요약 수치와 함께 외부 AI에 보냅니다.':'외부 AI가 연결되지 않아 내장 분석이 규칙에 따라 답해요.'}</div>
  <textarea id="llmQ" maxlength="400" placeholder="궁금한 점을 적어 주세요" style="margin-top:10px"></textarea>
  <div class="row wrap" style="gap:6px;margin-top:8px">${ex.map(q=>`<button class="chip" style="min-height:38px;font-size:13px" data-act="llmqex">${esc(q)}</button>`).join('')}</div>
+ ${attSheetBlock()}
  <button class="btn pri block" style="margin-top:12px" data-act="llmasksend">보내기</button><button class="btn ghost block" style="margin-top:8px" data-act="closesheet">취소</button>`);
- setTimeout(()=>{const t=$('#llmQ');if(t)t.focus()},60)}
+ setTimeout(()=>{attRefresh();const t=$('#llmQ');if(t&&!ATT.items.length)t.focus()},60)}
 
 /* --- 직접 추가 폼 --- */
 function addForm(){
@@ -5850,8 +5901,8 @@ async function triggerInstall(){
  <button class="btn pri block" style="margin-top:14px" data-act="closesheet">확인</button>`);
 }
 
-const VIEWS={health:()=>renderHealth(),home:()=>renderHome(),acts:()=>renderActs(),map:()=>renderMap(),sim:()=>renderSim(),manage:()=>renderManage()};
-const VIEW_NAME={health:'건강 화면',home:'홈 화면',acts:'활동 화면',map:'지도 화면',sim:'시뮬레이터',manage:'회복·관리 화면'};
+const VIEWS={health:()=>renderHealth(),home:()=>renderHome(),acts:()=>renderActs(),map:()=>renderMap(),cal:()=>renderCal(),manage:()=>renderManage()};
+const VIEW_NAME={health:'건강 화면',home:'홈 화면',acts:'활동 화면',map:'지도 화면',cal:'캘린더',manage:'회복·관리 화면'};
 function goTab(t,keep){
  if(!VIEWS[t])t='home';
  if(UI.tab!==t){UI.tab=t;if(t!=='acts')UI.detail=null}
@@ -5924,10 +5975,10 @@ document.addEventListener('click',e=>{
  if(act==='copyrep'){copyText($('#repTxt').textContent).then(ok=>toast(ok?'📋 리포트를 복사했어요':'복사 실패'))}
  if(act==='sharerep'){const txt=$('#repTxt').textContent;if(navigator.share)navigator.share({title:'운동 코치 리포트',text:txt}).catch(()=>{});else copyText(txt).then(ok=>toast(ok?'복사했어요':'공유 미지원'))}
  if(act==='llmcoach'){runLLMFeedback(UI.detail,null);return}
- if(act==='llmfresh'){runLLMFeedback(UI.detail,t.dataset.q||null,true);return}
+ if(act==='llmfresh'){const L=LLM_LAST_ATT&&LLM_LAST_ATT.id===UI.detail&&LLM_LAST_ATT.q===(t.dataset.q||'')?LLM_LAST_ATT.att:null;runLLMFeedback(UI.detail,t.dataset.q||null,true,L);return}
  if(act==='llmask'){llmAskSheet();return}
  if(act==='llmqex'){const q=$('#llmQ');if(q){q.value=t.textContent;q.focus()}return}
- if(act==='llmasksend'){const q=($('#llmQ')||{}).value;if(!q||!q.trim()){toast('질문을 입력하세요');return}closeSheet();runLLMFeedback(UI.detail,q.trim().slice(0,400));return}
+ if(act==='llmasksend'){const q=($('#llmQ')||{}).value,att=attPayload(UI.detail);if(POSE.busy){toast('자세 분석이 끝난 뒤 보내 주세요');return}if(ATT.clipOn&&!(ATT.clip&&ATT.clip.ready)){toast('클립을 준비하고 있어요. 잠시 뒤 보내 주세요');return}if((!q||!q.trim())&&!att){toast('질문을 입력하세요');return}closeSheet();runLLMFeedback(UI.detail,q&&q.trim()?q.trim().slice(0,400):null,false,att);return}
  if(act==='llmstop'){if(LLM_CTL&&LLM_CTL.ctl)LLM_CTL.ctl.abort();return}
  if(act==='llmcopy'){const x=$('#llmTxt');if(x)copyText(x.textContent).then(ok=>toast(ok?'📋 복사했어요':'복사 실패'));return}
  if(act==='gollm'){UI.tab='manage';UI.manage='data';saveUI();goTab('manage');setTimeout(()=>{const c=$('#llmSet');if(c)c.scrollIntoView({block:'start'})},80);return}
@@ -5951,14 +6002,15 @@ document.addEventListener('click',e=>{
  if(act==='llmsaver'){llmReadForm();if(LLM.provider==='gemini'){llmCur().model='gemini-3.5-flash-lite';LLM.think='min';llmSave();renderManage();toast('절약 모델(gemini-3.5-flash-lite) · 생각 최소로 바꿨어요',3000)}return}
  if(act==='llmpcclr'){LLM_PC=[];store.del(LS.llmCache);renderManage();toast('저장해 둔 AI 답을 지웠어요');return}
  if(act==='llmkeyclr'){llmCur().apiKey='';llmSave();LLM_CACHE.clear();renderManage();toast('이 방식의 키를 지웠어요');return}
+ if(act==='simfold'){UI.simOpen=!UI.simOpen;saveUI();const b=$('#simBody'),hd=t.closest('.foldHd');if(b)b.hidden=!UI.simOpen;if(hd){hd.setAttribute('aria-expanded',UI.simOpen);hd.querySelector('.foldIc').textContent=UI.simOpen?'▴':'▾'}renderSim();if(UI.simOpen&&b)setTimeout(()=>b.scrollIntoView({behavior:'smooth',block:'start'}),60);return}
  if(act==='simmode'){simSet('mode',v);renderSim()}
  if(act==='tridist'){simSet('triDist',v);renderSim()}
  if(act==='manage'){UI.manage=v;saveUI();renderManage();navPush()}
  if(act==='cond'){$$('#rCond .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===v))}
  if(act==='gear'){t.classList.toggle('on')}
- if(act==='recsave'){const cond=+$('#rCond .chip.on')?.dataset.v||null;const gear=$$('#rGear .chip.on').map(c=>c.dataset.v);const coldOn=$('#rCold').checked;
- const rec={id:uid(),date:$('#rDate').value||new Date().toISOString().slice(0,10),sleep:parseFloat($('#rSleep').value)||null,cond,gear,gearNote:$('#rGearNote').value.trim(),cold:{on:coldOn,temp:+$('#rTemp').value||11,min:+$('#rMin').value||12},memo:$('#rMemo').value.trim(),updated:Date.now()};
- if(!rec.sleep&&!rec.cond&&!rec.gear.length&&!rec.gearNote&&!rec.memo&&!coldOn){toast('내용을 입력하세요');return}REC.push(rec);saveRec();renderManage();toast('회복 기록 저장')}
+ if(act==='recsave'){const cond=+$('#rCond .chip.on')?.dataset.v||null;const gear=$$('#rGear .chip.on').map(c=>c.dataset.v);
+ const rec={id:uid(),date:$('#rDate').value||new Date().toISOString().slice(0,10),sleep:parseFloat($('#rSleep').value)||null,cond,gear,gearNote:$('#rGearNote').value.trim(),memo:$('#rMemo').value.trim(),updated:Date.now()};
+ if(!rec.sleep&&!rec.cond&&!rec.gear.length&&!rec.gearNote&&!rec.memo){toast('내용을 입력하세요');return}REC.push(rec);saveRec();renderManage();toast('회복 기록 저장')}
  if(act==='recdel'){REC=REC.filter(r=>r.id!==id);saveRec();renderManage();toast('삭제됨')}
  if(act==='garmode'){garReadForm();const nm=v==='proxy'?'proxy':'direct';if(GAR.mode!==nm){GAR.mode=nm;GAR.fail=0;GAR.lastResult=null;GAR.last=null;garSave()}renderManage();return}
  if(act==='gartest'){garReadForm();garSync({test:true});return}
@@ -6398,7 +6450,7 @@ function lpFire(){
 document.addEventListener('pointerdown',e=>{
  if(LP.open||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
  const k=e.target&&e.target.closest?e.target.closest('.kpi'):null;if(!k)return;
- const v=k.closest('#v-acts,#v-health,#v-home,#v-map');if(!v)return;
+ const v=k.closest('#v-acts,#v-health,#v-home,#v-map');if(!v||k.closest('#simBody'))return;
  const info=lpResolve(k,v);if(info)lpArm(k,info,e)},{passive:true});
 window.addEventListener('pointermove',e=>{if(LP.el&&e.pointerId===LP.id&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10)lpDisarm()},{passive:true});
 ['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,e=>{
@@ -6493,6 +6545,544 @@ function fitTxt(){
 let FIT_Q=0;function fitSoon(){if(FIT_Q)return;FIT_Q=setTimeout(()=>{FIT_Q=0;fitTxt()},16)}
 try{new MutationObserver(fitSoon).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
 window.addEventListener('resize',fitSoon);try{if(document.fonts){document.fonts.ready.then(fitSoon);document.fonts.addEventListener('loadingdone',fitSoon)}}catch(e){}
+
+/* ============================================================
+ 14. 캘린더 · AI 질문 첨부(사진·영상) · 사진에 기록 올리기 · 기기 자세 분석
+   - 캘린더: 월 달력에 그날 활동을 종목 색 막대로, 회복·건강 기록은 작은 점으로 보여 줘요.
+   - 첨부: 사진은 긴 변 768px JPEG로 줄이고, 영상은 기기에서 자세를 분석해 지표 표와 핵심 프레임만 보내요.
+     건강 탭 AI(llmSysHealth · healthPayload)에는 붙이지 않아요.
+   - 자세 분석: MediaPipe PoseLandmarker(VIDEO 모드, 한 사람). www/vendor/mediapipe → 없으면 CDN.
+============================================================ */
+const B64=(dataUrl)=>String(dataUrl).slice(String(dataUrl).indexOf(',')+1);
+const cssVar=(v,fb)=>{try{const m=String(v).match(/var\((--[\w-]+)\)/);if(!m)return v||fb;const x=getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim();return x||fb}catch(e){return fb}};
+const sleepUI=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- 14-A. 캘린더 ---------- */
+const CAL={ym:null,swAt:0};
+function calYM(){if(!CAL.ym){const d=new Date();CAL.ym=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}return CAL.ym}
+function calShift(n){const [y,m]=calYM().split('-').map(Number);const d=new Date(y,m-1+n,1);CAL.ym=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;renderCal()}
+/* 그날 건강 지표 요약(있는 것만) */
+function calHealthRows(k){const d=HD(k),o=[];
+ if(d.sleep)o.push(['😴 수면',`${hm(d.sleep)}${d.sleepScore?` · 점수 ${Math.round(d.sleepScore)}`:''}`]);
+ if(d.rhr)o.push(['💓 안정시 심박',`${Math.round(d.rhr)} bpm`]);
+ if(d.hrv)o.push(['📈 HRV',`${Math.round(d.hrv)} ms`]);
+ if(d.stress!=null)o.push(['😮‍💨 스트레스',`평균 ${Math.round(d.stress)}`]);
+ if(d.bbMax!=null)o.push(['🔋 바디 배터리',`최고 ${Math.round(d.bbMax)}${d.bbMin!=null?` · 최저 ${Math.round(d.bbMin)}`:''}`]);
+ if(d.steps)o.push(['👣 걸음',`${nf(d.steps)}걸음`]);
+ if(d.weight)o.push(['⚖️ 체중',`${r1(d.weight)} kg`]);
+ if(d.vo2)o.push(['🫁 VO₂max',`${r1(d.vo2)}`]);
+ return o}
+function calIndex(){const by={},put=k=>by[k]||(by[k]={acts:[],rec:[],h:false});
+ ACTS.forEach(a=>{const d=new Date(a.date);if(!isNaN(d))put(ymd(d)).acts.push(a)});
+ REC.forEach(r=>{if(r&&r.date)put(String(r.date).slice(0,10)).rec.push(r)});
+ Object.keys(HEALTH.days||{}).forEach(k=>{if(/^\d{4}-\d\d-\d\d$/.test(k)&&calHealthRows(k).length)put(k).h=true});
+ Object.values(by).forEach(x=>x.acts.sort((a,b)=>new Date(a.date)-new Date(b.date)));
+ return by}
+function actPaceTxt(a,R){const u=actPaceUnit(a.sport),p=actPaceStr(R.dist,R.dur,u);if(!p)return '';return u==='swim'?`${p}/100m`:u==='run'?`${p}/km`:`${p}km/h`}
+function renderCal(){
+ const el=$('#v-cal');if(!el)return;
+ const ym=calYM(),[y,m]=ym.split('-').map(Number),first=new Date(y,m-1,1),days=new Date(y,m,0).getDate(),lead=first.getDay();
+ const idx=calIndex(),today=hToday(),used=new Set();let n=0,dist=0,dur=0,cells='';
+ for(let i=0;i<lead;i++)cells+='<div class="cal-c empty" aria-hidden="true"></div>';
+ for(let d=1;d<=days;d++){const k=`${ym}-${String(d).padStart(2,'0')}`,x=idx[k],acts=x?x.acts:[],dot=!!(x&&(x.rec.length||x.h)),wd=(lead+d-1)%7;
+  acts.forEach(a=>{const R=A(a);n++;dist+=R.dist||0;dur+=R.dur||0;used.add(a.sport)});
+  cells+=`<button class="cal-c${k===today?' today':''}${wd===0?' sun':wd===6?' sat':''}${acts.length?' has':''}" data-act="calday" data-v="${k}" aria-label="${m}월 ${d}일${acts.length?`, 활동 ${acts.length}개`:''}${dot?', 회복·건강 기록 있음':''}"><span class="cal-n">${d}</span><span class="cal-bars">${acts.slice(0,4).map(a=>`<i style="background:${SP(a.sport).c}"></i>`).join('')}${acts.length>4?`<em>+${acts.length-4}</em>`:''}</span>${dot?'<span class="cal-dot" aria-hidden="true"></span>':''}</button>`}
+ const tail=(7-(lead+days)%7)%7;for(let i=0;i<tail;i++)cells+='<div class="cal-c empty" aria-hidden="true"></div>';
+ const isNow=ym===today.slice(0,7);
+ el.innerHTML=`<div class="card cal">
+ <div class="cal-hd"><button class="iconbtn" data-act="calprev" aria-label="이전 달">‹</button><b class="grow" aria-live="polite">${y}년 ${m}월</b><button class="chip sm${isNow?' on':''}" data-act="caltoday">오늘</button><button class="iconbtn" data-act="calnext" aria-label="다음 달">›</button></div>
+ <div class="cal-wd" aria-hidden="true">${['일','월','화','수','목','금','토'].map((w,i)=>`<span${i===0?' class="sun"':i===6?' class="sat"':''}>${w}</span>`).join('')}</div>
+ <div class="cal-g" id="calGrid">${cells}</div>
+ <div class="cal-leg small mute">${[...used].map(k=>`<span><i style="background:${SP(k).c}"></i>${SP(k).n}</span>`).join('')}<span><b class="cal-dot" aria-hidden="true"></b>회복·건강 기록</span></div>
+ </div>
+ <div class="card"><h3>🗓 ${m}월 요약<span class="sub">${n}회</span></h3><div class="kpis k4">${kpi(n,'활동')}${kpi(dist?`${km(dist)}<small>km</small>`:'—','거리')}${kpi(dur?fmtDur(dur):'—','시간')}${kpi(Object.keys(idx).filter(k=>k.startsWith(ym)&&idx[k].acts.length).length,'운동한 날')}</div>
+ <div class="small dim" style="margin-top:8px">날짜를 누르면 그날 기록을 보여 줘요. 달력을 좌우로 밀면 달이 넘어가요.</div></div>`}
+function calDaySheet(k){
+ const x=calIndex()[k]||{acts:[],rec:[]},d=new Date(k+'T12:00:00'),hr=calHealthRows(k);
+ const acts=x.acts.map(a=>{const R=A(a),s=SP(a.sport),p=actPaceTxt(a,R);
+  return `<button class="act" data-act="calopen" data-id="${a.id}"><span class="bar" style="background:${s.c}"></span><span class="ic">${s.i}</span><span class="grow"><b>${esc(a.name)}</b><span class="meta"><span>${s.n}</span>${R.dist?`<span class="num">${km(R.dist)}km</span>`:''}<span class="num">${fmtDur(R.dur)}</span>${p?`<span class="num">${p}</span>`:''}${R.avgHr?`<span class="num">평균 ♥ ${R.avgHr}</span>`:''}</span></span><span class="dim" aria-hidden="true">›</span></button>`}).join('');
+ const recs=x.rec.map(r=>`<div class="hist"><div class="row wrap small" style="gap:6px">${r.sleep?`<span class="tag">😴 ${r.sleep}h</span>`:''}${r.cond?`<span class="tag">${['😫','😕','😐','🙂','💪'][r.cond-1]} ${r.cond}/5</span>`:''}${(r.gear||[]).map(g=>`<span class="tag">${esc(g)}</span>`).join('')}</div>${r.gearNote?`<div class="small mute" style="margin-top:4px">🎒 ${esc(r.gearNote)}</div>`:''}${r.memo?`<div class="small" style="margin-top:4px;white-space:pre-wrap">${esc(r.memo)}</div>`:''}</div>`).join('');
+ openSheet(`<h2>${d.getMonth()+1}월 ${d.getDate()}일 (${WD[d.getDay()]})</h2>
+ <h4 style="margin-top:12px">🏃 활동 ${x.acts.length?`<span class="dim" style="font-weight:500">${x.acts.length}개</span>`:''}</h4>${acts||'<div class="small dim">이날 활동 기록이 없어요.</div>'}
+ ${hr.length?`<h4>💚 건강 지표</h4><dl class="kv">${hr.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:''}
+ ${x.rec.length?`<h4>📝 회복 기록</h4>${recs}`:''}
+ <button class="btn ghost block" style="margin-top:14px" data-act="closesheet">닫기</button>`)}
+/* 좌우로 밀어 달 넘기기 */
+(function(){let sx=0,sy=0,on=false;
+ document.addEventListener('touchstart',e=>{const g=e.target.closest&&e.target.closest('#calGrid');on=!!g&&e.touches.length===1;if(on){sx=e.touches[0].clientX;sy=e.touches[0].clientY}},{passive:true});
+ document.addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.6){CAL.swAt=Date.now();calShift(dx<0?1:-1)}},{passive:true});
+ document.addEventListener('touchcancel',()=>{on=false},{passive:true})})();
+
+/* ---------- 14-B. 사진 줄이기 · 해시 ---------- */
+async function fileBitmap(file){
+ try{return await createImageBitmap(file,{imageOrientation:'from-image'})}
+ catch(e){ /* 일부 기기는 옵션을 받지 않아요 → 이미지 요소로 읽기(대부분 방향을 스스로 바로잡아요) */
+  const url=URL.createObjectURL(file);try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('사진을 읽지 못했어요 (HEIC 등은 JPEG로 바꿔 주세요)'));i.src=url});return im}finally{setTimeout(()=>URL.revokeObjectURL(url),3000)}}}
+/* 캔버스에 그릴 수 있는 원본(사진·영상 프레임·캔버스)을 긴 변 max px JPEG로 */
+function toJpeg(src,max,q,draw){max=max||768;q=q||0.8;
+ const sw=src.videoWidth||src.naturalWidth||src.width,sh=src.videoHeight||src.naturalHeight||src.height;const sc=Math.min(1,max/Math.max(sw,sh));
+ const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*sc));c.height=Math.max(1,Math.round(sh*sc));const x=c.getContext('2d');x.drawImage(src,0,0,c.width,c.height);if(draw)draw(x,c.width,c.height,sc);
+ const url=c.toDataURL('image/jpeg',q),data=B64(url);return {mime:'image/jpeg',data,url,h:hashStr(data),w:c.width,hh:c.height}}
+const blobB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(B64(r.result));r.onerror=()=>no(r.error||new Error('read'));r.readAsDataURL(b)});
+
+/* ---------- 14-C. AI 질문 첨부 ---------- */
+/* ATT: 지금 보고 있는 활동의 첨부. items: {k:'photo'|'pose', name, imgs:[{mime,data,url,h}], res(자세 분석 결과)} */
+let ATT={id:null,items:[],video:null,clip:null,clipOn:false};
+let LLM_LAST_ATT=null;
+const ATT_MAX_IMG=8;
+function attFor(id){if(ATT.id!==id){if(ATT.clip&&ATT.clip.url)try{URL.revokeObjectURL(ATT.clip.url)}catch(e){}ATT={id,items:[],video:null,clip:null,clipOn:false}}return ATT}
+function attImgCount(){return ATT.items.reduce((s,x)=>s+x.imgs.length,0)}
+/* 이미지를 받을 수 있는 모델인지(모르면 보내 보고, 거절하면 지표만 다시 보내요) */
+function llmVisionGuess(){const p=LLM.provider,m=(llmModel()||'').toLowerCase();
+ if(LLM_PROV[p].t==='proxy')return false;
+ if(p==='deepseek'&&!/vl|vision/.test(m))return false;
+ if(/(^|[^a-z])(gpt-3\.5|o1-mini|o3-mini|deepseek-(chat|reasoner|r1)|llama-?3\.?[0-3]?-?\d*b?$|mixtral|qwen-?(max|plus|turbo)$|sonar-reasoning)/.test(m))return false;
+ return true}
+/* 보내기 직전 첨부를 모읍니다. 건강 탭에는 쓰지 않아요. */
+function attPayload(id){if(ATT.id!==id||(!ATT.items.length&&!(ATT.clipOn&&ATT.clip&&ATT.clip.ready)))return null;
+ const imgs=[],txt=[],names=[];
+ ATT.items.forEach(x=>{if(x.k==='pose'){txt.push(poseTable(x.res));names.push('영상 자세 분석')}else names.push('사진');x.imgs.forEach(i=>imgs.push(i))});
+ const photos=ATT.items.filter(x=>x.k==='photo').length;if(photos)txt.push(`[첨부 사진] ${photos}장 (긴 변 768px로 줄임)`);
+ const video=ATT.clipOn&&ATT.clip&&ATT.clip.ready&&LLM_PROV[LLM.provider].t==='gemini'?{mime:ATT.clip.mime,data:ATT.clip.data,h:ATT.clip.h,sec:ATT.clip.sec}:null;
+ if(video)txt.push(`[첨부 클립] ${r1(video.sec)}초 영상(초당 5프레임으로 읽힘)`);
+ return {images:imgs.slice(0,ATT_MAX_IMG),text:txt.join('\n\n'),video,hash:hashStr([...imgs.map(i=>i.h),video?video.h:'',txt.join('|')].join(',')),label:[photos?`사진 ${photos}장`:'',ATT.items.some(x=>x.k==='pose')?'영상 자세 분석':'',video?'클립':''].filter(Boolean).join(' · ')}}
+function attListHTML(){if(!ATT.items.length)return '';
+ return `<div class="att-list">${ATT.items.map((x,i)=>`<div class="att-it">${x.imgs.slice(0,3).map(im=>`<img src="${im.url}" alt="">`).join('')}<span class="grow small"><b>${x.k==='pose'?'🎬 영상 자세 분석':'🖼 사진'}</b><span class="dim">${x.k==='pose'?`${esc(POSE_SP[x.res.sport].views[x.res.view])} · 지표 ${x.res.metrics.filter(m=>m.v!=null).length}개 · 프레임 ${x.imgs.length}장`:esc(x.name||'')}</span></span><button class="iconbtn" data-act="attdel" data-v="${i}" aria-label="첨부 빼기">✕</button></div>`).join('')}</div>`}
+function attRefresh(){const l=$('#attList');if(l)l.innerHTML=attListHTML();
+ const c=$('#attClipRow');if(c){const g=LLM_PROV[LLM.provider].t==='gemini'&&llmReady();c.hidden=!(ATT.video&&g);const cb=$('#attClip');if(cb)cb.checked=!!ATT.clipOn;const s=$('#attClipSt');if(s)s.textContent=ATT.clip?ATT.clip.msg||'':''}
+ const n=$('#attNote');if(n)n.hidden=!(ATT.items.length||ATT.clipOn);
+ const nv=$('#attNoVis');if(nv)nv.hidden=!(attImgCount()&&llmReady()&&!llmVisionGuess());
+ const pb=$('#attPrevBox');if(pb&&pb.open)attPrevFill()}
+function attSheetBlock(){
+ return `<div class="att">
+ <div class="row" style="gap:8px;margin-top:10px"><button class="btn" style="flex:1" data-act="attpick">📎 사진·영상 첨부</button></div>
+ <input type="file" id="attIn" accept="image/*,video/*" multiple hidden>
+ <div class="small dim" style="margin-top:6px">영상은 먼저 이 기기에서 자세를 분석하고, AI에는 원본 대신 지표 표와 핵심 프레임 몇 장만 보내요.</div>
+ <div id="attList">${attListHTML()}</div>
+ <div id="posePn"></div>
+ <label class="check" id="attClipRow" hidden><input type="checkbox" id="attClip"> 짧은 클립을 Gemini에 직접 보내기 <span class="dim">(15초 이내 · 요청 20MB 이하일 때만)</span></label><div class="small dim" id="attClipSt"></div>
+ <div class="small" id="attNoVis" hidden style="color:var(--warn-tx)">⚠️ 지금 고른 모델은 이미지를 못 받을 수 있어요. 그러면 사진·프레임은 빼고 지표 표만 보내요.</div>
+ <div class="small mute" id="attNote" hidden>사진·영상은 선택한 AI 회사로 전송돼요. Gemini 무료 키로 보내면 구글이 제품 개선에 쓸 수 있어요.</div>
+ ${llmReady()?`<details class="more" id="attPrevBox"><summary>AI에 보내는 내용 보기</summary><div class="small" style="margin:6px 0;color:var(--warn-tx)">사진·영상은 선택한 AI 회사로 전송돼요. Gemini 무료 키로 보내면 구글이 제품 개선에 쓸 수 있어요.</div><div class="att-prev" id="attPrevImg"></div><div class="small dim" id="attPrevInfo"></div><pre class="rep" id="attPrev" style="font-size:12px;max-height:260px"></pre></details>`:''}
+ </div>`}
+function attPrevFill(){const a=ACTS.find(x=>x.id===UI.detail);if(!a)return;const q=(($('#llmQ')||{}).value||'').trim()||null,att=attPayload(a.id);
+ const p=buildLLMPrompt(a,A(a),q||(att?ATT_Q:null),att);
+ const vis=llmVisionGuess();
+ $('#attPrevImg').innerHTML=att&&att.images.length?(vis?att.images.map(i=>`<img src="${i.url}" alt="보낼 이미지">`).join(''):'<div class="small dim">이 모델은 이미지를 못 받을 수 있어 지표 표만 보내요.</div>'):'<div class="small dim">첨부한 이미지가 없어요.</div>';
+ $('#attPrev').textContent='[시스템 지침]\n'+p.sys+'\n\n[보내는 내용]\n'+p.user;
+ $('#attPrevInfo').textContent=`글자 ${nf(p.sys.length+p.user.length)}자${att&&att.images.length&&vis?` · 이미지 ${att.images.length}장(약 ${r1(att.images.reduce((s,i)=>s+i.data.length,0)/1024/1024*0.75)}MB)`:''}${att&&att.video?` · 클립 ${r1(att.video.sec)}초`:''}`}
+const ATT_Q='첨부한 사진·영상 자세 분석을 바탕으로 이 세션의 자세를 평가하고 고칠 점을 우선순위대로 알려 주세요.';
+async function attAddFiles(files){
+ const a=ACTS.find(x=>x.id===UI.detail);if(!a)return;attFor(a.id);
+ for(const f of files){
+  if(/^video\//.test(f.type)||/\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(f.name||'')){ATT.video=f;ATT.clip=null;ATT.clipOn=false;posePanel($('#posePn'),f,{att:true});continue}
+  if(!/^image\//.test(f.type)&&!/\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name||'')){toast('사진이나 영상만 첨부할 수 있어요');continue}
+  if(attImgCount()>=ATT_MAX_IMG){toast(`이미지는 모두 ${ATT_MAX_IMG}장까지 보낼 수 있어요`);break}
+  try{const b=await fileBitmap(f);const j=toJpeg(b,768,0.8);try{b.close&&b.close()}catch(e){}ATT.items.push({k:'photo',name:f.name||'사진',imgs:[j]})}
+  catch(e){toast('🖼 '+(e.message||'사진을 읽지 못했어요'),4000)}}
+ attRefresh()}
+/* Gemini용 클립: 15초 이하면 원본, 길면 분석 구간 15초를 다시 녹화(webm)해요 */
+async function attClipMake(){
+ const f=ATT.video;if(!f)return;ATT.clip={msg:'클립을 준비하고 있어요…'};attRefresh();
+ const LIM=20*1024*1024,other=ATT.items.reduce((s,x)=>s+x.imgs.reduce((t,i)=>t+i.data.length,0),0)+60000;
+ const done=(ok,msg,extra)=>{ATT.clip=Object.assign({ready:ok,msg},extra||{});if(!ok)ATT.clipOn=false;attRefresh()};
+ try{
+  const url=URL.createObjectURL(f),v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
+  await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('영상을 읽지 못했어요'));setTimeout(()=>no(new Error('영상을 읽지 못했어요')),12000)});
+  const dur=v.duration;let blob=null,sec=dur;
+  if(isFinite(dur)&&dur<=15.2){blob=f}
+  else{
+   const st=(POSE.res&&POSE.res.t0)||0;sec=15;
+   if(!v.captureStream||typeof MediaRecorder==='undefined'){URL.revokeObjectURL(url);return done(false,'이 기기에서는 영상을 15초로 자를 수 없어 클립을 보낼 수 없어요. 15초 이하 영상을 고르면 보낼 수 있어요.')}
+   const mt=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'video/webm';
+   ATT.clip={msg:'15초 클립을 만드는 중이에요(약 15초 걸려요)…'};attRefresh();
+   v.currentTime=Math.max(0,Math.min(st,(dur||15)-15));await new Promise(r=>{v.onseeked=r;setTimeout(r,2500)});
+   const rec=new MediaRecorder(v.captureStream(),{mimeType:mt,videoBitsPerSecond:2500000}),parts=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+   const stop=new Promise(r=>rec.onstop=r);rec.start(500);await v.play();
+   await new Promise(r=>{const end=v.currentTime+15;const tick=()=>{if(v.currentTime>=end||v.ended||!ATT.clipOn)r();else setTimeout(tick,120)};tick()});
+   v.pause();rec.stop();await stop;blob=new Blob(parts,{type:'video/webm'})}
+  URL.revokeObjectURL(url);
+  if(!ATT.clipOn)return done(false,'');
+  if(blob.size*4/3+other>LIM)return done(false,`클립이 커서(${r1(blob.size/1024/1024)}MB) 요청이 20MB를 넘어요. 더 짧거나 해상도가 낮은 영상을 쓰면 보낼 수 있어요.`);
+  const data=await blobB64(blob);const mime=(blob.type||f.type||'video/mp4').split(';')[0];
+  done(true,`✅ ${r1(sec)}초 클립(${r1(blob.size/1024/1024)}MB)을 함께 보내요.`,{data,mime,h:hashStr(data.slice(0,4000)+data.length),sec})
+ }catch(e){done(false,'클립을 만들지 못했어요: '+(e.message||e))}}
+
+/* ---------- 14-D. 사진에 기록 올리기 ---------- */
+const OV={id:null,bmp:null,size:'4x5',on:new Set(['pace','dist','time']),pos:'bottom',color:'w',grad:true,chPace:false,chHr:false,det:null};
+const OV_ITEMS=[['pace','페이스'],['dist','거리'],['time','시간'],['avgHr','평균 심박'],['maxHr','최대 심박'],['kcal','칼로리'],['elev','고도 상승'],['cad','케이던스'],['pw','파워'],['date','날짜'],['sport','종목']];
+function ovVals(a,R){const u=actPaceUnit(a.sport),cadRun=(R.run&&R.run.cad)||null,cad=a.sport==='run'||a.sport==='trail'?(cadRun||a.avgCadence):a.avgCadence;
+ const pw=R.avgPower||(a._det?chAvg(a._det,'pw'):null);
+ return {pace:R.dist&&R.dur&&u?{l:u==='swim'?'페이스 /100m':u==='run'?'페이스 /km':'평균 속도',v:actPaceStr(R.dist,R.dur,u)+(u==='spd'?' km/h':'')}:null,
+  dist:R.dist?{l:'거리',v:a.sport==='swim'&&R.dist<5000?`${nf(R.dist)} m`:`${km(R.dist)} km`}:null,
+  time:R.dur?{l:'시간',v:fmtDur(R.dur)}:null,
+  avgHr:R.avgHr?{l:'평균 심박',v:`${R.avgHr} bpm`}:null,maxHr:R.maxHr?{l:'최대 심박',v:`${R.maxHr} bpm`}:null,
+  kcal:R.kcal?{l:'칼로리',v:`${nf(R.kcal)} kcal`}:null,elev:R.elev?{l:'고도 상승',v:`${nf(R.elev)} m`}:null,
+  cad:cad?{l:'케이던스',v:`${Math.round(cad)} ${a.sport==='bike'?'rpm':a.sport==='swim'?'spm':'spm'}`}:null,
+  pw:pw?{l:'파워',v:`${Math.round(pw)} W`}:null,
+  date:{l:'날짜',v:fmtDate(a.date)},sport:{l:'종목',v:`${SP(a.sport).i} ${SP(a.sport).n}`}}}
+async function ovSheet(id){
+ const a=ACTS.find(x=>x.id===id);if(!a)return;OV.id=id;OV.bmp=null;
+ OV.det=null;try{OV.det=await detLoad(a)}catch(e){OV.det=null}
+ openSheet(`<h2>📸 사진에 기록 올리기</h2><div class="small mute">사진을 고르면 그 위에 이 운동 기록을 올려요. 사진은 이 기기 밖으로 나가지 않아요.</div>
+ <button class="btn pri block" style="margin-top:10px" data-act="ovpick">사진 고르기</button><input type="file" id="ovIn" accept="image/*" hidden>
+ <div id="ovBody"></div>`)}
+function ovCtlHTML(){const a=ACTS.find(x=>x.id===OV.id);if(!a)return '';const R=A(a),V=ovVals(a,R),d=OV.det;
+ const hasSp=chHas(d,'sp'),hasHr=chHas(d,'hr');
+ const why=!d?'이 기록에는 가민 상세 데이터(초 단위 기록)가 없어 차트를 그릴 수 없어요.':!hasSp&&!hasHr?'이 기록의 상세 데이터에는 속도와 심박이 없어 차트를 그릴 수 없어요.':!hasSp?'이 기록의 상세 데이터에는 속도가 없어 페이스 차트는 그릴 수 없어요.':!hasHr?'이 기록의 상세 데이터에는 심박이 없어 심박 차트는 그릴 수 없어요.':'';
+ if(!hasSp)OV.chPace=false;if(!hasHr)OV.chHr=false;
+ return `<div class="ov-prev"><canvas id="ovCv" width="1080" height="1350"></canvas></div>
+ <label class="f">크기</label><div class="seg" style="margin-bottom:6px"><button class="${OV.size==='4x5'?'on':''}" data-act="ovset" data-k="size" data-v="4x5">1080×1350 (4:5)</button><button class="${OV.size==='9x16'?'on':''}" data-act="ovset" data-k="size" data-v="9x16">1080×1920 (9:16)</button></div>
+ <label class="f">올릴 항목</label><div class="row wrap" style="gap:6px">${OV_ITEMS.map(([k,l])=>{const ok=!!V[k];return `<button class="chip sm${OV.on.has(k)&&ok?' on':''}" data-act="ovtog" data-v="${k}" ${ok?'':'disabled aria-disabled="true" title="이 기록에는 값이 없어요"'} aria-pressed="${OV.on.has(k)&&ok}">${l}</button>`}).join('')}</div>
+ <label class="f">차트</label><div class="row wrap" style="gap:6px"><button class="chip sm${OV.chPace?' on':''}" data-act="ovset" data-k="chPace" ${hasSp?'':'disabled aria-disabled="true"'}>페이스 차트</button><button class="chip sm${OV.chHr?' on':''}" data-act="ovset" data-k="chHr" ${hasHr?'':'disabled aria-disabled="true"'}>심박 차트</button></div>
+ ${why?`<div class="small dim" style="margin-top:4px">${why}</div>`:''}
+ <div class="grid2"><div><label class="f">글자 위치</label><div class="seg"><button class="${OV.pos==='bottom'?'on':''}" data-act="ovset" data-k="pos" data-v="bottom">아래</button><button class="${OV.pos==='top'?'on':''}" data-act="ovset" data-k="pos" data-v="top">위</button></div></div>
+ <div><label class="f">글자색</label><div class="seg"><button class="${OV.color==='w'?'on':''}" data-act="ovset" data-k="color" data-v="w">흰색</button><button class="${OV.color==='b'?'on':''}" data-act="ovset" data-k="color" data-v="b">검은색</button></div></div></div>
+ <label class="check"><input type="checkbox" id="ovGrad" ${OV.grad?'checked':''}> 글자 뒤 반투명 그라데이션</label>
+ <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="ovsave">저장·공유</button><button class="btn" data-act="ovpick">다른 사진</button></div>`}
+function ovRender(){const body=$('#ovBody');if(!body)return;body.innerHTML=ovCtlHTML();ovDraw()}
+/* 상세 스트림을 차트용으로 줄여요(빈 값은 건너뜀) */
+function ovSeries(d,k,n){const v=d&&d[k];if(!v||!v.length)return null;const step=Math.max(1,Math.floor(v.length/n)),out=[];
+ for(let i=0;i<v.length;i+=step){let s=0,c=0;for(let j=i;j<Math.min(v.length,i+step);j++){const x=v[j];if(!isNaN(x)&&x>0){s+=x;c++}}out.push(c?s/c:null)}
+ /* 튀는 값 다듬기(이동평균 5) */
+ return out.map((x,i)=>{let s=0,c=0;for(let j=i-2;j<=i+2;j++){const y=out[j];if(y!=null){s+=y;c++}}return c?s/c:null})}
+function ovDraw(){const cv=$('#ovCv');if(!cv)return;const a=ACTS.find(x=>x.id===OV.id);if(!a)return;const R=A(a),V=ovVals(a,R);
+ const W=1080,H=OV.size==='9x16'?1920:1350;cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ x.fillStyle='#1b1f24';x.fillRect(0,0,W,H);
+ const b=OV.bmp;if(b){const bw=b.width||b.naturalWidth,bh=b.height||b.naturalHeight,s=Math.max(W/bw,H/bh),dw=bw*s,dh=bh*s;x.drawImage(b,(W-dw)/2,(H-dh)/2,dw,dh)}
+ const fg=OV.color==='w'?'#ffffff':'#0b0d10',shade=OV.color==='w'?'0,0,0':'255,255,255',top=OV.pos==='top';
+ const keys=OV_ITEMS.map(i=>i[0]).filter(k=>OV.on.has(k)&&V[k]&&k!=='date'&&k!=='sport'),charts=[OV.chPace&&chHas(OV.det,'sp')?'sp':null,OV.chHr&&chHas(OV.det,'hr')?'hr':null].filter(Boolean);
+ const head=[OV.on.has('sport')?V.sport.v:'',OV.on.has('date')?V.date.v:''].filter(Boolean).join('  ·  ');
+ const pad=64,rows=Math.ceil(keys.length/3),rowH=150,chH=150,blockH=(head?70:0)+rows*rowH+charts.length*(chH+24)+20;
+ const y0=top?pad+10:H-pad-blockH;
+ if(OV.grad){const gh=blockH+pad*2+120,g=top?x.createLinearGradient(0,0,0,gh):x.createLinearGradient(0,H,0,H-gh);g.addColorStop(0,`rgba(${shade},.72)`);g.addColorStop(.6,`rgba(${shade},.38)`);g.addColorStop(1,`rgba(${shade},0)`);x.fillStyle=g;top?x.fillRect(0,0,W,gh):x.fillRect(0,H-gh,W,gh)}
+ const F='"SamsungOne","Samsung Sans","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif';
+ x.fillStyle=fg;x.textBaseline='alphabetic';x.shadowColor=OV.grad?'transparent':`rgba(${shade},.55)`;x.shadowBlur=OV.grad?0:12;
+ let y=y0;
+ if(head){x.font=`600 40px ${F}`;x.globalAlpha=.92;x.fillText(head,pad,y+44,W-pad*2);x.globalAlpha=1;y+=70}
+ const cw=(W-pad*2)/3;
+ keys.forEach((k,i)=>{const cx=pad+(i%3)*cw,cy=y+Math.floor(i/3)*rowH;x.globalAlpha=.8;x.font=`600 30px ${F}`;x.fillText(V[k].l,cx,cy+36,cw-16);x.globalAlpha=1;
+  let fs=74;x.font=`800 ${fs}px ${F}`;while(fs>40&&x.measureText(V[k].v).width>cw-18){fs-=4;x.font=`800 ${fs}px ${F}`}x.fillText(V[k].v,cx,cy+36+fs+8)});
+ y+=rows*rowH;
+ charts.forEach(k=>{const s=ovSeries(OV.det,k,240);if(!s)return;let v=s.filter(z=>z!=null);if(v.length<3)return;
+  if(k==='sp')v=v.filter(z=>z>0.3); /* 멈춘 구간 제외 */
+  const lo=Math.min(...v),hi=Math.max(...v),rg=hi-lo||1,cx0=pad,cw2=W-pad*2,cy0=y+24;
+  x.globalAlpha=.8;x.font=`600 28px ${F}`;x.fillText(k==='sp'?(actPaceUnit(a.sport)==='spd'?'속도 (위로 갈수록 빠름)':'페이스 (위로 갈수록 빠름)'):'심박',cx0,cy0);x.globalAlpha=1;
+  x.save();x.shadowBlur=0;x.strokeStyle=fg;x.lineWidth=5;x.lineJoin='round';x.lineCap='round';x.beginPath();let pen=false;
+  s.forEach((z,i)=>{if(z==null||(k==='sp'&&z<=0.3)){pen=false;return}const px=cx0+i/(s.length-1)*cw2,py=cy0+16+(chH-30)*(1-(z-lo)/rg);if(!pen){x.moveTo(px,py);pen=true}else x.lineTo(px,py)});x.stroke();x.restore();
+  y+=chH+24});
+ x.shadowBlur=0;x.globalAlpha=.55;x.font=`600 24px ${F}`;x.textAlign='right';x.fillText('운동 코치',W-pad,top?H-36:52);x.textAlign='left';x.globalAlpha=1}
+async function ovSave(){const cv=$('#ovCv');if(!cv||!OV.bmp){toast('먼저 사진을 고르세요');return}
+ const name=`workout-${ymd(new Date())}-${Date.now()%100000}.png`;
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){toast('이미지를 만들지 못했어요');return}
+ if(NATIVE&&capHas('Filesystem')&&capHas('Share')){
+  try{const data=await blobB64(blob);const r=await capCall('Filesystem','writeFile',{path:name,data,directory:'CACHE'});
+   try{await capCall('Share','share',{title:'운동 기록 사진',files:[r.uri],dialogTitle:'사진 저장 · 공유'})}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))throw e}return}
+  catch(e){toast('공유 창을 열지 못했어요: '+(e.message||e),4000)}}
+ try{const file=new File([blob],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'운동 기록 사진'});return}}
+ catch(e){if(e&&e.name==='AbortError')return}
+ const url=URL.createObjectURL(blob),l=document.createElement('a');l.href=url;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('사진을 내려받았어요')}
+
+/* ---------- 14-E. 기기에서 자세 분석(MediaPipe) ---------- */
+const POSE_SP={run:{n:'러닝',i:'🏃',views:{side:'러닝 · 옆에서',back:'러닝 · 뒤에서'}},swim:{n:'수영',i:'🏊',views:{above:'수영 · 물 위·풀 옆',under:'수영 · 물속'}}};
+const POSE_MAX_SEC=30;
+let POSE={file:null,url:null,sport:'run',view:'side',busy:false,cancel:false,res:null,att:false,lm:null,lastTs:0};
+const POSE_LAST=new Map();
+let POSE_LOAD=null;
+function poseLoad(){if(POSE_LOAD)return POSE_LOAD;
+ POSE_LOAD=(async()=>{const V='0.10.14',SRC=[{lib:'./vendor/mediapipe/vision_bundle.mjs',wasm:'./vendor/mediapipe/wasm',model:'./vendor/mediapipe/pose_landmarker_lite.task'},
+  {lib:`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${V}/vision_bundle.mjs`,wasm:`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${V}/wasm`,model:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'}];
+  const opts=(m,dl)=>({baseOptions:{modelAssetPath:m,delegate:dl},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:0.5,minPosePresenceConfidence:0.5,minTrackingConfidence:0.5});
+  let err=null;
+  for(const S of SRC){try{const vis=await import(new URL(S.lib,location.href).href);const fs=await vis.FilesetResolver.forVisionTasks(new URL(S.wasm,location.href).href),m=new URL(S.model,location.href).href;let lm;
+   try{lm=await vis.PoseLandmarker.createFromOptions(fs,opts(m,'GPU'))}catch(_){lm=await vis.PoseLandmarker.createFromOptions(fs,opts(m,'CPU'))}
+   if(lm)return {lm,local:S===SRC[0]}}catch(e){err=e}}
+  POSE_LOAD=null;throw new AppErr('pose','관절 인식 모델을 불러오지 못했어요. 앱 설치본에 모델이 없고 인터넷도 안 되는 것 같아요.'+(err&&err.message?` (${String(err.message).slice(0,80)})`:''))})();
+ return POSE_LOAD}
+/* 패널: 영상 미리보기 → 종목·방향 고르기 → 분석 → 결과 */
+function posePanel(box,file,o){if(!box)return;o=o||{};
+ if(POSE.url)try{URL.revokeObjectURL(POSE.url)}catch(e){}
+ POSE.file=file;POSE.url=URL.createObjectURL(file);POSE.res=null;POSE.att=!!o.att;POSE.cancel=false;
+ const a=ACTS.find(x=>x.id===UI.detail);if(a&&(a.sport==='swim'||a.sport==='run'))POSE.sport=a.sport;if(!POSE_SP[POSE.sport].views[POSE.view])POSE.view=Object.keys(POSE_SP[POSE.sport].views)[0];
+ box.innerHTML=`<div class="pose card" style="margin:10px 0 0;background:var(--card2)">
+ <div class="pose-vw"><video id="poseVid" src="${POSE.url}" playsinline muted preload="auto"></video><canvas id="poseCv"></canvas></div>
+ <div id="poseCtl">${poseCtlHTML()}</div>
+ <div id="poseOut" role="status" aria-live="polite"></div></div>`}
+function poseCtlHTML(){const S=POSE_SP[POSE.sport];
+ return `<label class="f">종목</label><div class="seg">${Object.keys(POSE_SP).map(k=>`<button class="${POSE.sport===k?'on':''}" data-act="posesp" data-v="${k}">${POSE_SP[k].i} ${POSE_SP[k].n}</button>`).join('')}</div>
+ <label class="f">촬영 방향</label><div class="seg">${Object.keys(S.views).map(k=>`<button class="${POSE.view===k?'on':''}" data-act="poseview" data-v="${k}">${S.views[k].split(' · ')[1]}</button>`).join('')}</div>
+ ${POSE.view==='under'?'<div class="small" style="color:var(--warn-tx)">물속 영상은 정확도가 낮을 수 있어요.</div>':''}
+ <div class="small dim">${POSE.sport==='run'?(POSE.view==='side'?'몸 전체가 옆에서 보이게, 카메라를 고정해 찍은 영상이 좋아요(트레드밀이나 지나가는 모습).':'뒤에서 엉덩이와 두 다리가 다 보이게 찍은 영상이 좋아요.'):'몸 전체가 보이게 옆에서 찍은 영상이 좋아요.'} 앞 ${POSE_MAX_SEC}초까지 분석해요.</div>
+ <button class="btn pri block" style="margin-top:10px" data-act="poserun">🦴 자세 분석 시작</button>`}
+function poseProg(p,msg){const o=$('#poseOut');if(!o)return;o.innerHTML=`<div class="pose-prog"><div class="small">${esc(msg||'분석하고 있어요…')} <b>${Math.round(p*100)}%</b></div><div class="zbar" style="margin:6px 0"><i style="width:${Math.round(p*100)}%;background:var(--acc)"></i></div><button class="btn block" data-act="posestop">취소</button></div>`}
+const PL={nose:0,lSh:11,rSh:12,lEl:13,rEl:14,lWr:15,rWr:16,lHip:23,rHip:24,lKn:25,rKn:26,lAn:27,rAn:28,lHe:29,rHe:30,lTo:31,rTo:32};
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[27,31],[24,26],[26,28],[28,30],[30,32],[28,32]];
+function drawSkel(x,pts,sc,hi){if(!pts)return;sc=sc||1;x.save();x.lineWidth=Math.max(2,4*sc);x.lineCap='round';
+ BONES.forEach(([i,j])=>{const p=pts[i],q=pts[j];if(!p||!q||p[2]<0.5||q[2]<0.5)return;x.strokeStyle=(i%2&&j%2)?'#38bdf8':(!(i%2)&&!(j%2))?'#fb923c':'#e5e7eb';x.beginPath();x.moveTo(p[0]*sc,p[1]*sc);x.lineTo(q[0]*sc,q[1]*sc);x.stroke()});
+ pts.forEach((p,i)=>{if(!p||p[2]<0.5||(i>0&&i<11))return;x.fillStyle=hi&&hi.includes(i)?'#facc15':'#fff';x.beginPath();x.arc(p[0]*sc,p[1]*sc,Math.max(3,(hi&&hi.includes(i)?8:5)*sc),0,7);x.fill()});x.restore()}
+async function poseRun(){
+ if(POSE.busy)return;const v=$('#poseVid');if(!v||!POSE.file)return;POSE.busy=true;POSE.cancel=false;
+ const ctl=$('#poseCtl');if(ctl)ctl.hidden=true;
+ try{
+  poseProg(0,'관절 인식 모델을 준비하고 있어요…');
+  const {lm}=await poseLoad();
+  if(v.readyState<1)await new Promise((ok,no)=>{v.addEventListener('loadedmetadata',ok,{once:true});v.addEventListener('error',()=>no(new AppErr('pose','이 영상 형식은 이 기기에서 열 수 없어요')),{once:true});setTimeout(()=>no(new AppErr('pose','영상을 여는 데 너무 오래 걸려요')),15000)});
+  const W=v.videoWidth,H=v.videoHeight,dur=Math.min(isFinite(v.duration)?v.duration:POSE_MAX_SEC,POSE_MAX_SEC);if(!W||!H||!dur)throw new AppErr('pose','영상 크기를 읽지 못했어요');
+  const cv=$('#poseCv');if(cv){cv.width=W;cv.height=H}const cx=cv&&cv.getContext('2d');
+  const frames=[],step=1/30,base=POSE.lastTs+1000;let last=-1,nDraw=0;
+  const push=t=>{const ts=Math.round(base+t*1000);if(ts<=POSE.lastTs)return;POSE.lastTs=ts;
+   let r=null;try{r=lm.detectForVideo(v,ts)}catch(e){r=null}
+   const L=r&&r.landmarks&&r.landmarks[0];const pts=L?L.map(p=>[p.x*W,p.y*H,p.visibility==null?1:p.visibility]):null;frames.push({t,pts});
+   if(cx&&(++nDraw%3===0)){cx.clearRect(0,0,W,H);drawSkel(cx,pts,1)}};
+  const useRVFC='requestVideoFrameCallback' in HTMLVideoElement.prototype;
+  let played=false;
+  if(useRVFC){try{
+   v.muted=true;v.playbackRate=0.5;v.currentTime=0;
+   await new Promise((ok,no)=>{let fin=false;const end=()=>{if(fin)return;fin=true;v.pause();ok()};
+    const cb=(now,md)=>{if(fin)return;if(POSE.cancel){fin=true;v.pause();return no(new AppErr('abort','취소'))}
+     if(!document.body.contains(v)){fin=true;return no(new AppErr('abort','닫힘'))}
+     const t=md.mediaTime;if(t>=dur)return end();
+     if(t-last>=step-0.004){last=t;push(t)}poseProg(t/dur,'영상을 읽으며 관절을 찾고 있어요…');v.requestVideoFrameCallback(cb)};
+    v.requestVideoFrameCallback(cb);v.addEventListener('ended',end,{once:true});
+    v.play().then(()=>{played=true}).catch(e=>{fin=true;no(e)})});
+  }catch(e){if(e instanceof AppErr)throw e;played=false}}
+  if(!played&&!frames.length){ /* 재생이 안 되면 시간을 옮겨 가며 한 프레임씩 */
+   v.pause();for(let t=0;t<dur;t+=step){if(POSE.cancel||!document.body.contains(v))throw new AppErr('abort','취소');
+    await new Promise(r=>{let done=false;const f=()=>{if(!done){done=true;r()}};v.addEventListener('seeked',f,{once:true});setTimeout(f,1200);v.currentTime=t});
+    push(t);if(frames.length%4===0){poseProg(t/dur,'영상을 한 장씩 넘기며 관절을 찾고 있어요…');await sleepUI(0)}}}
+  poseProg(1,'지표를 계산하고 있어요…');await sleepUI(10);
+  const res=poseMetrics(frames,W,H,POSE.sport,POSE.view);res.t0=0;res.dur=dur;res.fileDate=POSE.file.lastModified||null;
+  if(res.nValid<8)throw new AppErr('pose',`관절이 보이는 프레임이 너무 적어요(${res.nValid}장). 몸 전체가 화면에 들어오게, 밝은 곳에서 다시 찍어 주세요.`);
+  poseProg(1,'핵심 프레임을 고르고 있어요…');
+  res.keys=await poseKeyFrames(v,frames,res);
+  res.cmp=poseGarmin(res);
+  POSE.res=res;if(UI.detail)POSE_LAST.set(UI.detail,res);
+  if(cx)cx.clearRect(0,0,W,H);
+  if(POSE.att){const a=ACTS.find(x=>x.id===UI.detail);if(a){attFor(a.id);ATT.items=ATT.items.filter(x=>x.k!=='pose');ATT.items.push({k:'pose',name:'영상 자세 분석',res,imgs:res.keys.map(k=>k.img)})}attRefresh()}
+  const o=$('#poseOut');if(o)o.innerHTML=poseResultHTML(res,{att:POSE.att});
+  const pl=$('#poseLast');if(pl)pl.innerHTML=poseLastHTML(UI.detail);
+ }catch(e){const o=$('#poseOut');
+  if(o)o.innerHTML=e&&e.kind==='abort'?'<div class="small dim">분석을 멈췄어요.</div>':`<div class="note" role="alert"><span class="grow">⚠️ ${esc(e&&e.message||String(e))}</span></div>`;
+  if(ctl)ctl.hidden=false}
+ finally{POSE.busy=false;try{v.pause();v.playbackRate=1}catch(e){}}}
+/* --- 지표 계산 --- */
+const dst=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+function angAt(a,b,c){const v1=[a[0]-b[0],a[1]-b[1]],v2=[c[0]-b[0],c[1]-b[1]],n=Math.hypot(...v1)*Math.hypot(...v2);if(!n)return null;return Math.acos(clamp((v1[0]*v2[0]+v1[1]*v2[1])/n,-1,1))*180/Math.PI}
+const med=a=>{const v=a.filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y);if(!v.length)return null;const m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2};
+const visOk=(f,ids)=>f.pts&&ids.every(i=>f.pts[i]&&f.pts[i][2]>=0.5);
+/* 왼쪽·오른쪽이 갑자기 뒤바뀐 프레임 거르기 + 이동평균(5프레임) */
+function poseClean(frames,legLen){
+ const pairs=[[25,26],[27,28],[13,14],[15,16]];let prev=null,flip=0;
+ frames.forEach(f=>{f.bad=!f.pts;if(f.bad)return;
+  if(prev){let same=0,cross=0;pairs.forEach(([l,r])=>{const a=f.pts,b=prev.pts;if(a[l][2]<0.5||a[r][2]<0.5||b[l][2]<0.5||b[r][2]<0.5)return;same+=dst(a[l],b[l])+dst(a[r],b[r]);cross+=dst(a[l],b[r])+dst(a[r],b[l])});
+   if(same>0.35*legLen&&cross<same*0.55&&f.t-prev.t<0.2){if(++flip<=5){f.bad=true;f.swap=true;return}}else flip=0}
+  prev=f});
+ const ok=frames.filter(f=>!f.bad);
+ ok.forEach((f,i)=>{f.s=f.pts.map((p,j)=>{let sx=0,sy=0,c=0;for(let k=i-2;k<=i+2;k++){const g=ok[k];if(!g||Math.abs(g.t-f.t)>0.12||g.pts[j][2]<0.5)continue;sx+=g.pts[j][0];sy+=g.pts[j][1];c++}return c?[sx/c,sy/c,p[2]]:p})});
+ return ok}
+/* 아래로 가장 내려간 순간(이미지 y 최대)을 착지 후보로 */
+function lowPoints(ok,get,minGap,prom){const s=ok.map(f=>({t:f.t,y:get(f),f})).filter(x=>x.y!=null);const out=[];
+ for(let i=1;i<s.length-1;i++){const c=s[i];if(!(c.y>=s[i-1].y&&c.y>=s[i+1].y))continue;
+  let lo=Infinity;for(let j=i;j>=0&&c.t-s[j].t<=0.35;j--)lo=Math.min(lo,s[j].y);let lo2=Infinity;for(let j=i;j<s.length&&s[j].t-c.t<=0.35;j++)lo2=Math.min(lo2,s[j].y);
+  if(c.y-Math.max(lo,lo2)<prom)continue;
+  if(out.length&&c.t-out[out.length-1].t<minGap){if(c.y>out[out.length-1].y)out[out.length-1]=c;continue}
+  out.push(c)}
+ /* 내려가는 중 처음 바닥 높이에 닿은 프레임을 착지 순간으로 */
+ return out.map(p=>{const i=s.indexOf(p);let k=i;while(k>0&&p.t-s[k-1].t<0.2&&s[k-1].y>=p.y-prom*0.35)k--;let e=i;while(e<s.length-1&&s[e+1].t-p.t<0.4&&s[e+1].y>=p.y-prom*0.35)e++;return {t:s[k].t,f:s[k].f,peak:p.f,y:p.y,off:s[e].t}})}
+function poseMetrics(frames,W,H,sport,view){
+ const nAll=frames.length,det=frames.filter(f=>f.pts);
+ const sideVis=(ids)=>med(det.map(f=>ids.reduce((s,i)=>s+f.pts[i][2],0)/ids.length))||0;
+ const L=sideVis([11,13,15,23,25,27]),Rv=sideVis([12,14,16,24,26,28]),side=L>=Rv?'l':'r';
+ const I=side==='l'?{sh:11,el:13,wr:15,hip:23,kn:25,an:27,he:29,to:31}:{sh:12,el:14,wr:16,hip:24,kn:26,an:28,he:30,to:32};
+ const legLen=med(det.filter(f=>visOk(f,[I.hip,I.kn,I.an])).map(f=>dst(f.pts[I.hip],f.pts[I.kn])+dst(f.pts[I.kn],f.pts[I.an])))||H*0.45;
+ const ok=poseClean(frames,legLen);
+ const res={sport,view,side,W,H,nAll,nDet:det.length,nValid:0,validPct:0,legLen,metrics:[],fb:[],events:[],swaps:frames.filter(f=>f.swap).length};
+ const M=(k,n,v,u,dec,o)=>res.metrics.push(Object.assign({k,n,v:v==null||!isFinite(v)?null:+v,u,dec:dec||0},o||{}));
+ const gp=(HEALTH.meta&&HEALTH.meta.gp)||{};
+ if(sport==='run'&&view==='side'){
+  const need=[I.sh,I.hip,I.kn,I.an],V=ok.filter(f=>visOk(f,need));res.nValid=V.length;
+  const dirV=med(V.map(f=>visOk(f,[I.he,I.to])?f.s[I.to][0]-f.s[I.he][0]:(f.pts[0][2]>=0.5?f.s[0][0]-f.s[I.sh][0]:null))),dir=dirV==null?1:Math.sign(dirV)||1;
+  /* 착지: 양발 각각 발뒤꿈치(없으면 발목)의 최저점 */
+  const feet=[[23,25,27,29],[24,26,28,30]].map(([hp,kn,an,he])=>{const vf=V.filter(f=>f.pts[an][2]>=0.5);if(vf.length<V.length*0.5)return null;
+   const ev=lowPoints(vf,f=>f.pts[he][2]>=0.5?f.s[he][1]:f.s[an][1],0.4,0.05*legLen);return {hp,kn,an,he,ev}}).filter(Boolean);
+  const cadF=feet.map(F=>{const iv=[];for(let i=1;i<F.ev.length;i++){const d=F.ev[i].t-F.ev[i-1].t;if(d>=0.45&&d<=1.25)iv.push(d)}return iv.length>=2?120/med(iv):null}).filter(Boolean);
+  const cad=cadF.length?cadF.reduce((s,x)=>s+x,0)/cadF.length:null;
+  const evAll=feet.flatMap(F=>F.ev.map(e=>Object.assign({},e,{F})));res.events=evAll;
+  const evMy=evAll.filter(e=>e.F.an===I.an);const evUse=evMy.length>=2?evMy:evAll;
+  const knee=med(evUse.map(e=>visOk(e.f,[e.F.hp,e.F.kn,e.F.an])?angAt(e.f.s[e.F.hp],e.f.s[e.F.kn],e.f.s[e.F.an]):null));
+  const hipX=f=>(f.pts[23][2]>=0.5&&f.pts[24][2]>=0.5)?(f.s[23][0]+f.s[24][0])/2:f.s[I.hip][0];
+  const hipY=f=>(f.pts[23][2]>=0.5&&f.pts[24][2]>=0.5)?(f.s[23][1]+f.s[24][1])/2:f.s[I.hip][1];
+  const over=med(evUse.map(e=>dir*(e.f.s[e.F.an][0]-hipX(e.f))/legLen));
+  const lean=med(V.map(f=>{const dx=f.s[I.sh][0]-f.s[I.hip][0],dy=f.s[I.hip][1]-f.s[I.sh][1];return Math.atan2(dir*dx,dy)*180/Math.PI}));
+  const elbow=med(V.filter(f=>visOk(f,[I.sh,I.el,I.wr])).map(f=>angAt(f.s[I.sh],f.s[I.el],f.s[I.wr])));
+  /* 상하 움직임: 한 걸음 사이 엉덩이 중심 높이의 최고–최저 */
+  const evS=evAll.slice().sort((a,b)=>a.t-b.t),amp=[];for(let i=1;i<evS.length;i++){const a=evS[i-1].t,b=evS[i].t;if(b-a<0.2||b-a>0.7)continue;const ys=V.filter(f=>f.t>=a&&f.t<=b).map(hipY);if(ys.length>=4)amp.push(Math.max(...ys)-Math.min(...ys))}
+  const st=med(V.filter(f=>f.pts[0][2]>=0.5&&f.pts[I.an][2]>=0.5).map(f=>Math.abs(f.s[I.an][1]-f.s[0][1])))/0.88||legLen/0.48;
+  const vo=med(amp),voPct=vo!=null?vo/st*100:null,voCm=voPct!=null&&gp.height?voPct*gp.height/100:null;
+  const gct=med(evUse.map(e=>e.off-e.t+1/30).filter(x=>x>0.08&&x<0.5));
+  res.stature=st;
+  M('cad','케이던스',cad,'spm',0,{range:[164,184],rt:'164~184 spm',src:'가민 러너 데이터 25~95% 구간',ok:cad==null?null:cad>=164,how:'발뒤꿈치가 가장 낮게 내려간 순간의 주기로 착지를 셌어요'});
+  M('knee','착지 순간 무릎 각도',knee,'°',0,{sub:knee!=null?`굽힘 약 ${Math.round(180-knee)}°`:'',how:'엉덩이–무릎–발목 각도(180°=완전히 폄)'});
+  M('over','오버스트라이드',over,'',2,{sub:'착지 때 발목이 엉덩이보다 앞선 거리 ÷ 다리 길이',how:'0에 가까울수록 발이 몸 아래에 닿아요'});
+  M('lean','몸통 기울기',lean,'°',0,{sub:'앞(+) · 뒤(−)',how:'엉덩이→어깨 선이 수직에서 기운 각도'});
+  M('vo','상하 움직임',voPct,'%',1,{sub:voCm!=null?`약 ${r1(voCm)}cm (키 ${gp.height}cm 기준)`:'키에 대한 비율',how:'한 걸음 사이 엉덩이 중심 높이의 최고–최저 ÷ 추정 키'});
+  M('elbow','팔꿈치 각도',elbow,'°',0,{how:'어깨–팔꿈치–손목 각도'});
+  if(gct!=null)M('gct','접지 시간(추정)',gct*1000,'ms',0,{sub:'초당 30장이라 ±35ms 정도 오차',how:'바닥에 닿아 있던 프레임 수'});
+  res.cadF=cadF.length;res.voCm=voCm;res.gct=gct;
+  const fb=res.fb;
+  if(cad!=null&&cad<160)fb.push({lv:'warn',t:`케이던스가 ${Math.round(cad)}spm으로 낮은 편이에요. 지금보다 5~10% 올리면 착지 충격과 보폭이 줄어드는 경향이 있어요(Heiderscheit 2011).`});
+  else if(cad!=null)fb.push({lv:'good',t:`케이던스 ${Math.round(cad)}spm — 가민 러너 데이터의 보통 이상 구간이에요.`});
+  if(over!=null&&over>0.25)fb.push({lv:'warn',t:'발이 몸보다 꽤 앞에서 땅에 닿아요(오버스트라이드). 보폭을 조금 줄이고 발이 엉덩이 아래로 떨어지는 느낌으로 달려 보세요.'});
+  if(knee!=null&&knee>170)fb.push({lv:'info',t:'무릎을 거의 편 채 착지해요. 발이 몸 앞에서 닿을 때 흔한 모습이라, 착지 때 무릎을 살짝 굽혀 받아 보세요.'});
+  if(lean!=null&&lean>15)fb.push({lv:'info',t:`상체가 ${Math.round(lean)}° 정도 앞으로 많이 숙여져 있어요. 엉덩이부터 곧게 세우고 발목에서 살짝 기우는 느낌을 찾아 보세요.`});
+  if(lean!=null&&lean<-2)fb.push({lv:'info',t:'상체가 뒤로 젖혀져 있어요. 시선을 앞에 두고 몸을 아주 살짝 앞으로 기울여 보세요.'});
+  if(elbow!=null&&(elbow>125||elbow<55))fb.push({lv:'info',t:`팔꿈치 각도가 ${Math.round(elbow)}°예요. 보통 90° 안팎으로 접고 앞뒤로 흔드는 경우가 많아요.`});
+ }else if(sport==='run'){ /* 뒤에서 */
+  const need=[23,24,25,26,27,28],V=ok.filter(f=>visOk(f,need));res.nValid=V.length;
+  const hipW=med(V.map(f=>dst(f.s[23],f.s[24])))||W*0.1;
+  const feet=[[23,25,27,24],[24,26,28,23]].map(([hp,kn,an,op])=>({hp,kn,an,op,ev:lowPoints(V,f=>f.s[an][1],0.4,0.05*legLen)}));
+  const drops=[],valg=[];res.events=[];
+  feet.forEach(F=>F.ev.forEach(e=>{const win=V.filter(f=>f.t>=e.t&&f.t<=e.t+0.18);if(!win.length)return;
+   const dr=Math.max(...win.map(f=>Math.atan2(f.s[F.op][1]-f.s[F.hp][1],Math.abs(f.s[F.op][0]-f.s[F.hp][0])||1)*180/Math.PI));drops.push({v:dr,side:F.hp===23?'l':'r',e});
+   const f=e.f,h=f.s[F.hp],k=f.s[F.kn],an=f.s[F.an],mid=(f.s[23][0]+f.s[24][0])/2;const fp=180-(angAt(h,k,an)||180);
+   const lx=h[0]+(an[0]-h[0])*((k[1]-h[1])/((an[1]-h[1])||1)),inward=Math.abs(k[0]-mid)<Math.abs(lx-mid);valg.push(inward?fp:-fp);res.events.push(Object.assign({},e,{F,drop:dr,fppa:inward?fp:-fp}))}));
+  const drop=med(drops.map(d=>d.v)),dL=med(drops.filter(d=>d.side==='l').map(d=>d.v)),dR=med(drops.filter(d=>d.side==='r').map(d=>d.v)),fp=med(valg);
+  const cadF=feet.map(F=>{const iv=[];for(let i=1;i<F.ev.length;i++){const d=F.ev[i].t-F.ev[i-1].t;if(d>=0.45&&d<=1.25)iv.push(d)}return iv.length>=2?120/med(iv):null}).filter(Boolean),cad=cadF.length?cadF.reduce((s,x)=>s+x,0)/cadF.length:null;
+  M('drop','골반 처짐',drop,'°',1,{sub:dL!=null&&dR!=null?`왼발 착지 때 ${r1(dL)}° · 오른발 착지 때 ${r1(dR)}°`:'착지 뒤 반대쪽 엉덩이가 내려간 각도',how:'좌우 엉덩이 높이 차를 각도로'});
+  M('fppa','착지 때 무릎 안쪽 모임',fp,'°',1,{sub:'+는 무릎이 안쪽으로 모임',how:'엉덩이–무릎–발목이 앞에서 본 직선에서 꺾인 각도(2D)'});
+  if(cad!=null)M('cad','케이던스',cad,'spm',0,{range:[164,184],rt:'164~184 spm',src:'가민 러너 데이터 25~95% 구간',ok:cad>=164});
+  res.hipW=hipW;
+  if(drop!=null&&drop>8)res.fb.push({lv:'warn',t:`착지 뒤 반대쪽 골반이 ${r1(drop)}° 정도 내려가요. 반대쪽 골반 처짐이 큰 러너에게서 부상 경험이 더 많았다는 연구가 있어요(Bramah 2018). 엉덩이 바깥 근육(중둔근) 강화가 흔히 권장돼요.`});
+  else if(drop!=null)res.fb.push({lv:'good',t:`골반 처짐 ${r1(drop)}° — 크게 흔들리지 않아요.`});
+  if(dL!=null&&dR!=null&&Math.abs(dL-dR)>3)res.fb.push({lv:'info',t:`${dL>dR?'왼발':'오른발'}로 디딜 때 골반이 더 많이 내려가요(${r1(Math.abs(dL-dR))}° 차이). 한쪽 다리 스쿼트처럼 좌우를 따로 해 보면 차이를 느낄 수 있어요.`});
+  if(fp!=null&&fp>10)res.fb.push({lv:'warn',t:`착지 때 무릎이 안쪽으로 ${r1(fp)}° 정도 모여요(앱 기준 10° 넘음). 엉덩이 바깥 근육 강화와 착지 때 무릎을 발끝 방향으로 두는 연습이 도움이 될 수 있어요.`});
+ }else{ /* 수영 */
+  const arms=[[11,13,15,23],[12,14,16,24]];
+  const armLen=med(det.flatMap(f=>arms.map(([s,e,w])=>visOk(f,[s,e,w])?dst(f.pts[s],f.pts[e])+dst(f.pts[e],f.pts[w]):null)))||legLen*0.8;
+  const V=ok.filter(f=>visOk(f,[11,23])||visOk(f,[12,24]));res.nValid=V.length;
+  const dirV=med(V.map(f=>f.pts[0][2]>=0.5?f.s[0][0]-(f.s[23][0]+f.s[24][0])/2:null)),dir=dirV==null?1:Math.sign(dirV)||1;
+  const cyc=[],pull=[],evs=[];
+  arms.forEach(([s,e,w,h])=>{const vf=V.filter(f=>f.pts[w][2]>=0.5&&f.pts[s][2]>=0.5);if(vf.length<V.length*0.3)return;
+   /* 손이 가장 높이 올라간 순간(리커버리) = 이미지 y 최소 → 부호를 바꿔 최저점 찾기 */
+   const ev=lowPoints(vf,f=>-(f.s[w][1]-f.s[s][1]),0.7,0.3*armLen);cyc.push({arm:s,ev});ev.forEach(x=>evs.push(Object.assign({},x,{arm:[s,e,w]})));
+   vf.forEach((f,i)=>{const g=vf[i+1];if(!g||g.t-f.t>0.1)return;const below=f.s[w][1]-f.s[s][1]>0.1*armLen,back=dir*((g.s[w][0]-g.s[s][0])-(f.s[w][0]-f.s[s][0]))<0;if(below&&back&&f.pts[e][2]>=0.5){const an=angAt(f.s[s],f.s[e],f.s[w]);if(an!=null)pull.push({v:an,f,arm:[s,e,w]})}})});
+  const perArm=cyc.map(c=>{const iv=[];for(let i=1;i<c.ev.length;i++){const d=c.ev[i].t-c.ev[i-1].t;if(d>=0.7&&d<=4)iv.push(d)}return {n:c.ev.length,rate:iv.length?60/med(iv):null}});
+  const both=perArm.length>=2,cnt=perArm.reduce((s,x)=>s+x.n,0)*(both?1:2),rate=med(perArm.map(x=>x.rate)),spm=rate!=null?rate*2:null;
+  const el=med(pull.map(p=>p.v));
+  const incl=med(V.map(f=>{const sh=visOk(f,[11,12])?[(f.s[11][0]+f.s[12][0])/2,(f.s[11][1]+f.s[12][1])/2]:f.s[f.pts[11][2]>=f.pts[12][2]?11:12],hp=visOk(f,[23,24])?[(f.s[23][0]+f.s[24][0])/2,(f.s[23][1]+f.s[24][1])/2]:f.s[f.pts[23][2]>=f.pts[24][2]?23:24];
+   return Math.atan2(hp[1]-sh[1],Math.abs(hp[0]-sh[0])||1)*180/Math.PI}));
+  res.events=evs;res.pull=pull;
+  M('strokes','스트로크 수',cnt||null,'회',0,{sub:both?'양팔 합계':'한쪽 팔만 보여서 ×2로 추정',how:'손목이 가장 높이 올라간 주기를 셌어요'});
+  M('spm','분당 스트로크',spm,'회/분',0,{sub:rate!=null?`한 팔 기준 ${Math.round(rate)}회/분`:'',how:'손목 움직임 주기'});
+  M('pullEl','당길 때 팔꿈치 각도',el,'°',0,{how:'손이 어깨보다 아래에서 뒤로 움직이는 동안의 어깨–팔꿈치–손목 각도'});
+  M('incl','몸 기울기',incl,'°',0,{sub:'+는 엉덩이가 어깨보다 낮음',how:'어깨–엉덩이 선이 수평에서 기운 각도'});
+  if(el!=null&&el>160)res.fb.push({lv:'info',t:'당길 때 팔이 거의 펴져 있어요. 팔꿈치를 높게 두고 손과 팔뚝으로 물을 잡는 하이 엘보 캐치를 연습해 보세요.'});
+  if(el!=null&&el<=160&&el>=90)res.fb.push({lv:'good',t:`당길 때 팔꿈치를 ${Math.round(el)}° 정도로 굽혀 물을 잡고 있어요.`});
+  if(incl!=null&&incl>10)res.fb.push({lv:'warn',t:`엉덩이가 어깨보다 ${Math.round(incl)}° 정도 가라앉아 있어요. 시선을 아래로 두고 가슴을 살짝 눌러 몸을 수평에 가깝게 해 보세요.`});
+  if(view==='under')res.fb.push({lv:'info',t:'물속 영상은 빛 굴절과 물방울 때문에 관절 위치 정확도가 낮을 수 있어요.'});
+  if(!cyc.length)res.fb.push({lv:'info',t:'손목이 충분히 보이지 않아 스트로크를 세지 못했어요.'});
+ }
+ res.validPct=nAll?Math.round(res.nValid/nAll*100):0;
+ if(res.validPct<50)res.fb.unshift({lv:'warn',t:`관절이 또렷하게 보인 프레임이 ${res.validPct}%뿐이에요. 몸 전체가 화면에 들어오게, 밝은 곳에서 카메라를 고정해 찍으면 더 정확해요.`});
+ if(res.swaps>3)res.fb.push({lv:'info',t:`왼쪽·오른쪽이 뒤바뀌어 보인 프레임 ${res.swaps}장은 계산에서 뺐어요.`});
+ return res}
+/* 핵심 프레임 3~6장(뼈대를 그린 JPEG, 긴 변 768px) */
+async function poseKeyFrames(v,frames,res){
+ const ok=frames.filter(f=>f.pts&&!f.bad),pick=[];const add=(f,label,hi)=>{if(f&&!pick.some(p=>Math.abs(p.f.t-f.t)<0.15))pick.push({f,label,hi})};
+ if(res.sport==='run'&&res.view==='side'){const ev=res.events.slice().sort((a,b)=>a.t-b.t),mk=res.metrics.find(m=>m.k==='knee');
+  const kn=e=>angAt(e.f.s[e.F.hp],e.f.s[e.F.kn],e.f.s[e.F.an]);
+  [0.2,0.5,0.8].forEach(q=>{const e=ev[Math.floor(q*(ev.length-1))];if(e){const k=kn(e);add(e.f,`착지 · 무릎 ${k!=null?Math.round(k)+'°':'—'}`,[e.F.hp,e.F.kn,e.F.an])}});
+  const V=ok.filter(f=>visOk(f,[11,23])),lean=V.length?V[Math.floor(V.length/2)]:null;if(lean)add(lean,'달리는 중 자세',[11,23,13])}
+ else if(res.sport==='run'){const ev=res.events.slice().sort((a,b)=>b.drop-a.drop);
+  const l=ev.find(e=>e.F.hp===23),r=ev.find(e=>e.F.hp===24);if(l)add(l.f,`왼발 착지 · 골반 ${r1(l.drop)}°`,[23,24,25]);if(r)add(r.f,`오른발 착지 · 골반 ${r1(r.drop)}°`,[23,24,26]);
+  const fv=res.events.slice().sort((a,b)=>b.fppa-a.fppa)[0];if(fv)add(fv.f,`무릎 안쪽 모임 ${r1(fv.fppa)}°`,[fv.F.hp,fv.F.kn,fv.F.an])}
+ else{const p=(res.pull||[]).slice().sort((a,b)=>a.v-b.v);if(p.length){add(p[Math.floor(p.length/2)].f,`당기기 · 팔꿈치 ${Math.round(p[Math.floor(p.length/2)].v)}°`,p[0].arm)}
+  (res.events||[]).slice(0,2).forEach(e=>add(e.f,'리커버리(손이 가장 높을 때)',e.arm))}
+ for(const q of [0.15,0.5,0.85]){if(pick.length>=3)break;add(ok[Math.floor(q*(ok.length-1))],'자세',null)}
+ const out=[];v.pause();
+ for(const p of pick.slice(0,6).sort((a,b)=>a.f.t-b.f.t)){
+  await new Promise(r=>{let d=false;const f=()=>{if(!d){d=true;r()}};v.addEventListener('seeked',f,{once:true});setTimeout(f,1500);v.currentTime=p.f.t});
+  if('requestVideoFrameCallback' in HTMLVideoElement.prototype)await new Promise(r=>{let d=false;v.requestVideoFrameCallback(()=>{if(!d){d=true;r()}});setTimeout(()=>{if(!d){d=true;r()}},300)});
+  const img=toJpeg(v,768,0.8,(x,w,h,sc)=>{drawSkel(x,p.f.s||p.f.pts,sc,p.hi);x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,h-40,w,40);x.fillStyle='#fff';x.font='600 20px system-ui,sans-serif';x.fillText(`${r1(p.f.t)}초 · ${p.label}`,12,h-13)});
+  out.push({t:p.f.t,label:p.label,img})}
+ return out}
+/* 같은 날 가민 러닝과 비교 */
+function poseGarmin(res){if(res.sport!=='run')return null;
+ const cur=ACTS.find(x=>x.id===UI.detail),day=res.fileDate?ymd(new Date(res.fileDate)):null;
+ const runs=ACTS.filter(a=>a.sport==='run');let a=null,note='';
+ if(cur&&cur.sport==='run'&&(!day||ymd(new Date(cur.date))===day))a=cur;
+ else if(day)a=runs.find(x=>ymd(new Date(x.date))===day)||null;
+ if(!a&&cur&&cur.sport==='run'){a=cur;note='영상 파일 날짜가 이 활동과 달라요. 같은 날 찍은 영상인지 확인해 주세요.'}
+ if(!a)return null;const R=A(a),d=a._det,st=a.st||{},g=a.gx||{};
+ const gv={cd:(R.run&&R.run.cad)||chAvg(d,'cd')||a.avgCadence,vo:chAvg(d,'vo')||(st.vo&&st.vo[1])||(g.vo?gxVal('vo',g.vo)/10:null),gct:chAvg(d,'gct')||(st.gct&&st.gct[1])||g.gct,sl:chAvg(d,'sl')||(st.sl&&st.sl[1])||(g.step?gxVal('step',g.step):null)||(R.run&&R.run.stride)};
+ const m=k=>{const x=res.metrics.find(z=>z.k===k);return x&&x.v!=null?x:null};const rows=[];
+ if(gv.cd)rows.push(['케이던스',m('cad')?`${Math.round(m('cad').v)} spm`:'—',`${Math.round(gv.cd)} spm`]);
+ if(gv.vo)rows.push(['상하 진동',res.voCm!=null?`약 ${r1(res.voCm)} cm`:m('vo')?`키의 ${r1(m('vo').v)}%`:'—',`${r1(gv.vo)} cm`]);
+ if(gv.gct)rows.push(['접지 시간',m('gct')?`약 ${Math.round(m('gct').v)} ms`:'—',`${Math.round(gv.gct)} ms`]);
+ if(gv.sl)rows.push(['보폭','영상으로는 잴 수 없어요',`${(+gv.sl).toFixed(2)} m`]);
+ if(!rows.length)return null;
+ return {id:a.id,name:a.name,date:a.date,rows,note:note||(res.voCm==null&&gv.vo?'키를 몰라 상하 진동은 키에 대한 비율로만 보여요(가민 프로필에 키가 있으면 cm로 바꿔요).':'')}}
+function poseVal(m){if(m.v==null)return '—';return (m.dec?(+m.v).toFixed(m.dec):Math.round(m.v))+(m.u?` ${m.u}`:'')}
+function poseResultHTML(res,o){o=o||{};const S=POSE_SP[res.sport];
+ return `<h4 style="margin-top:12px">${S.i} ${esc(S.views[res.view])}<span class="dim" style="font-weight:500"> · ${r1(res.dur||0)}초 · 유효 프레임 ${res.validPct}%${res.sport==='run'&&res.view==='side'?` · ${res.side==='l'?'왼쪽':'오른쪽'} 다리 기준`:''}</span></h4>
+ <div class="pose-ms">${res.metrics.map(m=>`<div class="pose-m"><span class="small mute">${esc(m.n)}</span><b>${poseVal(m)}</b>${m.sub?`<span class="small dim">${esc(m.sub)}</span>`:''}${m.range?`<span class="small dim">일반 범위 ${esc(m.rt)} <span class="dim">(${esc(m.src)})</span></span>`:''}${m.ok!=null&&m.v!=null?`<span class="lvl ${m.ok?'good':'warn'}">${m.ok?'좋음':'살펴보기'}</span>`:''}</div>`).join('')}</div>
+ ${res.fb.length?`<ul class="clean" style="margin-top:8px">${res.fb.map(x=>`<li><span class="k">${{good:'✅',warn:'⚠️',info:'•'}[x.lv]}</span><span>${esc(x.t)}</span></li>`).join('')}</ul>`:''}
+ ${res.cmp?`<h4>⌚ 같은 날 가민 기록과 비교</h4><div class="small mute" style="margin-bottom:4px">${esc(res.cmp.name)} · ${fmtDate(res.cmp.date)}</div><table class="tbl"><tr><th>지표</th><th>영상</th><th>가민</th></tr>${res.cmp.rows.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>${res.cmp.note?`<div class="small dim" style="margin-top:4px">${esc(res.cmp.note)}</div>`:''}`:''}
+ ${res.keys&&res.keys.length?`<h4>🦴 핵심 프레임</h4><div class="pose-keys">${res.keys.map(k=>`<figure><img src="${k.img.url}" alt="${esc(k.label)}"><figcaption class="small dim">${esc(k.label)}</figcaption></figure>`).join('')}</div>`:''}
+ <div class="small dim" style="margin-top:8px">앱이 기기에서 영상 속 관절 위치로 잰 값이라 카메라 각도·거리에 따라 오차가 있어요. 범위는 근거가 분명한 지표에만 보여요. 의학적 진단이 아니에요.</div>
+ ${o.att?'<div class="small" style="margin-top:6px;color:var(--good-tx)">✅ 이 결과를 AI 질문에 붙였어요.</div>':`<div class="btns" style="margin-top:10px"><button class="btn pri" data-act="poseask">💬 AI 질문에 붙이기</button><button class="btn" data-act="poseagain">다시 분석</button></div>`}`}
+/* AI에 보낼 지표 표 */
+function poseTable(res){const S=POSE_SP[res.sport],L=[];
+ L.push(`[영상 자세 분석 — 앱이 기기(MediaPipe)에서 잰 값, 카메라 각도·거리에 따라 오차 있음]`);
+ L.push(`${S.views[res.view]} · 영상 ${r1(res.dur||0)}초 · 유효 프레임 ${res.validPct}%${res.sport==='run'&&res.view==='side'?` · ${res.side==='l'?'왼쪽':'오른쪽'} 다리 기준`:''}`);
+ L.push('지표,값,설명,앱 기준 범위');
+ res.metrics.forEach(m=>L.push([m.n,poseVal(m),m.sub||m.how||'',m.range?m.rt:''].map(x=>String(x).replace(/,/g,' ')).join(',')));
+ if(res.fb.length)L.push('앱 규칙 피드백: '+res.fb.map(x=>x.t).join(' / '));
+ if(res.cmp)L.push('같은 날 가민 비교(영상 / 가민): '+res.cmp.rows.map(r=>`${r[0]} ${r[1]} / ${r[2]}`).join(' · '));
+ if(res.keys&&res.keys.length)L.push(`첨부 프레임 ${res.keys.length}장: `+res.keys.map((k,i)=>`#${i+1} ${r1(k.t)}초 ${k.label}`).join(' · '));
+ return L.join('\n')}
+function poseLastHTML(id){const r=POSE_LAST.get(id);if(!r)return '';
+ return `<div class="small mute" style="margin-top:8px">최근 분석: ${esc(POSE_SP[r.sport].views[r.view])} · ${r.metrics.filter(m=>m.v!=null).slice(0,3).map(m=>`${esc(m.n)} ${poseVal(m)}`).join(' · ')}</div><button class="btn ghost block" style="margin-top:6px" data-act="poseshow">분석 결과 다시 보기</button>`}
+function poseSheet(){openSheet(`<h2>🦴 영상으로 자세 분석</h2><div class="small mute">AI 키가 없어도 이 기기에서 바로 분석해요. 영상은 기기 밖으로 나가지 않아요.</div>
+ <button class="btn pri block" style="margin-top:10px" data-act="posepick">영상 고르기</button><input type="file" id="poseIn" accept="video/*" hidden>
+ <div id="posePn"></div><button class="btn ghost block" style="margin-top:10px" data-act="closesheet">닫기</button>`)}
+/* 활동 상세의 카드 */
+function mediaCardHTML(a){return `<div class="card" id="mediaCard"><h3>📸 사진·영상<span class="sub">기기 안에서 처리</span></h3>
+ <div class="btns"><button class="btn" data-act="ovopen" data-id="${a.id}">🖼 사진에 기록 올리기</button><button class="btn" data-act="poseopen">🦴 영상 자세 분석</button></div>
+ <div class="small dim" style="margin-top:8px">러닝(옆·뒤)과 수영 영상의 자세를 AI 키 없이 분석해요. 결과는 AI 질문에 붙일 수 있어요.</div>
+ <div id="poseLast">${poseLastHTML(a.id)}</div></div>`}
+
+/* ---------- 14-F. 이벤트 ---------- */
+const X14={
+ calprev:()=>calShift(-1),calnext:()=>calShift(1),caltoday:()=>{CAL.ym=null;renderCal()},
+ calday:t=>{if(Date.now()-CAL.swAt<400)return;calDaySheet(t.dataset.v)},
+ calopen:t=>{const id=t.dataset.id;closeSheet();setTimeout(()=>{UI.tab='acts';UI.detail=id;goTab('acts')},90)},
+ attpick:()=>{const i=$('#attIn');if(i){i.value='';i.click()}},
+ attdel:t=>{ATT.items.splice(+t.dataset.v,1);attRefresh()},
+ ovopen:t=>ovSheet(t.dataset.id||UI.detail),
+ ovpick:()=>{const i=$('#ovIn');if(i){i.value='';i.click()}},
+ ovtog:t=>{const k=t.dataset.v;if(t.disabled)return;OV.on.has(k)?OV.on.delete(k):OV.on.add(k);t.classList.toggle('on',OV.on.has(k));t.setAttribute('aria-pressed',OV.on.has(k));ovDraw()},
+ ovset:t=>{if(t.disabled)return;const k=t.dataset.k;if(k==='chPace'||k==='chHr'){OV[k]=!OV[k];t.classList.toggle('on',OV[k])}else{OV[k]=t.dataset.v;t.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))}ovDraw()},
+ ovsave:()=>ovSave(),
+ poseopen:()=>poseSheet(),
+ posepick:()=>{const i=$('#poseIn');if(i){i.value='';i.click()}},
+ posesp:t=>{POSE.sport=t.dataset.v;POSE.view=Object.keys(POSE_SP[POSE.sport].views)[0];const c=$('#poseCtl');if(c)c.innerHTML=poseCtlHTML()},
+ poseview:t=>{POSE.view=t.dataset.v;const c=$('#poseCtl');if(c)c.innerHTML=poseCtlHTML()},
+ poserun:()=>poseRun(),
+ posestop:()=>{POSE.cancel=true},
+ poseagain:()=>{const c=$('#poseCtl'),o=$('#poseOut');if(o)o.innerHTML='';if(c){c.hidden=false;c.innerHTML=poseCtlHTML()}},
+ poseask:()=>{const id=UI.detail,r=POSE.res;if(!id||!r)return;attFor(id);ATT.items=ATT.items.filter(x=>x.k!=='pose');ATT.items.push({k:'pose',name:'영상 자세 분석',res:r,imgs:(r.keys||[]).map(k=>k.img)});if(POSE.file){ATT.video=POSE.file;ATT.clip=null;ATT.clipOn=false}
+  closeSheet();setTimeout(()=>llmAskSheet(),90)},
+ poseshow:()=>{const r=POSE_LAST.get(UI.detail);if(!r)return;POSE.res=r;openSheet(`<h2>🦴 자세 분석 결과</h2>${poseResultHTML(r,{})}<button class="btn ghost block" style="margin-top:10px" data-act="closesheet">닫기</button>`)}};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act]');if(!t)return;const f=X14[t.dataset.act];if(!f)return;try{f(t,e)}catch(err){try{console.error(err)}catch(_){}toast('⚠️ '+(err.message||err),4000)}});
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.id==='attIn'&&t.files&&t.files.length){attAddFiles([...t.files]);return}
+ if(t.id==='attClip'){ATT.clipOn=t.checked;if(t.checked&&!(ATT.clip&&ATT.clip.ready))attClipMake();else attRefresh();return}
+ if(t.id==='ovIn'&&t.files&&t.files[0]){try{if(OV.bmp&&OV.bmp.close)OV.bmp.close();OV.bmp=await fileBitmap(t.files[0]);ovRender()}catch(err){toast('🖼 '+(err.message||'사진을 읽지 못했어요'),4000)}return}
+ if(t.id==='ovGrad'){OV.grad=t.checked;ovDraw();return}
+ if(t.id==='poseIn'&&t.files&&t.files[0]){posePanel($('#posePn'),t.files[0],{att:false});return}});
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.id==='attPrevBox'&&d.open)attPrevFill()},true);
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='llmQ'){const pb=$('#attPrevBox');if(pb&&pb.open)attPrevFill()}});
 
 /* ============================================================
  13. 시작
