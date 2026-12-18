@@ -8298,6 +8298,7 @@ async function crsSync(o){o=o||{};
    const arr=crsItems(pay);
    if(!arr.length&&tx&&(res&&res.isError||CRS_ANOM.test(tx))){if(items.length)break;throw new Error('코로스가 운동 목록 요청을 받아 주지 않았어요: “'+crsClean(tx).slice(0,160)+'”')}
    if(call===0&&!arr.length&&tx&&!/^\s*[\[{]/.test(tx))D.txt=tx.replace(/\s+/g,' ').trim().slice(0,160);
+   if(call===0&&!arr.length&&/\bno\b[^.]{0,40}\b(records?|activit(y|ies)|data|workouts?)\b[^.]{0,20}\bfound\b|\bnot found\b|没有|없(어요|습니다)/i.test(tx))D.none=true; /* ‘기록 없음’ 답 */
    let fresh=0;arr.forEach(x=>{const k=JSON.stringify(x).slice(0,400);if(!seen.has(k)){seen.add(k);items.push(x);fresh++}});
    const full=info.size&&arr.length>=info.size;
    if(info.page){if(!fresh||!full)break;page++;continue}
@@ -8325,8 +8326,8 @@ async function crsSync(o){o=o||{};
   const bad=items.length-acts.length;acts.forEach(a=>{delete a._crsKeys});
   const m=mergeActs(acts);
   CRS.last=new Date().toISOString();CRS.fail=0;CRS.diag=crsDiag(D);crsSave();if(m.add||m.upd)CACHE.clear();
-  CRS_RES={lv:items.length&&!acts.length?'warn':'good',t:`코로스 가져오기 완료 · 운동 ${items.length}건 → 추가 ${m.add} · 업데이트 ${m.upd} · 그대로 ${m.same}${bad>0?` · 읽지 못함 ${bad}`:''}${items.length?'':D.txt?` (코로스가 표가 아닌 글로 답해서 읽지 못했어요: “${D.txt}”)`:' (이 기간에 받은 기록이 없어요. 코로스 앱에서 시계 기록이 동기화됐는지 확인해 주세요)'}`};
-  if(!items.length&&D.txt)CRS_RES.lv='warn';
+  CRS_RES={lv:items.length&&!acts.length?'warn':'good',t:`코로스 가져오기 완료 · 운동 ${items.length}건 → 추가 ${m.add} · 업데이트 ${m.upd} · 그대로 ${m.same}${bad>0?` · 읽지 못함 ${bad}`:''}${items.length?'':D.txt&&!D.none?` (코로스가 표가 아닌 글로 답해서 읽지 못했어요: “${D.txt}”)`:` (이 기간(${start.getMonth()+1}월 ${start.getDate()}일~${end.getMonth()+1}월 ${end.getDate()}일)에는 코로스 운동 기록이 없어요. 기록이 있는데도 0건이면 코로스 앱에서 시계 기록이 동기화됐는지 확인해 주세요)`}`};
+  if(!items.length&&D.txt&&!D.none)CRS_RES.lv='warn';
  }catch(e){CRS.fail=(CRS.fail||0)+1;CRS.diag=crsDiag(D);crsSave();CRS_RES={lv:'crit',t:e&&e.message||String(e)}}
  finally{CRS_BUSY=false;if(UI.tab==='manage')renderManage();else if(!o.silent)render()}}
 /* 앱을 열 때 자동 확인(3시간 간격, 실패하면 간격을 늘림) */
