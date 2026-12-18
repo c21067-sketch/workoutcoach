@@ -7794,14 +7794,15 @@ const hcT=v=>{const t=typeof v==='number'?(v>1e11?v:v*1000):Date.parse(v);return
 const hcLocal=t=>{const d=new Date(t);return `${ymd(d)}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:00`};
 /* ── 자동 감지 기록 숨기기 · 같은 운동은 가민 우선 ──
  · 삼성 헬스가 걷기 등을 알아서 감지해 만든 기록은 기본으로 목록에서 뺍니다(설정에서 다시 켤 수 있음).
- · 같은 종목이 같은 시간(짧은 쪽의 절반 이상 겹침)에 가민 기록으로도 있으면 가민 기록만 남깁니다.
+ · 같은 종목이 같은 시간(짧은 쪽의 절반 이상 겹침)에 가민 또는 코로스 기록으로도 있으면 그 기록만 남깁니다.
  · 뺀 기록은 지우지 않고 따로 보관해요(LS_HID). 조건이 풀리면(설정을 켜거나 가민 기록을 지우면) 다시 목록으로 돌아옵니다. */
 const HC_SAMSUNG=/^com\.sec\.android\.app\.shealth/,LS_HID='tc2.hidden.v1',HID_LOSER={hc:1,strava:1,svfile:1,nrc:1};
 let HID=(()=>{try{return asArr(store.get(LS_HID,[])).filter(h=>h&&(h.why==='auto'||h.why==='gar')&&h.a).map(h=>{const a=sanitizeAct(h.a);return a?{why:h.why,a}:null}).filter(Boolean).slice(-3000)}catch(e){return []}})();
 const hidSave=()=>store.set(LS_HID,HID);
 function hcPkgOf(a){if(!a)return '';if(a.hcPkg)return a.hcPkg;const m=/헬스 커넥트\(([\w.]+)\)/.exec(a.notes||'')||/ · ([a-z]\w*(?:\.\w+)+)$/.exec(a.name||'');return m?m[1]:''}
 function hcIsAuto(a){if(!a||a.source!=='hc')return false;if(a.hcAuto===1)return true;if(a.hcAuto===0)return false;return HC_SAMSUNG.test(hcPkgOf(a))}
-const actIsGarmin=a=>!!a&&(a.source==='garmin'||(a.source==='hc'&&/^com\.garmin\./.test(hcPkgOf(a))));
+/* 시계 앱 기록(가민 커넥트·코로스)은 같은 운동의 다른 기록보다 우선합니다. 코로스 안드로이드 앱 패키지: com.yf.smart.coros.dist */
+const actIsGarmin=a=>!!a&&(a.source==='garmin'||(a.source==='hc'&&/^com\.(garmin\.|yf\.smart\.coros)/.test(hcPkgOf(a))));
 const actFam=s=>s==='hike'?'walk':s;
 function actSpan(a){const t=new Date(a.date).getTime();return isFinite(t)&&a.duration>0?[t,t+a.duration*1000]:null}
 function garOverlap(a,gars){if(!HID_LOSER[a.source]||actIsGarmin(a))return false;const s=actSpan(a);if(!s)return false;
@@ -7928,7 +7929,7 @@ async function hcSync(){
   SRC.hc.last=new Date().toISOString();srcSave();if(m.add||m.upd||hDays)CACHE.clear();
   const fails=Object.keys(st).filter(k=>!st[k].ok),hist=auth&&auth.historyAccessAvailable===false||auth&&auth.historyAccessAuthorized===false;
   HC_RES={lv:fails.length===Object.keys(st).length?'crit':fails.length?'warn':'good',st,
-   t:`헬스 커넥트 가져오기 완료 · 운동 ${nW}건 → 추가 ${m.add} · 업데이트 ${m.upd} · 그대로 ${m.same}${skip?` · 다른 출처로 이미 있어 건너뜀 ${skip}`:''}${hAuto?` · 자동 감지 기록 뺌 ${hAuto}`:''}${hGar?` · 가민 기록과 겹쳐 뺌 ${hGar}`:''} · 건강 기록 ${hDays}일${garOn?' (가민 값이 있는 칸은 그대로)':''}${hist&&days>30?' · 30일보다 오래된 기록은 ‘과거 기록 읽기’ 권한이 있어야 받아져요':''}`}}
+   t:`헬스 커넥트 가져오기 완료 · 운동 ${nW}건 → 추가 ${m.add} · 업데이트 ${m.upd} · 그대로 ${m.same}${skip?` · 다른 출처로 이미 있어 건너뜀 ${skip}`:''}${hAuto?` · 자동 감지 기록 뺌 ${hAuto}`:''}${hGar?` · 가민·코로스 기록과 겹쳐 뺌 ${hGar}`:''} · 건강 기록 ${hDays}일${garOn?' (가민 값이 있는 칸은 그대로)':''}${hist&&days>30?' · 30일보다 오래된 기록은 ‘과거 기록 읽기’ 권한이 있어야 받아져요':''}`}}
  catch(e){HC_RES={lv:'crit',t:e&&e.message||String(e),st}}
  finally{HC_BUSY=false;if(UI.tab==='manage')renderManage();else render()}}
 
@@ -7964,12 +7965,12 @@ function stvCardHTML(){
 function hcCardHTML(){
  const has=hcHas(),opt=(list,cur)=>list.map(([v,l])=>`<option value="${v}" ${+cur===v?'selected':''}>${l}</option>`).join(''),nHc=ACTS.filter(a=>a.source==='hc').length;
  return `<div class="card" id="hcCard"><h3>💚 헬스 커넥트 · 삼성 헬스<span class="sub">${has?(SRC.hc.last?'연결됨':'사용 가능'):NATIVE?'플러그인 필요':'안드로이드 앱 전용'}</span></h3>
- <div class="small mute">안드로이드의 <b>헬스 커넥트</b>에 모인 기록(운동 · 걸음 · 심박 · 수면 · 안정시 심박 · HRV · 체중 · 산소포화도 …)을 읽어요. <b>삼성 헬스</b>(갤럭시 워치), 구글 핏, 핏빗, 샤오미 등은 각 앱에서 헬스 커넥트 연동을 켜면 여기로 함께 들어와요.</div>
+ <div class="small mute">안드로이드의 <b>헬스 커넥트</b>에 모인 기록(운동 · 걸음 · 심박 · 수면 · 안정시 심박 · HRV · 체중 · 산소포화도 …)을 읽어요. <b>삼성 헬스</b>(갤럭시 워치), <b>가민 커넥트</b>, <b>코로스</b>, 구글 핏, 핏빗, 샤오미 등은 각 앱에서 헬스 커넥트 연동을 켜면 여기로 함께 들어와요.</div>
  ${has?`<div class="grid2"><div><label class="f" for="hcDays">가져올 기간</label><select id="hcDays">${opt([[7,'최근 7일'],[30,'최근 30일'],[90,'최근 90일']],SRC.hc.days)}</select></div><div></div></div>
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="hcsync">권한 확인 · 가져오기</button><button class="btn" data-act="hcopen">헬스 커넥트 설정</button></div>
  <label class="check" style="margin-top:10px"><input type="checkbox" id="hcAuto" ${SRC.hc.auto?'checked':''}> 자동으로 감지된 운동도 가져오기</label>
- <div class="small dim">꺼 두면 삼성 헬스가 걷기 등을 알아서 감지해 만든 기록은 빼요. 같은 시간에 같은 종목이 가민 기록으로도 있으면 가민 기록만 남겨요. 뺀 기록은 지우지 않고 따로 보관해요.</div>
- <dl class="kv"><dt>마지막 가져오기</dt><dd>${SRC.hc.last?ago(SRC.hc.last):'아직 없음'}</dd><dt>헬스 커넥트로 받은 운동</dt><dd>${nHc}건</dd><dt>목록에서 뺀 기록</dt><dd>${(c=>c.auto+c.gar?`자동 감지 ${c.auto}건 · 가민과 겹침 ${c.gar}건`:'없음')(hidCount())}</dd></dl>`
+ <div class="small dim">꺼 두면 삼성 헬스가 걷기 등을 알아서 감지해 만든 기록은 빼요. 같은 시간에 같은 종목이 가민이나 코로스 기록으로도 있으면 그 기록만 남겨요. 뺀 기록은 지우지 않고 따로 보관해요.</div>
+ <dl class="kv"><dt>마지막 가져오기</dt><dd>${SRC.hc.last?ago(SRC.hc.last):'아직 없음'}</dd><dt>헬스 커넥트로 받은 운동</dt><dd>${nHc}건</dd><dt>목록에서 뺀 기록</dt><dd>${(c=>c.auto+c.gar?`자동 감지 ${c.auto}건 · 가민·코로스와 겹침 ${c.gar}건`:'없음')(hidCount())}</dd></dl>`
  :NATIVE?`<div class="note" role="note" style="margin-top:8px"><span class="grow">⚠️ 이 앱(APK)에 헬스 커넥트 플러그인이 아직 들어 있지 않아요. 아래 방법으로 넣고 다시 빌드하면 이 자리에 ‘가져오기’ 버튼이 생겨요.</span></div>`
  :`<div class="note" role="note" style="margin-top:8px"><span class="grow">ℹ️ 웹 브라우저·홈 화면 앱(PWA)에서는 헬스 커넥트를 읽을 방법이 없어요(브라우저에 통로가 없음). <b>안드로이드 앱(APK)</b>으로 설치하면 쓸 수 있어요.</span></div>`}
  <div id="hcOut" style="margin-top:10px" role="status" aria-live="polite">${srcResHTML(HC_RES)}</div>
