@@ -997,8 +997,8 @@ const wtN=(k,sp)=>(WT_NAMES[sp]&&WT_NAMES[sp][k])||(WTYPE[k]?WTYPE[k].n:'');
 const jo=(w,a,b)=>{const c=String(w).charCodeAt(String(w).length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?a:b)};
 function sessionKind(a,R){
  if(a.sport==='strength'||a.sport==='climb')return 'str';
- if(!R.hsT)return null;
- const tot=R.hsT/60,hi=R.tiz[2]/60,th=R.tiz[1]/60;
+ if(!R.hsT&&!R.hsF)return null;
+ const tot=(R.hsT||R.hsF)/60,hi=R.tiz[2]/60,th=R.tiz[1]/60;
  if(hi>=10||hi/tot>=0.15)return 'hit';
  if(th>=15||th/tot>=0.30)return 'thr';
  return tot<=45&&R.hrr<0.5?'rec':'lit'}
@@ -1032,8 +1032,8 @@ function hrSamples(a){
  if(tr&&tr.length>10&&tr.some(p=>p[4])){const o=[];for(let i=1;i<tr.length;i++){const dt=tr[i][3]-tr[i-1][3],hr=tr[i][4];if(dt>0&&dt<180&&hr)o.push([dt,hr])}if(o.length)return o}
  const sg=segsOf(a).filter(s=>s.duration&&s.avgHr);
  if(sg.length)return sg.map(s=>[s.duration,s.avgHr]);
- if(a.avgHr&&a.duration)return [[a.duration,a.avgHr]];
- if(a.rpe&&a.duration)return [[a.duration,Math.round(hrOfRes(RPE_HRR[clamp(Math.round(+a.rpe),1,10)]))]]; /* 심박이 없으면 RPE → %HRR (ACSM 강도 분류표) */
+ if(a.avgHr&&a.duration){const o=[[a.duration,a.avgHr]];o.avgOnly=1;return o} /* 평균 하나뿐: 존 분포는 만들지 않습니다(flat) */
+ if(a.rpe&&a.duration){const o=[[a.duration,Math.round(hrOfRes(RPE_HRR[clamp(Math.round(+a.rpe),1,10)]))]];o.avgOnly=1;return o} /* 심박이 없으면 RPE → %HRR (ACSM 강도 분류표) */
  return [];
 }
 function countSpikes(a,sg){
@@ -1135,6 +1135,8 @@ function analyze(a){
  const dv={};if(a.aerobicTE!=null)dv.aerTE=r1(+a.aerobicTE);if(a.anaerobicTE!=null)dv.anTE=r1(+a.anaerobicTE);if(a.load!=null)dv.load=+a.load;if(a.staminaEnd!=null)dv.stamina=+a.staminaEnd;
  const dev=Object.keys(dv).length?dv:null;
  const R={dur,dist,avgHr,maxHr,zones,zT,tiz,tT,hsT,vt,load,srpe,kcal,rpe,pctMax,pctInt,hrr,dev,drift,speed,ei,spikes,elev,avgPower,sg};
+ R.devN=a.source==='coros'?'코로스':'가민';
+ if(hs.avgOnly){R.flat=1;R.hsF=hsT;R.hsT=0;R.spikes=null} /* 시간별 심박이 없으면 존·3존 분포·Z5 도달을 지어내지 않습니다 */
  const ctx={e1rm:{}};
  if(a.sport==='swim')R.swim=specSwim(a,sg,R);
  if(a.sport==='bike')R.bike=specBike(a,sg,R);
@@ -1212,7 +1214,7 @@ function specRun(a,sg,b){
  if(!cad&&a.track&&a.track.some(p=>p[5])){const w=a.track.filter(p=>p[5]);cad=Math.round(sum(w,p=>p[5])/w.length)}
  if(!mx){const c=[...sg.map(s=>s.maxCadence||s.cadence||0),...(a.track||[]).map(p=>p[5]||0)];mx=Math.max(0,...c)||cad}
  const stride=cad&&b.speed?b.speed/cad:null;
- return {pace,best:ps.length?Math.min(...ps):pace,cad:cad!=null?r1(cad):null,maxCad:mx?r1(mx):mx,stride}; /* 보폭은 다듬기 전 케이던스로 계산 */
+ return {pace,best:ps.length?Math.min(...ps):+a.maxSpeed>0?3600/(+a.maxSpeed):null,cad:cad!=null?r1(cad):null,maxCad:mx?r1(mx):mx,stride}; /* 보폭은 다듬기 전 케이던스로 계산 */
 }
 /* 하이킹·걷기·트레일 러닝: 오르내림 중심 지표 */
 function specOut(a,sg,b){
@@ -1404,7 +1406,7 @@ function wtAuto(a,R){
  const med=median(ACTS.filter(x=>x.sport===sp&&x.id!==a.id&&daysAgo(x.date)<=60).map(x=>x.duration||0).filter(Boolean));
  if(R.kind!=='hit'&&(R.dist>=lg[0]||dur>=lg[1]||(med&&R.dur>=med*1.5&&dur>=50)))return {k:'long',src:'dist'};
  if(R.kind==='thr'||R.kind==='hit')return {k:'tempo',src:'hr'};
- return {k:'easy',src:R.hsT?'hr':'none'}}
+ return {k:'easy',src:R.hsT||R.hsF?'hr':'none'}}
 function wtOf(a,R){if(!WT_SP.includes(a.sport))return {k:null,auto:null,man:null};const auto=wtAuto(a,R),man=WTYPE[a.wtype]?a.wtype:null;return {k:man||(auto&&auto.k)||null,auto,man}}
 const wtWhy=W=>W.auto?WT_SRC[W.auto.src]||'':'';
 /* 고강도·기록 측정일 때만 쓰는 PR 비교(리겔 공식) */
@@ -1536,12 +1538,12 @@ function makeReport(a,R){
  L.push(`■ 요약 (체중 ${kgBasis()})`);
  L.push(`거리 ${R.dist?km(R.dist)+'km':'—'} · 시간 ${fmtDur(R.dur)} · 심박 평균 ${R.avgHr||'—'} / 최대 ${R.maxHr||'—'}bpm`);
  L.push(`칼로리 ${nf(R.kcal)}kcal${a.calories?'':' (추정)'} · 훈련 부하 TRIMP ${R.load}${R.srpe!=null?` · sRPE ${R.srpe}`:''}${R.rpe!=null?` · RPE ${R.rpe}`:''}${R.kind?` · ${KIND[R.kind]}`:''}`);
- if(R.dev)L.push(`가민 기록값: ${[R.dev.aerTE!=null?`유산소 TE ${R.dev.aerTE}`:'',R.dev.anTE!=null?`무산소 TE ${R.dev.anTE}`:'',R.dev.load!=null?`부하 ${Math.round(R.dev.load)}`:'',R.dev.stamina!=null?`종료 스태미나 ${Math.round(R.dev.stamina)}%`:''].filter(Boolean).join(' · ')}`);
+ if(R.dev)L.push(`${R.devN||'가민'} 기록값: ${[R.dev.aerTE!=null?`유산소 TE ${R.dev.aerTE}`:'',R.dev.anTE!=null?`무산소 TE ${R.dev.anTE}`:'',R.dev.load!=null?`부하 ${Math.round(R.dev.load)}`:'',R.dev.stamina!=null?`종료 스태미나 ${Math.round(R.dev.stamina)}%`:''].filter(Boolean).join(' · ')}`);
  L.push('');
  L.push('■ 심박 분석');
  L.push(`평균 강도 HRR의 ${Math.round(R.hrr*100)}% (HRmax의 ${Math.round(R.pctMax*100)}%)${R.ei?` · 효율지수 ${R.ei}`:''}`);
  if(R.drift)L.push(`전반 ${R.drift.hr1} → 후반 ${R.drift.hr2}bpm · ${R.drift.type==='pa'?'디커플링':'표류'} ${R.drift.pct}% (${R.drift.st})`);
- L.push('존 분포 '+R.zones.map((z,i)=>`Z${i+1} ${Math.round(z/R.zT*100)}%`).join(' · ')+` (${zoneBasis()})`);
+ if(!R.flat)L.push('존 분포 '+R.zones.map((z,i)=>`Z${i+1} ${Math.round(z/R.zT*100)}%`).join(' · ')+` (${zoneBasis()})`);
  if(R.hsT)L.push(`3존 분포 저강도 ${Math.round(R.tiz[0]/R.tT*100)}% · 역치 ${Math.round(R.tiz[1]/R.tT*100)}% · 고강도 ${Math.round(R.tiz[2]/R.tT*100)}%`);
  L.push('');
  L.push('■ 종목 세부');
@@ -2117,6 +2119,7 @@ function sanitizeAct(x,isLeg){
  const src=strv(x.source,12);if(src&&/^\w+$/.test(src))a.source=src;
  const sk=strv(x.sampleKey,24);if(sk&&/^\w+$/.test(sk))a.sampleKey=sk;
  const gi=strv(x.garminId,40);if(gi&&/^[\w\-]+$/.test(gi))a.garminId=gi;
+ const cl=strv(x.crsLabel,60);if(cl&&/^[\w.:\-]+$/.test(cl))a.crsLabel=cl;const cn=strv(x.crsNm,40);if(cn&&/^[\w ()\-]+$/.test(cn))a.crsNm=cn;const cs=fin(x.crsSt,1,99999);if(cs)a.crsSt=Math.round(cs);if(x.crsd)a.crsd=1;
  const hp=strv(x.hcPkg,80);if(hp&&/^[\w.]+$/.test(hp))a.hcPkg=hp;if(x.hcAuto===1||x.hcAuto===0)a.hcAuto=x.hcAuto;
  if(Array.isArray(x.tags))a.tags=x.tags.slice(0,10).map(t=>strv(t,30)).filter(Boolean);
  if(typeof x.wtype==='string'&&WTYPE[x.wtype])a.wtype=x.wtype;
@@ -3210,7 +3213,11 @@ function detApply(a,p){
  a.updated=Date.now()}
 async function detStore(a,p){detApply(a,p);try{await DB.put('det',a.id,p.det)}catch(e){}detAttach(a,p.det)}
 /* 가민에서 활동 원본 파일(ZIP 안의 FIT)을 받아 풀기. 파일이 없는 활동(직접 입력 등)은 다시 묻지 않도록 표시해 둡니다. */
+const detSrc=a=>a.garminId?'gar':a.crsLabel&&a.source==='coros'?'crs':'';
+const detLive=a=>{const k=detSrc(a);return k==='gar'?garReady():k==='crs'?crsLinked():false};
+const detSrcN=a=>detSrc(a)==='crs'?'코로스':'가민';
 async function detFetch(a,ctl){
+ if(!a.garminId&&a.crsLabel)return crsDetFetch(a);
  if(!a.garminId)throw new AppErr('cfg','가민에서 온 기록이 아니에요');
  let bytes;
  try{bytes=await garApi(`/download-service/files/activity/${encodeURIComponent(a.garminId)}`,null,{binary:true,ctl})}
@@ -3248,14 +3255,14 @@ async function detOpen(a,where){
  if(detOpen.busy===id)return;detOpen.busy=id;
  try{
  let d=await detLoad(a),changed=!!d,cur=ACTS.find(x=>x.id===id)||a;
- const can=cur.garminId&&garReady()&&navigator.onLine!==false&&!DET_Q.run&&!DET_NO&&!DET_TRIED.has(id);
+ const isC=detSrc(cur)==='crs',can=detLive(cur)&&navigator.onLine!==false&&!(isC?CRS_BUSY||CRS_DETQ:DET_Q.run||DET_NO)&&!DET_TRIED.has(id);
  if(!d&&cur.det!=='x'&&can){
- msg('가민에서 시간별 기록과 경로를 받는 중…','busy');
- try{await garPace();d=await detFetch(cur);changed=true}
+ msg(`${detSrcN(cur)}에서 시간별 기록과 경로를 받는 중…`,'busy');
+ try{if(!isC)await garPace();d=await detFetch(cur);changed=true;if(!d&&isC)DET_TRIED.add(id)}
  catch(e){DET_TRIED.add(id);DET_ERR.set(id,e.message);if(e.kind==='oldworker')DET_NO=e.message;saveActs();if(here())render();return}}
- if(can&&(!cur.gxd||!cur.gxm||(cur.sport==='swim'&&!cur.gxl))&&where!=='map'){try{await garPace(600);if(await detExtras(cur))changed=true}catch(e){DET_TRIED.add(id);if(e.kind==='oldworker')DET_NO=e.message}}
+ if(!isC&&can&&(!cur.gxd||!cur.gxm||(cur.sport==='swim'&&!cur.gxl))&&where!=='map'){try{await garPace(600);if(await detExtras(cur))changed=true}catch(e){DET_TRIED.add(id);if(e.kind==='oldworker')DET_NO=e.message}}
  if(changed){saveActs();CACHE.clear();if(here())render()}
- else if(!d){const er=DET_NO||DET_ERR.get(id);msg(cur.det==='x'?'가민에 이 활동의 원본 파일이 없어요(직접 입력한 활동 등).':!cur.garminId?'':er?er:DET_Q.run?'다른 활동의 상세 데이터를 받고 있어요. 끝난 뒤 다시 열어 주세요.':garReady()?'':'가민에 연결하면 시간별 기록을 받을 수 있어요.',er?'crit':'info')}
+ else if(!d){const er=(!isC&&DET_NO)||DET_ERR.get(id);msg(cur.det==='x'?`${detSrcN(cur)}에 이 활동의 원본 파일이 없어요(직접 입력한 활동 등).`:!detSrc(cur)?'':er?er:isC?(CRS_DETQ||CRS_BUSY?'코로스에서 다른 기록을 받는 중이에요. 끝난 뒤 다시 열어 주세요.':''):DET_Q.run?'다른 활동의 상세 데이터를 받고 있어요. 끝난 뒤 다시 열어 주세요.':garReady()?'':'가민에 연결하면 시간별 기록을 받을 수 있어요.',er?'crit':'info')}
  }finally{if(detOpen.busy===id)detOpen.busy=''}}
 function detMsg(t,lv,where){const el=$(where==='map'?'#mapNote':'#detMsg');if(!el)return;
  const body=lv==='busy'?`<span class="lvl info"><span class="spin"></span> ${esc(t)}</span>`:t?`<span class="small ${lv==='crit'?'':'dim'}">${lv==='crit'?'⚠️ ':''}${esc(t)}</span>`:'';
@@ -3350,20 +3357,20 @@ const chAvg=(d,k)=>{const s=d&&d[k]?chStat(d[k]):null;return s?s[1]:null};
 function seriesCardHTML(a){
  const d=a._det,sp=a.sport==='tri'?'run':a.sport;
  const has=!!d&&CH.some(c=>chHas(d,c.k));
- const wait=!d&&(a.det===1||(a.garminId&&a.det!=='x'&&garReady()&&!DET_TRIED.has(a.id)&&!DET_NO&&!DET_Q.run));
+ const wait=!d&&(a.det===1||(detSrc(a)&&a.det!=='x'&&detLive(a)&&!DET_TRIED.has(a.id)&&!(a.garminId&&(DET_NO||DET_Q.run))));
  const stats=has?'':statLine(a);
- if(!stats&&!has&&!wait&&!a.garminId)return '';
+ if(!stats&&!has&&!wait&&!detSrc(a))return '';
  const x=UI.serX==='dist'&&d&&d.ds?'dist':'time';
  const shown=has?CH.filter(c=>!c.pair&&chHas(d,c.k)):[],nCh=has?CH.filter(c=>chHas(d,c.k)).length:0;
  const groups=CH_G.map(([g,lab])=>{const cs=shown.filter(c=>c.g===g);if(!cs.length)return '';return `<div class="chgrp"><div class="chgrp-h">${lab}<span>${cs.length}</span></div>${cs.map(c=>chBlock(d,c,sp)).join('')}</div>`}).join('');
  const old=d&&d.v===1&&!d.demo;
  return `<div class="card" id="serCard"><h3>📈 시간별 데이터<span class="sub">${has?`${nCh}개 채널 · ${d.n}구간`:'시간별 기록'}</span></h3>
  ${d&&d.demo?'<div class="demo-badge">🧪 샘플 기록이라 가민 채널을 합성해 보여 드려요. 실제 가민 기록에서는 같은 자리에 기기 값이 그려져요.</div>':''}${stats}
- <div id="detMsg" role="status" style="margin-top:6px">${wait?'<span class="lvl info"><span class="spin"></span> 시간별 기록을 불러오는 중…</span>':!d&&a.det==='x'?'<span class="small dim">가민에 이 활동의 원본 파일이 없어요(직접 입력한 활동 등). 시간별 그래프와 경로는 표시할 수 없어요.</span>':!d&&a.garminId&&(DET_NO||DET_ERR.get(a.id))?`<span class="small">⚠️ ${esc(DET_NO||DET_ERR.get(a.id))}</span>`:''}</div>
+ <div id="detMsg" role="status" style="margin-top:6px">${wait?'<span class="lvl info"><span class="spin"></span> 시간별 기록을 불러오는 중…</span>':!d&&a.det==='x'?`<span class="small dim">${detSrcN(a)}에 이 활동의 원본 파일이 없어요(직접 입력한 활동 등). 시간별 그래프와 경로는 표시할 수 없어요.</span>`:!d&&detSrc(a)&&(DET_ERR.get(a.id)||a.garminId&&DET_NO)?`<span class="small">⚠️ ${esc(DET_ERR.get(a.id)||DET_NO)}</span>`:''}</div>
  ${has?(hasChart()?`${d.ds?`<div class="seg" style="margin:8px 0 2px"><button class="${x==='time'?'on':''}" data-act="serx" data-v="time">시간 기준</button><button class="${x==='dist'?'on':''}" data-act="serx" data-v="dist">거리 기준</button></div>`:''}${groups}
  <div class="small dim" style="margin-top:10px">그래프를 누르거나 끌면 모든 그래프에 같은 시점의 값이 함께 표시돼요. 심박 그래프의 배경 띠는 지금 설정(${zoneBasis()})의 존이에요.${d.grD?' 경사도는 고도·거리로 계산했어요.':''}</div>`:noLib('Chart.js')):''}
  ${old&&a.garminId?`<button class="btn block" style="margin-top:10px" data-act="detre" data-id="${a.id}">⤓ 확장 채널(러닝 다이내믹스·파워 밸런스·호흡·스태미나) 다시 받기</button>`:old?'<div class="small dim" style="margin-top:8px">이 기록은 예전 방식으로 읽었어요. FIT 파일을 다시 가져오면 러닝 다이내믹스·파워 밸런스·호흡 같은 확장 채널도 보여요.</div>':''}
- ${!has&&!wait&&a.garminId&&a.det!=='x'?`<button class="btn block" style="margin-top:8px" data-act="detget" data-id="${a.id}">${DET_TRIED.has(a.id)?'다시 받기':'가민에서 시간별 기록 받기'}</button>`:''}</div>`}
+ ${!has&&!wait&&detSrc(a)&&a.det!=='x'?`<button class="btn block" style="margin-top:8px" data-act="detget" data-id="${a.id}">${DET_TRIED.has(a.id)?'다시 받기':`${detSrcN(a)}에서 시간별 기록 받기`}</button>`:''}</div>`}
 function chBlock(d,c,sp){const st=chStat(d[c.k]),pr=CH.find(x=>x.pair===c.k&&chHas(d,x.k));
  const name=c.spd?(KMH(sp)?'속도':'페이스'):c.n,unit=c.spd?paceUnit(sp):c.cad?cadUnit(sp):c.u;
  let t='';if(st){if(c.spd)t=KMH(sp)?`평균 <b>${r1(st[1]*3.6)}</b> · 최고 <b>${r1(st[2]*3.6)}</b>`:`평균 <b>${spdShow(st[1],sp)}</b> · 최고 <b>${spdShow(st[2],sp)}</b>`;
@@ -3446,7 +3453,7 @@ function gxCardHTML(a,R){
  const aer=a.aerobicTE!=null?+a.aerobicTE:dg?dg.aerobicTE:null,an=a.anaerobicTE!=null?+a.anaerobicTE:dg?dg.anaerobicTE:null,ld=a.load!=null?a.load:dg?dg.load:null;
  const cells=[];
  [[aer,'유산소 훈련 효과'],[an,'무산소 훈련 효과']].forEach(([v,l])=>{if(v==null)return;cells.push(`<div class="tecell">${ringHTML(v/5*100,teCol(v),`<b>${r1(v)}</b><span>${teText(v)}</span>`,`${l} ${r1(v)}`,90)}<div class="tel">${l}</div></div>`)});
- if(ld!=null)cells.push(`<div class="tecell"><div class="bign">${Math.round(ld)}</div><div class="tel">운동 부하 (가민)</div><div class="small dim">앱 TRIMP ${R.load}</div></div>`);
+ if(ld!=null)cells.push(`<div class="tecell"><div class="bign">${Math.round(ld)}</div><div class="tel">운동 부하 (${R.devN||'가민'})</div><div class="small dim">앱 TRIMP ${R.load}</div></div>`);
  if(cells.length)parts.push(`<div class="tegrid">${cells.join('')}</div>${g.teLabel?`<div class="tebadge">주요 효과 · <b>${esc(TE_LAB[g.teLabel]||g.teLabel.replace(/_/g,' ').toLowerCase())}</b></div>`:''}`);
  const se=g.stamEnd!=null?g.stamEnd:a.staminaEnd,sb=g.stamBeg,sm=g.stamMin;
  if(se!=null){const b0=sb!=null?sb:100;parts.push(`<div class="gx-row"><div class="gx-t"><span>🔋 스태미나</span><b>${sb!=null?`${Math.round(sb)}% → `:''}${Math.round(se)}%</b></div>
@@ -3458,7 +3465,7 @@ function gxCardHTML(a,R){
  const tiles=Object.keys(GX_LABEL).filter(k=>!used.has(k)&&g[k]!=null&&typeof g[k]==='number').map(k=>{const v=gxVal(k,g[k]),[l,u]=GX_LABEL[k];return kpi(`${Math.abs(v)>=100?Math.round(v):r1(v)}${u?`<small>${u}</small>`:''}`,l)});
  if(tiles.length)parts.push(`<h4>기기 기록값 전체</h4><div class="kpis">${tiles.join('')}</div>`);
  if(!parts.length)return '';
- return `<div class="card" id="gxCard"><h3>⌚ 가민 기기 지표<span class="sub">${dg?'샘플 · 합성 값':'Firstbeat · 기기 계산값'}</span></h3>${parts.join('')}</div>`}
+ return `<div class="card" id="gxCard"><h3>⌚ ${R.devN||'가민'} 기기 지표<span class="sub">${dg?'샘플 · 합성 값':R.devN==='코로스'?'기기 계산값':'Firstbeat · 기기 계산값'}</span></h3>${parts.join('')}</div>`}
 
 /* ── 📊 분포 ── */
 const PW_Z=[[0,.55,'Z1 회복'],[.55,.75,'Z2 지구력'],[.75,.9,'Z3 템포'],[.9,1.05,'Z4 역치'],[1.05,1.2,'Z5 VO₂max'],[1.2,1.5,'Z6 무산소'],[1.5,99,'Z7 신경근']];
@@ -3919,7 +3926,7 @@ function healthHomeNote(){
 function renderHealth(){
  killCharts('hl');const el=$('#v-health'),today=hToday();
  let date=/^\d{4}-\d{2}-\d{2}$/.test(UI.hDate||'')&&UI.hDate<=today?UI.hDate:today;UI.hDate=date===today?null:date;
- const have=Object.keys(HEALTH.days).length,d=HD(date),y=HD(dayAdd(date,-1)),per=[14,30,90].includes(+UI.hPer)?+UI.hPer:30,conn=garReady();
+ const have=Object.keys(HEALTH.days).length,d=HD(date),y=HD(dayAdd(date,-1)),per=[14,30,90].includes(+UI.hPer)?+UI.hPer:30,conn=garReady()||crsLinked();
  const head=`<div class="card" style="padding:12px"><div class="row" style="gap:8px"><button class="iconbtn" data-act="hday" data-v="-1" aria-label="전날">‹</button><div class="grow" style="text-align:center"><b>${fmtDate(date+'T12:00:00')}</b>${date===today?' <span class="tag out">오늘</span>':''}${d.smp?' <span class="tag">샘플</span>':''}</div><button class="iconbtn" data-act="hday" data-v="1" aria-label="다음 날" ${date>=today?'disabled':''}>›</button></div>
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="hsync" ${conn?'':'disabled'}>⌚ 건강 데이터 받기</button><button class="btn" data-act="hsyncmore">기간 선택</button></div>
  <div id="hStat" style="margin-top:10px" role="status" aria-live="polite">${hStatHTML()}</div></div>`;
@@ -4850,8 +4857,8 @@ function renderDetail(a,el){
  ${kpi(R.ei??'—','효율지수',R.ei?(a.sport==='bike'&&R.avgPower?'W/bpm':'m/min/bpm'):'')}${kpi(`${Math.round(R.pctInt*100)}<small>%</small>`,`${intName()} 대비 평균`,EF.method==='hrr'?`HRmax의 ${Math.round(R.pctMax*100)}%`:'')}</div>
  ${R.drift?`<div style="margin-top:10px">${lvlTag(R.drift.lv,R.drift.st)}</div><div class="small dim" style="margin-top:6px">${esc(R.drift.ex)}</div>`:R.driftSkip==='interval'?'<div class="small dim" style="margin-top:10px">인터벌 세션은 디커플링을 계산하지 않아요(일정 강도 세션에서만 의미가 있어요)</div>':''}
  ${R.legDrift?`<div class="small mute" style="margin-top:8px">${R.legs.map((l,i)=>l.drift&&l.sport!=='trans'?`${SP(l.sport).i} ${l.drift.pct}%`:'').filter(Boolean).join(' · ')} (종목별 표류)</div>`:''}
- <h4>심박 존 체류 시간 <span class="dim" style="font-weight:500">(${zoneBasis()})</span></h4>${zoneBar(R.zones,R.zT)}
- <div class="small mute" style="margin-top:8px">Z5 도달 ${R.spikes}회 (${Math.ceil(hrAt(0.9)-1e-9)}bpm 이상)</div>
+ <h4>심박 존 체류 시간 <span class="dim" style="font-weight:500">(${zoneBasis()})</span></h4>${R.flat?`<div class="small mute">이 기록에는 ${a.avgHr?'평균 심박':'RPE'} 하나만 있어서 존별 시간·Z5 도달 횟수를 나눌 수 없어요. 시간별 심박(원본 기록)을 받으면 여기에 나와요.</div>`:`${zoneBar(R.zones,R.zT)}
+ <div class="small mute" style="margin-top:8px">Z5 도달 ${R.spikes}회 (${Math.ceil(hrAt(0.9)-1e-9)}bpm 이상)</div>`}
  ${R.hsT?`<h4>3존 강도 분포 <span class="dim" style="font-weight:500">(${vtNote(R.vt)})</span></h4>
  <div class="split">${[['저강도','#5b7fa6','#fff'],['역치','#c9a227','#0b0d10'],['고강도','#e0662b','#0b0d10']].map((z,i)=>{const p=R.tiz[i]/R.tT*100;return `<i style="width:${p}%;background:${z[1]};color:${z[2]}">${p>=14?`${z[0]} ${Math.round(p)}%`:''}</i>`}).join('')}</div>
  <div class="small dim" style="margin-top:6px">저강도 ${fmtDur(R.tiz[0])} · 역치 ${fmtDur(R.tiz[1])} · 고강도 ${fmtDur(R.tiz[2])}</div>`:''}</div>
@@ -4873,7 +4880,7 @@ function renderDetail(a,el){
  if(hasChart()&&R.sg.length>1)drawDetailCharts(a,R);
  if(a._det)drawSeries(a);
  drawGarmin(a,R);
- {const live=a.garminId&&garReady()&&!DET_TRIED.has(a.id)&&!DET_NO;if((!a._det&&(a.det===1||(live&&a.det!=='x')))||(live&&(!a.gxd||!a.gxm||(a.sport==='swim'&&!a.gxl))))detOpen(a)} /* 저장해 둔 상세를 붙이거나, 없으면 가민에서 받음 */
+ {const live=detLive(a)&&!DET_TRIED.has(a.id)&&!(a.garminId&&DET_NO);if((!a._det&&(a.det===1||(live&&a.det!=='x')))||(live&&a.garminId&&(!a.gxd||!a.gxm||(a.sport==='swim'&&!a.gxl))))detOpen(a)} /* 저장해 둔 상세를 붙이거나, 없으면 가민에서 받음 */
 }
 const teText=v=>v>=5?'과부하':v>=4?'크게 향상':v>=3?'향상':v>=2?'유지':v>=1?'약간':'없음';
 function cmpLabel(a){return {strength:'세트 볼륨(kg)',crossfit:'블록별 반복 수',climb:'루트별 시도 수 (완등/실패)'}[a.sport]||'평균 대비 속도 편차(%)'}
@@ -4897,7 +4904,7 @@ function specCard(a,R){
  if(R.str){const s=R.str;h+=`<div class="kpis">${kpi(`${nf(s.vol)}<small>kg</small>`,'총 볼륨')}${kpi(`${s.sets}/${s.reps}`,'세트/반복')}${kpi(s.rir!=null?r1(s.rir):'—','평균 RIR',s.rpe?`RPE ${r1(s.rpe)}`:'')}</div>
  <h4>주요 1RM / 강도</h4>${s.ex.map(e=>`<div class="hbar" style="grid-template-columns:96px 1fr 92px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.ex)}</span><span class="t"><i style="width:${clamp(e.int||0,0,100)}%;background:${SP('strength').c}"></i></span><span class="v">${e.int?Math.round(e.int)+'%':'—'} · ${d1(e.orm)}kg</span></div>`).join('')}
  <div class="small dim">1RM: 입력값 우선, 없으면 Epley 추정 (중량 × (1 + 반복/30))</div>`}
- if(R.cf){const c=R.cf;h+=`<div class="kpis">${kpi(esc(c.format),'WOD 포맷',c.cap?`${Math.round(c.cap/60)}분`:'')}${kpi(c.rounds!=null?`${c.rounds}${c.extra?`<small>+${c.extra}</small>`:''}`:'—','라운드')}${kpi(nf(c.reps),'총 반복')}${kpi(R.spikes,'Z5 도달 횟수')}${kpi(`${r1(c.hiMin)}<small>분</small>`,'Z4~Z5 시간')}${kpi(R.load,'훈련 부하','TRIMP')}</div>
+ if(R.cf){const c=R.cf;h+=`<div class="kpis">${kpi(esc(c.format),'WOD 포맷',c.cap?`${Math.round(c.cap/60)}분`:'')}${kpi(c.rounds!=null?`${c.rounds}${c.extra?`<small>+${c.extra}</small>`:''}`:'—','라운드')}${kpi(nf(c.reps),'총 반복')}${kpi(R.spikes??'—','Z5 도달 횟수')}${kpi(`${r1(c.hiMin)}<small>분</small>`,'Z4~Z5 시간')}${kpi(R.load,'훈련 부하','TRIMP')}</div>
  ${c.movements.length?`<div class="small mute" style="margin-top:8px">동작: ${c.movements.map(esc).join(' · ')}</div>`:''}`}
  if(R.climb){const c=R.climb;h+=`<div class="kpis">${kpi(`${c.sends}<small>/${c.att}</small>`,'완등/시도')}${kpi(esc(c.best||'—'),'최고 완등',c.system==='YDS'?'YDS 5.x':'V등급')}${kpi(`${c.fatigue}<small>%</small>`,'등반 부하 지수','앱 자체 지표')}${kpi(fmtDur(c.wall),'등반(벽 위) 시간')}${kpi(c.routes,'루트 수')}${kpi(esc(c.hard||'—'),'최고 시도')}</div>
  <div class="zbar" style="margin-top:10px"><i style="width:${c.fatigue}%;background:${c.fatigue>=70?'#f85149':c.fatigue>=45?'#e3a008':'#3fb950'}"></i></div>`}
@@ -4908,7 +4915,7 @@ function specCard(a,R){
   ${a.sport!=='run'?`${o.steps?kpi(nf(o.steps),'걸음 수'):''}${o.cad?kpi(o.cad,'평균 케이던스','spm'):''}${o.stride?kpi(r2(o.stride),'평균 보폭','m'):''}`:''}</div>
   <div class="small dim">평지 환산 거리는 오르막을 거리로 바꿔 생각하는 산행 관행(Naismith 규칙: 상승 100m ≈ 평지 1km 안팎)을 단순화한 참고값이에요.</div>`}
  if(R.soc){const o=R.soc;h+=`<h4>⚽ 축구</h4><div class="kpis">${kpi(R.dist?`${km(R.dist)}<small>km</small>`:'—','뛴 거리')}${kpi(o.max?`${r1(o.max)}<small>km/h</small>`:'—','최고 속도')}${kpi(o.sprints!=null?o.sprints:'—','스프린트 횟수','25.2km/h 이상')}
-  ${kpi(o.hsd!=null?`${nf(o.hsd)}<small>m</small>`:'—','고속 달리기 거리','19.8km/h 이상')}${kpi(o.perMin?`${Math.round(o.perMin)}<small>m/분</small>`:'—','분당 이동 거리')}${kpi(R.spikes,'Z5 도달 횟수')}</div>
+  ${kpi(o.hsd!=null?`${nf(o.hsd)}<small>m</small>`:'—','고속 달리기 거리','19.8km/h 이상')}${kpi(o.perMin?`${Math.round(o.perMin)}<small>m/분</small>`:'—','분당 이동 거리')}${kpi(R.spikes??'—','Z5 도달 횟수')}</div>
   ${o.bands?`<h4>속도 구간별 거리</h4>${o.bands.map(b=>`<div class="hbar" style="grid-template-columns:112px 1fr 70px"><span>${b.n}</span><span class="t"><i style="width:${o.tot?Math.round(b.m/o.tot*100):0}%;background:${b.c}"></i></span><span class="v">${nf(b.m)}m</span></div>`).join('')}<div class="small dim">구간 기준은 축구 경기 분석에서 흔히 쓰는 속도 구간(19.8km/h 고속, 25.2km/h 스프린트)이에요. 시계 GPS는 짧은 가속을 덜 잡아서 실제보다 적게 나올 수 있어요.</div>`:'<div class="small dim">시간별 속도 기록을 받으면 스프린트 횟수와 속도 구간별 거리를 계산해요.</div>'}`}
  if(!h)return '';
  return `<div class="card"><h3>🔬 종목별 세부 지표</h3>${h}</div>`;
@@ -4999,8 +5006,8 @@ function renderMap(){
  <div class="card"><h3>📈 경로 심박 추이<span class="sub">탭 → 지도 위치</span></h3>${hasChart()?'<div class="chartbox"><canvas id="cTrack"></canvas></div><div class="legend"><span><i style="background:#f0453a"></i>심박(bpm)</span></div><h4>고도 (m)</h4><div class="chartbox short"><canvas id="cEle"></canvas></div>':noLib('Chart.js')}</div>
  `;
  if(!a){$('#mapNote').innerHTML='<div class="card empty">기록이 없어요. 샘플을 불러오세요.<div style="margin-top:10px"><button class="btn pri" data-act="allsamples">샘플 전체 불러오기</button></div></div>';return}
- if(!a.track&&a.gps){const er=DET_NO||DET_ERR.get(a.id),can=garReady()&&a.garminId;
- if(a.det!==1&&(er||a.det==='x'||!can))$('#mapNote').innerHTML=`<div class="card"><span class="small">⚠️ ${esc(er||(a.det==='x'?'가민에 이 활동의 원본 파일이 없어 경로를 불러올 수 없어요.':'가민에 연결하면 이 활동의 GPS 경로를 받아 지도에 그려요.'))}</span>${a.det!=='x'&&can?`<button class="btn block" style="margin-top:10px" data-act="detget" data-id="${a.id}">다시 받기</button>`:''}</div>`;
+ if(!a.track&&(a.gps||(detSrc(a)==='crs'&&!a.indoor&&a.det!==1&&a.det!=='x'&&detLive(a)&&!DET_TRIED.has(a.id)))){const er=(a.garminId&&DET_NO)||DET_ERR.get(a.id),can=detLive(a);
+ if(a.det!==1&&(er||a.det==='x'||!can))$('#mapNote').innerHTML=`<div class="card"><span class="small">⚠️ ${esc(er||(a.det==='x'?`${detSrcN(a)}에 이 활동의 원본 파일이 없어 경로를 불러올 수 없어요.`:`${detSrcN(a)}에 연결하면 이 활동의 GPS 경로를 받아 지도에 그려요.`))}</span>${a.det!=='x'&&can?`<button class="btn block" style="margin-top:10px" data-act="detget" data-id="${a.id}">다시 받기</button>`:''}</div>`;
  else{$('#mapNote').innerHTML='<div class="card"><span class="lvl info"><span class="spin"></span> 경로를 불러오는 중…</span></div>';detOpen(a,'map')}}
  else if(!a.track){
  $('#mapNote').innerHTML=`<div class="card"><b>${SP(a.sport).i} 실내 / GPS 미기록 세션</b><div class="small mute" style="margin-top:4px">${SP(a.sport).end?'실내 트라이애슬론·트레드밀·스마트 트레이너·수영장 세션은 GPS 경로가 없어요. 실전 감각을 위해 한강 코스 샘플 궤적을 연결할 수 있어요 (심박·시간은 이 세션 기록 기준으로 생성).':'웨이트·크로스핏·클라이밍은 GPS가 필요 없는 종목이에요. 활동 탭의 상세 분석을 확인하세요.'}</div>
@@ -5363,7 +5370,7 @@ function devRef(R){
  if(d.anTE!=null)c.push(kpi(r1(d.anTE),'무산소 TE',teText(d.anTE)));
  if(d.load!=null)c.push(kpi(Math.round(d.load),'가민 부하','EPOC 기반'));
  if(d.stamina!=null)c.push(kpi(`${Math.round(d.stamina)}<small>%</small>`,'종료 스태미나'));
- return `<h4 id="devRef">⌚ 가민 기록값 <span class="dim" style="font-weight:500">기기가 계산한 값 그대로</span></h4><div class="kpis">${c.join('')}</div>`}
+ return `<h4 id="devRef">⌚ ${R.devN||'가민'} 기록값 <span class="dim" style="font-weight:500">기기가 계산한 값 그대로</span></h4><div class="kpis">${c.join('')}</div>`}
 function installCard(){if(isStandalone()||NATIVE)return '';return `<div class="card"><h3>📲 홈 화면에 앱 설치</h3><div class="small mute">앱처럼 전체 화면으로 열리고, 데이터는 이 기기에 저장돼요.</div><button class="btn pri block" style="margin-top:10px" data-act="install">홈 화면에 앱 설치하기</button></div>`}
 
 /* ============================================================
@@ -6128,7 +6135,7 @@ document.addEventListener('click',e=>{
  if(act==='detget'){const a=ACTS.find(x=>x.id===id);if(a){DET_TRIED.delete(a.id);DET_ERR.delete(a.id);DET_NO='';if(a.det==='x')delete a.det;render()}return}
  if(act==='detfill'){garReadForm();DET_NO='';DET_TRIED.clear();DET_ERR.clear();detBackfill(v==='all'?{all:true,max:500}:{days:60,max:150});return}
  if(act==='detstop'){DET_Q.stop=true;try{DET_Q.ctl&&DET_Q.ctl.ctl&&DET_Q.ctl.ctl.abort()}catch(e){}return}
- if(act==='hsync'){DET_NO='';healthSync({});return}
+ if(act==='hsync'){if(!garReady()&&crsLinked()){crsSync();return}DET_NO='';healthSync({});return}
  if(act==='hsyncmore'){openSheet(`<h3>건강 데이터를 받을 기간</h3><div class="small mute">기간이 길수록 가민에 보내는 요청이 늘어나요(30일 약 8번 · 90일 약 14번 · 1년 약 45번).</div><div class="btns" style="margin-top:12px;flex-wrap:wrap">${[[14,'최근 2주'],[30,'최근 30일'],[90,'최근 90일'],[365,'최근 1년']].map(([n,l])=>`<button class="btn" data-act="hsyncn" data-v="${n}">${l}</button>`).join('')}</div>`);return}
  if(act==='hsyncn'){closeSheet();DET_NO='';healthSync({days:+v||30});return}
  if(act==='hstop'){try{H_CTL&&H_CTL.ctl&&H_CTL.ctl.abort()}catch(e){}return}
@@ -6241,7 +6248,7 @@ function lpSerInfo(a,R,d,c,sp){
  const pr=CH.find(x=>x.pair===c.k&&chHas(d,x.k));
  let body=`<h4>${name} 변화 <span class="dim" style="font-weight:500">${useD?'거리별':'시간별'}${unit?` · ${unit}`:''}</span></h4>${lpStats(stats)}<div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div>`;
  if(pr)body+=`<div class="legend"><span><i style="background:${c.c}"></i>${name}</span><span><i style="background:repeating-linear-gradient(90deg,${pr.c} 0 4px,transparent 4px 7px)"></i>${pr.n}</span></div>`;
- if(c.k==='hr'&&R.zT)body+=`<h4>심박 존 체류 시간 <span class="dim" style="font-weight:500">(${zoneBasis()})</span></h4>${zoneBar(R.zones,R.zT)}`;
+ if(c.k==='hr'&&R.zT&&!R.flat)body+=`<h4>심박 존 체류 시간 <span class="dim" style="font-weight:500">(${zoneBasis()})</span></h4>${zoneBar(R.zones,R.zT)}`;
  body+=`<div class="small dim" style="margin-top:8px">그래프를 누르거나 끌면 그 시점의 값이 보여요.${c.k==='hr'?' 배경 띠는 심박 존이에요.':''}</div>`;
  return {body,draw(){
   const N=d.n,K=Math.max(1,Math.ceil(N/420)),xs=[],ix=[];for(let i=0;i<N;i+=K){ix.push(i);xs.push(useD?(isNaN(d.ds[i])?null:d.ds[i]/1000):(i+0.5)*d.step/60)}
@@ -6268,7 +6275,7 @@ function lpLapHr(a,R){
  const sg=R.sg,av=sg.map(s=>s.avgHr||null),mx=sg.map(s=>s.maxHr||null),ok=av.filter(Boolean);
  const body=`<h4>구간별 심박 <span class="dim" style="font-weight:500">${sg.length}구간 · bpm</span></h4>${lpStats([['최저 구간',Math.min(...ok),'bpm'],['평균',R.avgHr||Math.round(sum(ok)/ok.length),'bpm'],['최고',R.maxHr||Math.max(...mx.filter(Boolean)),'bpm']])}
  <div class="chartbox lp-cb"><canvas id="lpC1"></canvas></div><div class="legend"><span><i style="background:#f0453a"></i>평균 심박</span><span><i style="background:#a1acb7"></i>최대 심박</span></div>
- ${R.zT?`<h4>심박 존 체류 시간 <span class="dim" style="font-weight:500">(${zoneBasis()})</span></h4>${zoneBar(R.zones,R.zT)}`:''}`;
+ ${R.zT&&!R.flat?`<h4>심박 존 체류 시간 <span class="dim" style="font-weight:500">(${zoneBasis()})</span></h4>${zoneBar(R.zones,R.zT)}`:''}`;
  return {body,draw(){const cv=$('#lpC1');if(!cv)return;
   CHARTS.lp_1=new Chart(cv,{type:'line',data:{labels:sg.map((s,i)=>s.label||String(i+1)),datasets:[
    {label:'평균 심박',data:av,borderColor:'#f0453a',backgroundColor:'#f0453a',borderWidth:2,pointRadius:sg.length>30?0:3,pointHoverRadius:5,tension:.25,spanGaps:true},
@@ -6388,7 +6395,7 @@ const LP_CMP={
  '강도계수 IF':{f:(R,x)=>{const p=lpPwx(x,R);return p&&p.IF},dec:2},'TSS':{f:(R,x)=>{const p=lpPwx(x,R);return p&&p.tss}},
  '변동 지수 VI':{f:(R,x)=>{const p=lpPwx(x,R);return p&&p.vi},dec:2},'총 일량':{f:(R,x)=>{const p=lpPwx(x,R);return p&&p.work},u:'kJ'},
  '총 볼륨':{f:R=>R.str&&R.str.vol||null,u:'kg'},'평균 RIR':{f:R=>R.str?R.str.rir:null,dec:1,z:1},
- '라운드':{f:R=>R.cf?R.cf.rounds:null},'총 반복':{f:R=>R.cf&&R.cf.reps||null},'Z5 도달 횟수':{f:R=>R.spikes,z:1},'Z4~Z5 시간':{f:R=>R.cf?R.cf.hiMin:null,u:'분',dec:1,z:1},
+ '라운드':{f:R=>R.cf?R.cf.rounds:null},'총 반복':{f:R=>R.cf&&R.cf.reps||null},'Z5 도달 횟수':{f:R=>R.flat?null:R.spikes,z:1},'Z4~Z5 시간':{f:R=>R.cf?R.cf.hiMin:null,u:'분',dec:1,z:1},
  '완등/시도':{f:R=>R.climb?R.climb.sends:null,z:1},'루트 수':{f:R=>R.climb&&R.climb.routes||null},'등반 부하 지수':{f:R=>R.climb?R.climb.fatigue:null,u:'%',z:1},'등반(벽 위) 시간':{f:R=>R.climb&&R.climb.wall||null,t:1},
  '평지 환산 거리':{f:R=>R.out&&R.out.effort||null,u:'km',dec:1},'오르막 상승 속도':{f:R=>R.out&&R.out.vam||null,u:'m/h'},
  '스프린트 횟수':{f:R=>R.soc?R.soc.sprints:null,z:1},'고속 달리기 거리':{f:R=>R.soc?R.soc.hsd:null,u:'m',z:1},'분당 이동 거리':{f:R=>R.soc&&R.soc.perMin||null,u:'m/분'},
@@ -6845,7 +6852,7 @@ function ovCtlHTML(){const a=ACTS.find(x=>x.id===OV.id);if(!a)return '';const R=
  <label class="check"><input type="checkbox" id="ovGrad" ${OV.grad?'checked':''}> 글자 뒤 반투명 그라데이션</label>
  <label class="check"><input type="checkbox" id="ovWm" ${UI.ovWm!==false&&(S.name||'').trim()?'checked':''} ${(S.name||'').trim()?'':'disabled'}> 오른쪽 위에 프로필 이름 넣기${(S.name||'').trim()?` <span class="dim">(${esc(S.name.trim())})</span>`:''}</label>
  ${(S.name||'').trim()?'':`<div class="small dim" style="margin-top:2px">회복·관리 탭의 설정 › 프로필 › 이름에 입력하면 그 이름을 사진에 넣을 수 있어요.</div>`}
- <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="ovsave">저장·공유</button><button class="btn" data-act="ovpick">다른 사진</button></div>`}
+ <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="ovdl">저장</button><button class="btn" data-act="ovsave">공유</button><button class="btn" data-act="ovpick">다른 사진</button></div>`}
 function ovChipSync(){document.querySelectorAll('[data-act="ovtog"]').forEach(b=>{const on=OV.on.has(b.dataset.v)&&!b.disabled;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});document.querySelectorAll('[data-act="ovset"][data-k="chPace"],[data-act="ovset"][data-k="chHr"]').forEach(b=>b.classList.toggle('on',!!OV[b.dataset.k]))}
 function ovRender(){const body=$('#ovBody');if(!body)return;body.innerHTML=ovCtlHTML();ovDraw()}
 /* 상세 스트림을 차트용으로 줄여요(빈 값은 건너뜀) */
@@ -6885,9 +6892,16 @@ function ovDraw(){const cv=$('#ovCv');if(!cv)return;const a=ACTS.find(x=>x.id===
   let fs=74;x.font=`800 ${fs}px ${F}`;while(fs>40&&x.measureText(V[k].v).width>cw-18){fs-=4;x.font=`800 ${fs}px ${F}`}x.fillText(V[k].v,cx,cy+36+fs+8);
   if(spark[k])sparkDraw(spark[k],cx+2,cy+rowH+4,cw-30,spH)});
  const wm=(S.name||'').trim();if(wm&&UI.ovWm!==false){x.shadowBlur=OV.grad?0:8;x.globalAlpha=.75;x.font=`700 30px ${F}`;x.textAlign='right';x.fillText(wm,W-pad,top?H-40:60,W/2);x.textAlign='left';x.globalAlpha=1}x.shadowBlur=0}
-async function ovSave(){const cv=$('#ovCv');if(!cv||!OV.bmp){toast('먼저 사진을 고르세요');return}
+/* only=true: 공유 창 없이 기기에만 저장(앱: 사진 › WorkoutCoach 폴더, 안 되면 문서 › WorkoutCoach · 웹: 내려받기) */
+async function ovSave(only){const cv=$('#ovCv');if(!cv||!OV.bmp){toast('먼저 사진을 고르세요');return}
  const name=`workout-${ymd(new Date())}-${Date.now()%100000}.png`;
  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){toast('이미지를 만들지 못했어요');return}
+ if(only){
+  if(NATIVE&&capHas('Filesystem')){const data=await blobB64(blob);
+   for(const [dir,path,where] of [['EXTERNAL_STORAGE','Pictures/WorkoutCoach/'+name,'갤러리(사진 › WorkoutCoach)'],['DOCUMENTS','WorkoutCoach/'+name,'내 파일 › 문서 › WorkoutCoach']]){
+    try{await capCall('Filesystem','writeFile',{path,data,directory:dir,recursive:true});toast(`📥 ${where}에 저장했어요`,3200);return}catch(e){}}
+   toast('기기에 바로 저장하지 못해 공유 창을 열어요. ‘갤러리에 저장’이나 ‘내 파일’을 고르면 돼요.',4200)}
+  else{const url=URL.createObjectURL(blob),l=document.createElement('a');l.href=url;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('📥 사진을 내려받았어요');return}}
  if(NATIVE&&capHas('Filesystem')&&capHas('Share')){
   try{const data=await blobB64(blob);const r=await capCall('Filesystem','writeFile',{path:name,data,directory:'CACHE'});
    try{await capCall('Share','share',{title:'운동 기록 사진',files:[r.uri],dialogTitle:'사진 저장 · 공유'})}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))throw e}return}
@@ -7018,6 +7032,7 @@ const X14={
    if(OV[k]){const V=ovVals(ACTS.find(x=>x.id===OV.id)||{},A(ACTS.find(x=>x.id===OV.id)||{}));if(k==='chPace'&&V.pace)OV.on.add('pace');if(k==='chHr'&&!OV.on.has('avgHr')&&!OV.on.has('maxHr')){if(V.avgHr)OV.on.add('avgHr');else if(V.maxHr)OV.on.add('maxHr')}}
    ovChipSync()}else{OV[k]=t.dataset.v;t.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t))}ovDraw()},
  ovsave:()=>ovSave(),
+ ovdl:()=>ovSave(true),
  poseopen:()=>poseSheet(),
  posepick:()=>{const i=$('#poseIn');if(i){i.value='';i.click()}},
  posesp:t=>{if(!POSE_SP[t.dataset.v])return;POSE.sport=t.dataset.v;POSE.view=Object.keys(poseViews())[0];const c=$('#poseCtl');if(c)c.innerHTML=poseCtlHTML()},
@@ -8022,7 +8037,9 @@ function srcTagHTML(a){if(!a||!a.source)return '';
 const LS_CRS='tc2.coros.v1',CRS_ISS='https://mcp.coros.com',CRS_REDIR='http://127.0.0.1:43123/callback',CRS_SCOPE='openid offline_access mcp.tools';
 function crsLoad(){const o=store.get(LS_CRS,{})||{},str=(v,n)=>typeof v==='string'&&v.length<=n?v:'';
  return {iss:/^https:\/\/[a-z0-9-]+\.coros\.com$/.test(o.iss||'')?o.iss:'',cid:str(o.cid,200),at:str(o.at,4000),rt:str(o.rt,4000),exp:+o.exp>0?+o.exp:0,
-  days:[30,90,180,365].includes(+o.days)?+o.days:90,auto:o.auto!==false,last:str(o.last,30),lastTry:+o.lastTry||0,fail:+o.fail||0,diag:str(o.diag,3000)}}
+  days:[30,90,180,365].includes(+o.days)?+o.days:90,auto:o.auto!==false,last:str(o.last,30),lastTry:+o.lastTry||0,fail:+o.fail||0,diag:str(o.diag,3000),
+  fq:Array.isArray(o.fq)?o.fq.filter(x=>+x>0).slice(-60):[],fqStop:+o.fqStop||0,hLast:str(o.hLast,30)}}
+let CRS_DETQ=false;
 let CRS=crsLoad(),CRS_BUSY=false,CRS_RES=null,CRS_LOGIN=null,CRS_WAKE=null,CRS_SID='',CRS_INIT=0,CRS_TOOLS=null;
 const crsSave=()=>store.set(LS_CRS,CRS);
 const crsLinked=()=>!!(CRS.rt&&CRS.cid&&CRS.iss);
@@ -8294,6 +8311,9 @@ function crsToAct(it){
  const a={id:'cr'+id,source:'coros',name:String((()=>{const [,t]=crsGet(f,['name','title','activityname']),[,lc]=crsGet(f,['location','locationname','place']);return t&&typeof t==='string'?t:lc&&typeof lc==='string'?lc:`${SP(sport).n} · 코로스`})()).slice(0,80),sport,date:new Date(t0).toISOString(),
   indoor:/^(treadmill|indoor)$/.test(sub||'')||sport==='strength'||sport==='crossfit'||sport==='climb',distance:Math.round(dist||0),duration:Math.round(dur),notes:'코로스(직접 연결) 불러오기 기록',updated:Date.now()};
  if(sub&&SUB_N[sub])a.sub=sub;
+ if(idv!=null&&/^[\w.:\-]{1,60}$/.test(String(idv)))a.crsLabel=String(idv);
+ if(nm&&typeof nm==='string')a.crsNm=nm.replace(/[^\w ()\-]/g,'').trim().slice(0,40);
+ if(/^\d{2,5}$/.test(String(tv==null?'':tv).trim()))a.crsSt=+tv;else{const mm=/\((\d{2,5})\)/.exec(String(nm||''));if(mm)a.crsSt=+mm[1]}
  const num=l=>{const [,v]=crsGet(f,l);const n=parseFloat(v);return isFinite(n)?n:0};
  const ah=num(['avghr','avgheartrate','averageheartrate','heartrateavg','avgheart']),xh=num(['maxhr','maxheartrate','heartratemax','maxheart']);
  if(ah>=30&&ah<=240)a.avgHr=Math.round(ah);if(xh>=30&&xh<=250)a.maxHr=Math.round(xh);
@@ -8304,7 +8324,7 @@ function crsToAct(it){
  const s=sanitizeAct(a);if(s)s._crsKeys=Object.keys(f);else CRS_WHY='bad';return s}
 function crsDiag(o){const t=[`도구: ${o.tool||'-'} (입력: ${(o.args||[]).join(', ')||'없음'})`,`받은 항목: ${o.n||0}건${o.keys&&o.keys.length?` · 항목 이름: ${o.keys.slice(0,40).join(', ')}`:''}`];
  if(o.detail)t.push(`자세히 도구: ${o.detail}`);if(o.top)t.push(`응답 모양: ${o.top}`);if(o.calls)t.push(`목록 요청: ${o.calls}번`);if(o.why)t.push(`못 읽은 이유: ${o.why}`);if(o.fmt)t.push(`첫 항목 값 모양: ${o.fmt}`);
- if(o.shape)t.push(`글 모양(숫자는 #): ${o.shape}`);return t.join('\n').slice(0,2900)}
+ if(o.shape)t.push(`글 모양(숫자는 #): ${o.shape}`);if(o.health)t.push(`건강: ${o.health}`);return t.join('\n').slice(0,2900)}
 const crsShape=x=>Array.isArray(x)?`배열(${x.length})`:x&&typeof x==='object'?'{'+Object.keys(x).slice(0,15).join(', ')+'}':typeof x;
 async function crsSync(o){o=o||{};
  if(CRS_BUSY||CRS_LOGIN)return;if(!crsLinked()){if(!o.silent)toast('코로스에 먼저 연결해 주세요');return}
@@ -8327,7 +8347,7 @@ async function crsSync(o){o=o||{};
    if(!arr.length&&tx&&(res&&res.isError||CRS_ANOM.test(tx))){if(items.length)break;throw new Error('코로스가 운동 목록 요청을 받아 주지 않았어요: “'+crsClean(tx).slice(0,160)+'”')}
    if(call===0&&!arr.length&&tx&&!/^\s*[\[{]/.test(tx))D.txt=tx.replace(/\s+/g,' ').trim().slice(0,160);
    if(call===0&&!arr.length&&/\bno\b[^.]{0,40}\b(records?|activit(y|ies)|data|workouts?)\b[^.]{0,20}\bfound\b|\bnot found\b|没有|없(어요|습니다)/i.test(tx))D.none=true; /* ‘기록 없음’ 답 */
-   let fresh=0;arr.forEach(x=>{const k=JSON.stringify(x).slice(0,400);if(!seen.has(k)){seen.add(k);items.push(x);fresh++}});
+   let fresh=0;arr.forEach(x=>{const [,iv]=crsGet(crsFlat(x),CRS_IDK),k=iv!=null&&iv!==''?'id:'+iv:JSON.stringify(x).slice(0,400); /* 날짜를 좁혀 다시 받을 때 경계 날짜의 같은 기록이 또 오면 하나로 */if(!seen.has(k)){seen.add(k);items.push(x);fresh++}});
    const full=info.size&&arr.length>=info.size;
    if(info.page){if(!fresh||!full)break;page++;continue}
    if(!info.dated||!fresh||!full)break;
@@ -8357,11 +8377,164 @@ async function crsSync(o){o=o||{};
   const WN={time:'시작 시각 못 읽음',dur:'운동 시간 못 읽음',bad:'값이 맞지 않음',err:'읽다 오류',old:'기간 밖'};D.why=Object.keys(why).map(k=>`${WN[k]||k} ${why[k]}`).join(' · ');
   const bad=items.length-acts.length;acts.forEach(a=>{delete a._crsKeys});
   const m=mergeActs(acts);
+  {let fx=0;acts.forEach(x=>{const o=ACTS.find(y=>y.id===x.id);if(o)['crsLabel','crsNm','crsSt'].forEach(k=>{if(x[k]!=null&&o[k]==null){o[k]=x[k];fx++}})});if(fx)saveActs()}
+  let hN=0;try{CRS_RES={lv:'busy',t:'코로스에서 수면·HRV·안정 심박을 받는 중…'};crsRepaint();hN=await crsHealth(tools,D)}catch(e){D.health='오류 '+crsClean(e&&e.message||e).slice(0,80)}
   CRS.last=new Date().toISOString();CRS.fail=0;CRS.diag=crsDiag(D);crsSave();if(m.add||m.upd)CACHE.clear();
-  CRS_RES={lv:items.length&&!acts.length?'warn':'good',t:`코로스 가져오기 완료 · 운동 ${items.length}건 → 추가 ${m.add} · 업데이트 ${m.upd} · 그대로 ${m.same}${bad>0?` · 읽지 못함 ${bad}`:''}${items.length?'':D.txt&&!D.none?` (코로스가 표가 아닌 글로 답해서 읽지 못했어요: “${D.txt}”)`:` (이 기간(${start.getMonth()+1}월 ${start.getDate()}일~${end.getMonth()+1}월 ${end.getDate()}일)에는 코로스 운동 기록이 없어요. 기록이 있는데도 0건이면 코로스 앱에서 시계 기록이 동기화됐는지 확인해 주세요)`}`};
+  CRS_RES={lv:items.length&&!acts.length?'warn':'good',t:`코로스 가져오기 완료 · 운동 ${items.length}건 → 추가 ${m.add} · 업데이트 ${m.upd} · 그대로 ${m.same}${bad>0?` · 읽지 못함 ${bad}`:''}${hN?` · 건강 기록 ${hN}일`:''}${items.length?'':D.txt&&!D.none?` (코로스가 표가 아닌 글로 답해서 읽지 못했어요: “${D.txt}”)`:` (이 기간(${start.getMonth()+1}월 ${start.getDate()}일~${end.getMonth()+1}월 ${end.getDate()}일)에는 코로스 운동 기록이 없어요. 기록이 있는데도 0건이면 코로스 앱에서 시계 기록이 동기화됐는지 확인해 주세요)`}`};
   if(!items.length&&D.txt&&!D.none)CRS_RES.lv='warn';
  }catch(e){CRS.fail=(CRS.fail||0)+1;CRS.diag=crsDiag(D);crsSave();CRS_RES={lv:'crit',t:e&&e.message||String(e)}}
- finally{CRS_BUSY=false;if(UI.tab==='manage')renderManage();else if(!o.silent)render()}}
+ finally{CRS_BUSY=false;if(UI.tab==='manage')renderManage();else if(!o.silent)render()}
+ if(CRS_RES&&CRS_RES.lv!=='crit')crsDetBackfill(8,o.silent)}
+/* ── 코로스 운동 한 건의 상세 ──
+ ① 원본 FIT 파일(1초 심박·페이스·케이던스·고도·GPS·랩) → 가민 원본 파일과 같은 방식으로 읽어 붙입니다.
+    코로스는 원본 파일과 내려받기 주소를 합쳐 24시간에 50개까지만 줘서, 앱은 45개에서 멈춥니다.
+ ② 원본 파일을 못 받으면 랩 자료(queryActivityLapData)와 상세 요약(getActivityDetail)으로 빈 값만 채웁니다.
+ 도구가 요구하는 sportType(숫자)은 목록 글에 없을 때가 많아, 종목 이름과 앱 종목으로 후보를 골라 차례로 시도합니다. */
+const CRS_SPC={run:100,outdoorrun:100,indoorrun:101,treadmill:101,treadmillrun:101,trailrun:102,trackrun:103,hike:104,hiking:104,mountainclimb:105,roadbike:200,bike:200,cycling:200,outdoorbike:200,indoorbike:201,indoorcycling:201,ebike:202,gravelbike:203,mountainbike:204,mtb:204,poolswim:300,openwater:301,openwaterswim:301,gymcardio:400,gpscardio:401,strength:402,walk:900,walking:900,triathlon:10000,multisport:10001};
+const CRS_SPF={run:[100,101,102,103],hike:[104,105,900],walk:[900,104],bike:[200,201,203,204,202],swim:[300,301],strength:[402,400],crossfit:[400,401,402],tri:[10000,10001]};
+function crsCodes(a){const out=[],add=v=>{v=+v;if(v>0&&v<100000&&!out.includes(v))out.push(v)};
+ if(a.crsSt)add(a.crsSt);
+ const nm=String(a.crsNm||''),k=nm.toLowerCase().replace(/[^a-z]/g,'');if(CRS_SPC[k])add(CRS_SPC[k]);
+ const m=/\((\d{2,5})\)/.exec(nm);if(m)add(m[1]);
+ const sub={treadmill:101,trail:102,track:103,road:200,indoor:201,gravel:203,mtb:204}[a.sub];if(sub&&(CRS_SPF[a.sport]||[]).includes(sub))add(sub);
+ (CRS_SPF[a.sport]||[100,200,300,402,900,104]).forEach(add);return out.slice(0,6)}
+const crsQ=()=>{const t=Date.now();CRS.fq=(CRS.fq||[]).filter(x=>t-x<864e5);return CRS.fq.length};
+function crsBlobs(r){const out=[];((r&&r.content)||[]).forEach(c=>{if(!c||typeof c!=='object')return;
+ const b=c.resource&&typeof c.resource.blob==='string'?c.resource.blob:typeof c.blob==='string'?c.blob:c.type!=='text'&&typeof c.data==='string'?c.data:null;
+ if(b&&b.length>40){try{out.push(b64Bytes(b))}catch(e){}}});return out}
+function crsUrls(r){const m=JSON.stringify(r||{}).match(/https:\/\/[^\s"'<>\\)\]]+/g)||[];return [...new Set(m)].filter(u=>!/\/(mcp|oauth2|connect|cli)(\/|$|\?)/.test(u)).slice(0,5)}
+async function crsBin(url){
+ const res=NATIVE?await nativeFetch(url,{headers:{Accept:'application/octet-stream'}},60000):await fetch(url,{credentials:'omit'});
+ if(!res.ok)throw new Error('HTTP '+res.status);return new Uint8Array(await res.arrayBuffer())}
+const crsPaceSec=v=>{const m=/(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(String(v||''));if(!m)return 0;return m[3]!=null?m[1]*3600+m[2]*60+ +m[3]:m[1]*60+ +m[2]};
+function crsKV(tx){const o={};String(tx||'').split(/\r?\n/).forEach(l=>l.split('|').forEach(s=>{const m=/^\s*[-*•]?\s*([A-Za-z][^:：]{0,47}?)\s*[:：]\s*(.+?)\s*$/.exec(s);if(m){const k=m[1].toLowerCase().replace(/[^a-z0-9%]/g,'');if(k&&!(k in o))o[k]=m[2]}}));return o}
+/* 상세 요약 글(“Max Heart Rate: 171 bpm” 같은 줄) → 비어 있는 값만 채움 */
+function crsDetApply(a,tx){const o=crsKV(tx);let n=0;const num=v=>{const x=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(x)?x:NaN};
+ const pick=re=>{for(const k in o)if(re.test(k))return o[k];return undefined};
+ const setIf=(k,v,lo,hi)=>{if(isFinite(v)&&v>=lo&&v<=hi&&(a[k]==null||a[k]===0)){a[k]=Math.round(v*10)/10;n++}};
+ setIf('maxHr',num(pick(/^max(imum)?(heartrate|hr)$/)),40,250);
+ setIf('avgHr',num(pick(/^av(era)?g(e)?(heartrate|hr)$/)),30,240);
+ setIf('avgCadence',num(pick(/^av(era)?g(e)?(step|run|running|bike|cycling)?cadence$/)),1,300);
+ setIf('maxCadence',num(pick(/^max(imum)?(step|run|running|bike|cycling)?cadence$/)),1,400);
+ const up=pick(/(elevationgain|totalascent|^ascent|^climb|elevgain)$/);if(up!=null){let v=num(up);if(/ft/i.test(up))v*=0.3048;setIf('elevGain',v,1,20000)}
+ const dn=pick(/(totaldescent|^descent|elevationloss)$/);if(dn!=null){let v=num(dn);if(/ft/i.test(dn))v*=0.3048;setIf('elevLoss',v,1,20000)}
+ if(a.sport==='bike')setIf('avgPower',num(pick(/^av(era)?g(e)?power$/)),1,3000);
+ setIf('calories',num(pick(/^(calories|totalcalories|kcal)$/)),1,20000);
+ const bp=pick(/^(best|max|maximum|fastest)pace$/);if(bp){const sec=crsPaceSec(bp);if(sec>0)setIf('maxSpeed',(/100\s*m/i.test(bp)?360:3600)/sec,0.5,150)}
+ const ms=pick(/^max(imum)?speed$/);if(ms){let v=num(ms);if(/m\/s/i.test(ms))v*=3.6;setIf('maxSpeed',v,0.5,150)}
+ const te=num(pick(/^aerobic(training)?effect$/));if(te>=0&&te<=5&&a.aerobicTE==null){a.aerobicTE=te;n++}
+ const an=num(pick(/^anaerobic(training)?effect$/));if(an>=0&&an<=5&&a.anaerobicTE==null){a.anaerobicTE=an;n++}
+ const tl=num(pick(/^(training)?load$/));if(tl>0&&tl<2000&&a.load==null){a.load=Math.round(tl);n++}
+ return n>0}
+const crsFac=(v,target,list)=>{let b=1,be=Infinity;for(const f of list){const e=Math.abs(v*f-target);if(e<be){be=e;b=f}}return b};
+/* 랩 자료(JSON) → 구간. 묶음이 여럿이면 합이 전체 시간·거리에 가장 맞는 묶음을 쓰고, 단위(초·1/100초·ms, m·cm·km)도 합으로 맞춥니다 */
+function crsLaps(a,pay){let j=pay;if(typeof j==='string')j=crsJson(j);if(Array.isArray(j)&&j.length===1)j=j[0];if(!j||typeof j!=='object')return null;
+ const groups=[];(function w(v,d){if(!v||typeof v!=='object'||d>6)return;
+  if(Array.isArray(v)){const ob=v.filter(x=>x&&typeof x==='object'&&!Array.isArray(x));if(v.length>1&&ob.length>=v.length*0.8&&ob.some(x=>'distance' in x||'time' in x||'avgPace' in x||'duration' in x))groups.push(ob);v.forEach(x=>w(x,d+1));return}
+  Object.keys(v).forEach(k=>w(v[k],d+1))})(j,0);
+ if(!groups.length||!a.duration)return null;
+ let best=null,bs=Infinity;
+ for(const g of groups){if(g.length>200)continue;const T=sum(g,x=>+x.time||+x.duration||0),D=sum(g,x=>+x.distance||0);if(!T)continue;
+  const tf=crsFac(T,a.duration,[1,0.01,0.001,0.1,60]),df=D&&a.distance?crsFac(D,a.distance,[1,0.01,0.001,0.1,10,100,1000]):1;
+  const err=Math.abs(T*tf-a.duration)/a.duration+(D&&a.distance?Math.abs(D*df-a.distance)/a.distance:0.3);
+  if(err<bs){bs=err;best={g,tf,df}}}
+ if(!best||bs>0.25)return [];
+ const pos=v=>{v=+v;return v>0?Math.round(v):null};
+ return best.g.map((x,i)=>cleanSeg({label:`구간 ${i+1}`,distance:Math.round((+x.distance||0)*best.df),duration:Math.round((+x.time||+x.duration||0)*best.tf),
+  avgHr:pos(x.avgHr||x.avgHeartRate),maxHr:pos(x.maxHr||x.maxHeartRate),cadence:pos(x.avgCadence),maxCadence:pos(x.maxCadence),power:a.sport==='bike'?pos(x.avgPower):null,elev:pos(x.elevGain)})).filter(s=>s&&s.duration>0)}
+async function crsDetFetch(a){
+ if(!a.crsLabel)throw new AppErr('cfg','코로스에서 온 기록이 아니에요');
+ const tools=await crsTools(),tn=re=>{const t=tools.find(t=>re.test(t.name));return t&&t.name};
+ const dl=tn(/^downloadactivityfitfiles$/i),ul=tn(/^queryactivityfitfiledownloadurls$/i),lap=tn(/^queryactivitylapdata$/i),det=tn(/^getactivitydetail$/i);
+ const codes=a.crsSt?[a.crsSt]:crsCodes(a),bad=/not\s*(found|match|exist|support)|invalid|mismatch|does not|error|failed|失败|错误|不存在/i;let why='',noFile=false;
+ /* ① 원본 FIT */
+ if((dl||ul)&&crsQ()<45&&Date.now()-(CRS.fqStop||0)>864e5){
+  outer:for(const tool of (NATIVE?[ul,dl]:[dl,ul]).filter(Boolean)){
+   for(const code of codes){
+    let r;try{r=await crsCall(tool,{labelId:String(a.crsLabel),sportType:code})}catch(e){why=e&&e.message||String(e);continue}
+    const tx=crsText(r);let bufs=crsBlobs(r);const urls=bufs.length?[]:crsUrls(r);
+    if(!bufs.length&&!urls.length&&/quota|limit|exceed|too many|上限|次数/i.test(tx)){CRS.fqStop=Date.now();crsSave();why='코로스 원본 파일은 24시간에 50개까지만 받을 수 있어 오늘은 다 썼어요. 내일 다시 열면 받아요.';break outer}
+    if(!bufs.length&&!urls.length){if(r&&r.isError||bad.test(tx))continue;why='코로스가 원본 파일을 주지 않았어요: “'+crsClean(tx).slice(0,90)+'”';noFile=true;break outer} /* 종목 번호는 맞았는데 파일이 없다는 답 */
+    CRS.fq=(CRS.fq||[]).concat(Date.now());a.crsSt=code;crsSave();
+    for(const u of urls){try{bufs.push(await crsBin(u));break}catch(e){why=`코로스 원본 파일을 내려받지 못했어요 (${crsClean(e&&e.message||e).slice(0,60)})${NATIVE?'':'. 웹에서는 막힐 수 있어요'}`}}
+    for(const u8 of bufs){let fb;try{fb=await fitBytes(u8)}catch(e){why='받은 원본 파일을 풀지 못했어요';continue}
+     if(!fb.fit)continue;let p;try{p=fitToAct(fitDecode(fb.fit),a.name)}catch(e){why='원본 파일을 읽지 못했어요: '+(e&&e.message||e);continue}
+     await detStore(a,p);a.crsd=1;return p.det}
+    if(bufs.length||urls.length)break outer}}}
+ /* ② 상세 요약 · 랩 */
+ let ch=false;
+ if(det&&!a.crsd){for(const code of codes){let r;try{r=await crsCall(det,{labelId:String(a.crsLabel),sportType:code})}catch(e){continue}
+  const tx=crsText(r);if(r&&r.isError||!tx||bad.test(tx)&&!/:\s*\d/.test(tx))continue;a.crsSt=code;if(crsDetApply(a,tx))ch=true;break}}
+ if(lap&&!a.crsd&&!(a.segments&&a.segments.length>1)){for(const code of codes){let r;try{r=await crsCall(lap,{labelId:String(a.crsLabel),sportType:code})}catch(e){continue}
+  if(r&&r.isError)continue;const sg=crsLaps(a,crsPayload(r));if(sg==null&&bad.test(crsText(r)))continue;if(sg&&sg.length>1){a.segments=sg;ch=true}a.crsSt=code;break}}
+ a.crsd=1;a.updated=Date.now();if(noFile)a.det='x'; /* 코로스가 ‘파일 없음’이라고 답한 기록은 다시 묻지 않습니다 */
+ if(ch)CACHE.clear()
+ if(noFile)return null;
+ if(!ch&&why)throw new AppErr('net',why);
+ if(why)DET_ERR.set(a.id,'원본 파일은 받지 못해 랩·요약 값만 채웠어요. '+why);
+ return null}
+/* 가져온 뒤: 최근 기록부터 몇 건씩 상세를 받아 둡니다(각 기록 한 번만 자동 시도) */
+async function crsDetBackfill(max,silent){if(CRS_DETQ||!crsLinked())return;CRS_DETQ=true;let n=0,last='';
+ try{const list=ACTS.filter(a=>a.source==='coros'&&a.crsLabel&&a.det!==1&&a.det!=='x'&&!a.crsd&&!DET_TRIED.has(a.id)).sort((x,y)=>new Date(y.date)-new Date(x.date)).slice(0,max||8);
+  for(const a of list){try{await crsDetFetch(a);DET_TRIED.add(a.id);n++}catch(e){DET_TRIED.add(a.id);DET_ERR.set(a.id,last=e&&e.message||String(e));if(/50개/.test(last))break}}}
+ finally{CRS_DETQ=false;saveActs();if(n){CACHE.clear();softRender()}
+  if(!silent&&(n||last))toast(n?`🧭 코로스 운동 ${n}건의 상세 기록(심박·페이스·랩)을 받았어요`:`코로스 상세 기록을 받지 못했어요: ${last}`,n?2800:5000)}}
+/* ── 코로스 건강 데이터: 수면 · 수면 HRV · 안정 심박 · 하루 요약(걸음·스트레스) → 건강 탭의 날짜별 기록 ──
+ 응답은 날짜 줄 아래 “항목: 값” 줄이 이어지는 글이라, 날짜마다 묶어 알려진 항목만 읽습니다. 가민이 연결돼 있으면 빈 칸만 채웁니다. */
+function crsDur(v){const s=String(v==null?'':v);let t=0,hit=false;
+ s.replace(/(\d+(?:\.\d+)?)\s*(h|hr|hrs|hours?|시간)(?![a-z])/i,(m,n)=>{t+=n*3600;hit=true;return m});
+ s.replace(/(\d+(?:\.\d+)?)\s*(min|mins|minutes?|m|분)(?![a-z])/i,(m,n)=>{t+=n*60;hit=true;return m});
+ if(!hit){const m=/^(\d+):(\d{2})(?::(\d{2}))?/.exec(s.trim());if(m){t=m[1]*3600+m[2]*60+(m[3]!=null?+m[3]:0);hit=true}}
+ if(!hit&&/^\s*\d+(\.\d+)?\s*(s|sec|seconds?)?\s*$/i.test(s)){t=parseFloat(s);hit=true}
+ return hit?Math.round(t):NaN}
+function crsKVInto(o,l){l.split('|').forEach(s=>{const m=/^\s*[-*•]?\s*([^:：]{1,48}?)\s*[:：]\s*(.+?)\s*$/.exec(s)||/^\s*[-*•]?\s*([A-Za-z][A-Za-z ]{1,40}?)\s+(-?\d[\d.,]*(?:\s*[A-Za-z%/]+)?)\s*$/.exec(s);if(m){const k=m[1].toLowerCase().replace(/[^a-z0-9%]/g,'');if(k&&!(k in o))o[k]=m[2]}})}
+function crsDays(tx){const out=[];let cur=null;
+ String(tx||'').split(/\r?\n/).forEach(l0=>{const l=l0.trim();if(!l)return;
+  const dm=/^[#*\-•\s]*(?:date\s*[:：]\s*)?((?:19|20)\d\d)(?:[-\/.](\d{1,2})[-\/.](\d{1,2})|(\d\d)(\d\d))(?!\d)(?!:\d)(.*)$/i.exec(l);
+  if(dm&&!/^\s*\d/.test(dm[6]||'')){const mo=dm[2]||dm[4],da=dm[3]||dm[5];cur={date:`${dm[1]}-${p2(+mo)}-${p2(+da)}`,kv:{}};out.push(cur);
+   const rest=(dm[6]||'').trim();const v=/^[:：\-–]\s*(.+)$/.exec(rest);if(v){if(/[:：]/.test(v[1]))crsKVInto(cur.kv,v[1]);else cur.kv._v=v[1]}else if(rest)crsKVInto(cur.kv,rest);return}
+  if(cur)crsKVInto(cur.kv,l)});
+ return out.filter(r=>Object.keys(r.kv).length)}
+function crsHPatch(kv,kind){const p={},g=(re,no)=>{for(const k in kv)if(re.test(k)&&!(no&&no.test(k)))return kv[k];return undefined},n=v=>{const x=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(x)?x:undefined};
+ const sc=g(/sleepscore/);if(sc!=null)p.sleepScore=n(sc);
+ if(kind==='sleep'||kind==='daily'){const ms=g(/^mainsleep|^(total|night)?sleep(duration|time)?$|^asleep$/,/window|score|start|end|hrv|ratio/),ds=g(/^dailysleep/);const sl=crsDur(ms!=null?ms:ds);if(sl>0)p.sleep=sl;
+  [['deep',/^deep/],['light',/^light/],['rem',/^rem/]].forEach(([k,re])=>{const key=Object.keys(kv).find(x=>re.test(x));if(!key)return;const v=kv[key];
+   if(/ratio|percent|%/.test(key)||/%/.test(v)){const r=n(v);if(p.sleep&&r>=0&&r<=100)p[k]=Math.round(p.sleep*r/100)}else{const d=crsDur(v);if(d>=0)p[k]=d}});
+  const aw=g(/^awake/);if(aw!=null){const d=crsDur(aw);if(d>=0)p.awake=d}
+  const np=g(/^naps?(total)?$/);if(np!=null){const d=crsDur(np);if(d>=0)p.nap=d}
+  const win=g(/sleepwindow|^window$/);if(win){const m=String(win).match(/(?:19|20)\d\d-\d\d-\d\d[ T]\d\d:\d\d/g);if(m&&m.length>=2){p.sleepStart=m[0].replace(' ','T');p.sleepEnd=m[1].replace(' ','T')}}}
+ if(kind==='hrv'||kind==='sleep'||kind==='daily'){const hv=g(/hrv/,/range|baseline|status|eval|low|high|max|min/);if(hv!=null)p.hrv=n(hv);
+  const rg=g(/range|baseline/);if(rg&&kind==='hrv'){const m=String(rg).match(/(\d+(?:\.\d+)?)\s*[-~–]\s*(\d+(?:\.\d+)?)/);if(m){p.hrvLo=+m[1];p.hrvHi=+m[2]}}
+  const ev=g(/evaluation|status/);if(ev&&kind==='hrv'){const s=String(ev).replace(/[^\w ]/g,'').trim().slice(0,24);if(s)p.hrvStatus=s}}
+ const rh=g(/^resting(heartrate|hr)|^rhr$/);if(rh!=null)p.rhr=n(rh);
+ if(kind==='daily'){const st=g(/^(total)?steps$/);if(st!=null)p.steps=n(st);
+  const sr=g(/stress/,/max|time|duration/);if(sr!=null)p.stress=n(sr);
+  const kc=g(/^(total|active)?calories$|^kcal$/);if(kc!=null)p.kcal=n(kc)}
+ const s2=g(/spo2|bloodoxygen/);if(s2!=null)p.spo2=n(s2);
+ const rr=g(/respiration|breathing/);if(rr!=null)p.resp=n(rr);
+ if(kv._v!=null){if(kind==='hrv'&&p.hrv==null)p.hrv=n(kv._v);if(kind==='rhr'&&p.rhr==null)p.rhr=n(kv._v)}
+ Object.keys(p).forEach(k=>{if(p[k]==null||typeof p[k]==='number'&&!isFinite(p[k]))delete p[k]});return p}
+async function crsHealth(tools,D){
+ const garOn=!!(GAR.apiKey||GAR.proxyToken||GAR.endpoint||GAR.jwt),now=Date.now();
+ const days=CRS.hLast&&!isNaN(Date.parse(CRS.hLast))?Math.min(28,Math.max(7,Math.ceil((now-Date.parse(CRS.hLast))/864e5)+2)):28;
+ const chunks=[];for(let e=0;e<days;e+=7){const end=new Date(now-e*864e5),start=new Date(Math.max(now-(days-1)*864e5,end.getTime()-6*864e5));chunks.push([start,end])}
+ const touched=new Set(),shapes=[];
+ const put=(date,patch)=>{if(date>hToday())return;const cur=HEALTH.days[date];if(garOn&&cur&&!cur.smp){const q={};for(const k in patch)if(cur[k]==null)q[k]=patch[k];patch=q}if(Object.keys(patch).length&&hSet(date,patch))touched.add(date)};
+ for(const [re,kind] of [[/^querysleepoverview$/i,'sleep'],[/^querysleephrv$/i,'hrv'],[/^queryrestingheartrate$/i,'rhr'],[/^querydailyhealthdata$/i,'daily']]){
+  const t=tools.find(x=>re.test(x.name));if(!t)continue;
+  const P=(t.inputSchema&&t.inputSchema.properties)||{},calls=[];
+  if('startDate' in P)chunks.forEach(([s0,e0])=>{const a={};Object.keys(P).forEach(k=>{if(k==='startDate')a[k]=crsYmd(s0);else if(k==='endDate')a[k]=crsYmd(e0);else if(k==='days')a[k]=7});calls.push(a)});
+  else if('days' in P)calls.push({days},{days:7});else calls.push({});
+  let got=0,first='';
+  for(const args of calls){let r;try{r=await crsCall(t.name,args)}catch(e){first=first||'오류 '+crsClean(e&&e.message||e).slice(0,60);continue}
+   const tx=crsText(r);if(!first)first=tx.replace(/\s+/g,' ').replace(/\d/g,'#').slice(0,140);if(r&&r.isError)continue;
+   let rows=crsDays(tx);
+   if(!rows.length)rows=crsItems(crsPayload(r)).map(x=>{const fl=crsFlat(x),dv=Object.values(fl).map(String).find(v=>/^(19|20)\d\d-?\d\d-?\d\d/.test(v));if(!dv)return null;const ds=dv.replace(/-/g,'').slice(0,8);return {date:`${ds.slice(0,4)}-${ds.slice(4,6)}-${ds.slice(6,8)}`,kv:fl}}).filter(Boolean);
+   let k=0;rows.forEach(rw=>{const p=crsHPatch(rw.kv,kind);if(Object.keys(p).length){put(rw.date,p);k++}});got+=k;
+   if(!('startDate' in P)&&k)break}
+  shapes.push(`${t.name} ${got}일${got?'':first?` · 모양 ${first}`:''}`)}
+ if(touched.size){healthSave();CACHE.clear()}
+ CRS.hLast=new Date().toISOString();D.health=shapes.join(' / ')||'건강 도구 없음';return touched.size}
 /* 앱을 열 때 자동 확인(3시간 간격, 실패하면 간격을 늘림) */
 function crsAuto(){if(!CRS.auto||!crsLinked()||CRS_BUSY||CRS_LOGIN||!NATIVE||navigator.onLine===false||document.visibilityState!=='visible')return;
  const gap=Math.min(3*3600000*Math.pow(2,Math.min(CRS.fail||0,3)),24*3600000);if(Date.now()-(CRS.lastTry||0)>=gap)crsSync({silent:true})}
@@ -8383,7 +8556,7 @@ function crsCardHTML(){
  <details class="more" style="margin-top:8px"><summary>알아 두면 좋은 점</summary><ul class="clean small">
  <li><span class="k">①</span><span>시계 기록이 <b>코로스 앱에 동기화</b>돼 있어야 받아 와요. 방금 한 운동이 안 보이면 코로스 앱을 열어 동기화한 뒤 다시 눌러 주세요.</span></li>
  <li><span class="k">②</span><span>같은 시간에 같은 종목이 여러 기록으로 있으면 <b>가민 → 코로스 → 삼성 헬스</b> 순으로 앞선 기록만 남겨요.</span></li>
- <li><span class="k">③</span><span>받는 값은 운동 요약(종목 · 시간 · 거리 · 심박 · 칼로리 · 오르막)이에요. GPS 경로는 코로스 앱에서 GPX·FIT로 내보내 ‘백업 · 파일’로 넣어 주세요.</span></li>
+ <li><span class="k">③</span><span>운동 목록과 함께 수면 · 수면 HRV · 안정 심박 · 걸음 수를 건강 탭에 넣어요. 운동을 열면(가져온 직후에는 최근 8건) 코로스 원본 파일을 받아 시간별 심박 · 페이스 · 랩 · GPS 경로를 채워요. 코로스는 원본 파일을 24시간에 50개까지만 주어서, 넘으면 다음 날 이어 받아요.</span></li>
  <li><span class="k">④</span><span>코로스 공식 연결은 개인 개발자용 서비스예요. 코로스가 방식을 바꾸면 가져오기가 멈출 수 있어요. 그럴 때는 아래 ‘응답 구조’ 내용을 알려 주세요.</span></li>
  <li><span class="k">⑤</span><span>로그인 정보(토큰)는 이 기기에만 저장되고 화면이나 백업 파일에는 나오지 않아요. ‘연결 끊기’를 누르면 지워져요.</span></li></ul></details>
  ${CRS.diag?`<details class="more" style="margin-top:6px"><summary>응답 구조 보기 <span class="dim">(항목 이름만 · 값은 없음)</span></summary><pre class="rep" style="font-size:12.5px;max-height:220px;margin-top:6px">${esc(CRS.diag)}</pre></details>`:''}</div>`}
