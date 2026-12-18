@@ -8225,7 +8225,15 @@ function crsFlat(o){const f={};(function w(v,d){if(!v||typeof v!=='object'||Arra
  Object.keys(v).forEach(k=>{const x=v[k],lk=k.toLowerCase().replace(/[_\s-]/g,'');if(x&&typeof x==='object'&&!Array.isArray(x))w(x,d+1);else if(!(lk in f)&&x!=null&&x!=='')f[lk]=x})})(o,0);return f}
 const crsGet=(f,list)=>{for(const k of list)if(k in f)return [k,f[k]];return [null,undefined]};
 function crsTime(v){if(v==null||v==='')return NaN;
- if(typeof v==='string'){const t=v.trim();if(/^\d{8}$/.test(t))return new Date(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),12).getTime();
+ if(typeof v==='string'){let t=v.trim();if(/^\d{8}$/.test(t))return new Date(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),12).getTime();
+  /* yyyyMMddHHmm(ss) */
+  let m=/^((?:19|20)\d\d)(0[1-9]|1[0-2])([0-3]\d)([0-2]\d)([0-5]\d)([0-5]\d)?$/.exec(t);if(m)return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)).getTime();
+  /* 2026/12/17 07:30, 2026.12.17 07:30:00, 2026-12-17 07:30:00 +0800 */
+  m=/^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?\s*(Z|[+\-]\d{2}:?\d{2}|GMT[+\-]?\d*|UTC)?$/i.exec(t);
+  if(m){const tz=m[7]?String(m[7]).toUpperCase().replace(/^(GMT|UTC)$/,'Z').replace(/^(GMT|UTC)([+\-])(\d{1,2})$/,(x,a,b,c)=>b+String(c).padStart(2,'0')+':00').replace(/^([+\-]\d{2})(\d{2})$/,'$1:$2'):'';
+   if(!m[4])return new Date(+m[1],+m[2]-1,+m[3],12).getTime();
+   if(tz&&/^(Z|[+\-]\d{2}:\d{2})$/.test(tz))return Date.parse(`${m[1]}-${p2(+m[2])}-${p2(+m[3])}T${p2(+m[4])}:${m[5]}:${m[6]||'00'}${tz}`);
+   return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)).getTime()}
   if(/^\d{9,13}(\.\d+)?$/.test(t))return crsTime(+t);const d=Date.parse(/^\d{4}-\d\d-\d\d \d/.test(t)?t.replace(' ','T'):t);return d}
  if(typeof v==='number'){if(v>1e12)return v;if(v>1e9)return v*1000;if(v>19000101&&v<21001231)return crsTime(String(Math.round(v)))}
  return NaN}
@@ -8243,18 +8251,29 @@ function crsSportOf(v,name){const n=+v;
   300:['swim'],301:['swim'],400:['crossfit','cardio'],401:['crossfit','cardio'],402:['strength'],800:['climb'],801:['climb'],900:['walk'],10000:['tri'],10001:['tri']}[n];
   if(S)return S;if(n>=100&&n<200)return ['run'];if(n>=200&&n<300)return ['bike'];if(n>=300&&n<400)return ['swim']}
  const g=guessSport(String(v||'')+' '+String(name||''));return [g||'other']}
+let CRS_WHY='';
+/* 진단용: 값의 모양만(숫자 #, 글자 a) */
+const crsMask=v=>String(v).slice(0,24).replace(/\d/g,'#').replace(/[A-Za-z\u00C0-\uFFFF]/g,'a');
 const CRS_IDK=['labelid','activityid','sportid','recordid','workoutid','id'],CRS_STK=['starttime','starttimestamp','starttimegmt','starttimelocal','startdatetime','startdate','begintime','start','date','day'];
+const crsOkT=t=>isFinite(t)&&t>946684800000&&t<4102444800000;
+/* 시작 시각: 알려진 이름 → 없으면 시간·날짜 항목 아무거나, 날짜만 있으면 따로 온 HH:mm과 합칩니다 */
+function crsStartOf(f){let t0=crsTime(crsGet(f,CRS_STK)[1]);
+ if(!crsOkT(t0)){t0=NaN;for(const k of Object.keys(f)){if(!/(time|date|day)/.test(k)||/(end|total|duration|moving|elapsed|pace|zone|sport)/.test(k))continue;const t=crsTime(f[k]);if(crsOkT(t)){t0=t;break}}}
+ if(crsOkT(t0)&&new Date(t0).getHours()===12&&new Date(t0).getMinutes()===0){for(const k of Object.keys(f)){const m=/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(f[k]).trim());if(m&&/(start|begin|time)/.test(k)&&!/(total|duration|moving|elapsed|pace)/.test(k)){const d=new Date(t0);d.setHours(+m[1],+m[2],+(m[3]||0),0);t0=d.getTime();break}}}
+ return crsOkT(t0)?t0:NaN}
 function crsToAct(it){
  const f=crsFlat(it);
  const [,idv]=crsGet(f,CRS_IDK);
- const [,sv]=crsGet(f,CRS_STK);
+ const [sk,sv]=crsGet(f,CRS_STK);
  const [,ev]=crsGet(f,['endtime','endtimestamp','enddatetime','enddate','end']);
- let t0=crsTime(sv),t1=crsTime(ev);if(!isFinite(t0))return null;
+ let t0=crsStartOf(f),t1=crsTime(ev);const okT=crsOkT;
+ if(!okT(t0)){CRS_WHY='time';return null}
  const [dk,dv]=crsGet(f,['totaltime','totaltimeseconds','duration','durationseconds','durationsec','durations','durationms','elapsedtime','totalduration','workouttime','movingtime','sporttime','time']);
  let dur=crsSecs(dv,dk);
+ if(!dur)for(const k of Object.keys(f)){if(/(duration|totaltime|workouttime|movingtime|elapsed)/.test(k)||/time$/.test(k)&&!/(start|end|begin|date)/.test(k)){const x=crsSecs(f[k],k);if(x>0){dur=x;break}}}
  if(isFinite(t1)&&t1>t0){const span=(t1-t0)/1000;if(!dur)dur=span;else if(dur>span*50&&dur/100<=span*1.2)dur/=100;else if(dur>span*500)dur/=1000}
  else if(dur>129600){dur=dur/100>129600?dur/1000:dur/100} /* 36시간 넘으면 1/100초·밀리초 단위로 봅니다 */
- if(!(dur>=60))return null;
+ if(!(dur>=60)){CRS_WHY='dur';return null}
  const [tk,tv]=crsGet(f,['sporttype','sportmode','activitytype','sport','type','mode','category']);
  const [,nm]=crsGet(f,['name','title','activityname','sportname']);
  const [sport,sub]=crsSportOf(tv,nm);
@@ -8273,9 +8292,9 @@ function crsToAct(it){
  const up=num(['ascent','totalascent','elevgain','elevationgain','totalelevationgain','climb']);if(up>0&&up<20000)a.elevGain=Math.round(up);
  const cd=num(['avgcadence','cadence','avgstepcadence','averagecadence']);if(cd>0&&cd<300)a.avgCadence=Math.round(cd);
  const pw=num(['avgpower','averagepower','power']);if(pw>0&&pw<2500&&sport==='bike')a.avgPower=Math.round(pw);
- const s=sanitizeAct(a);if(s)s._crsKeys=Object.keys(f);return s}
+ const s=sanitizeAct(a);if(s)s._crsKeys=Object.keys(f);else CRS_WHY='bad';return s}
 function crsDiag(o){const t=[`도구: ${o.tool||'-'} (입력: ${(o.args||[]).join(', ')||'없음'})`,`받은 항목: ${o.n||0}건${o.keys&&o.keys.length?` · 항목 이름: ${o.keys.slice(0,40).join(', ')}`:''}`];
- if(o.detail)t.push(`자세히 도구: ${o.detail}`);if(o.top)t.push(`응답 모양: ${o.top}`);if(o.calls)t.push(`목록 요청: ${o.calls}번`);
+ if(o.detail)t.push(`자세히 도구: ${o.detail}`);if(o.top)t.push(`응답 모양: ${o.top}`);if(o.calls)t.push(`목록 요청: ${o.calls}번`);if(o.why)t.push(`못 읽은 이유: ${o.why}`);if(o.fmt)t.push(`첫 항목 값 모양: ${o.fmt}`);
  if(o.shape)t.push(`글 모양(숫자는 #): ${o.shape}`);return t.join('\n').slice(0,2900)}
 const crsShape=x=>Array.isArray(x)?`배열(${x.length})`:x&&typeof x==='object'?'{'+Object.keys(x).slice(0,15).join(', ')+'}':typeof x;
 async function crsSync(o){o=o||{};
@@ -8303,12 +8322,14 @@ async function crsSync(o){o=o||{};
    const full=info.size&&arr.length>=info.size;
    if(info.page){if(!fresh||!full)break;page++;continue}
    if(!info.dated||!fresh||!full)break;
-   const ts=arr.map(x=>crsTime(crsGet(crsFlat(x),CRS_STK)[1])).filter(isFinite);if(!ts.length)break;
+   const ts=arr.map(x=>crsStartOf(crsFlat(x))).filter(isFinite);if(!ts.length)break;
    const mn=Math.min(...ts),mx=Math.max(...ts);
    if(e0.getTime()-mx<=mx-s0.getTime()){let ne=new Date(mn);if(crsYmd(ne)===crsYmd(e0))ne=new Date(e0.getTime()-864e5);if(ne<s0)break;e0=ne} /* 최근 것부터 왔으면 끝 날짜를 당깁니다 */
    else{let ns=new Date(mx);if(crsYmd(ns)===crsYmd(s0))ns=new Date(s0.getTime()+864e5);if(ns>e0)break;s0=ns}}
   D.n=items.length;if(items[0])D.keys=Object.keys(crsFlat(items[0]));
-  let acts=items.map(x=>{try{return crsToAct(x)}catch(e){return null}});
+  const R=[],toAct=x=>{CRS_WHY='';let a=null;try{a=crsToAct(x)}catch(e){CRS_WHY='err'}return a};
+  let acts=items.map((x,i)=>{const a=toAct(x);R[i]=a?'':(CRS_WHY||'bad');return a});
+  if(items[0]){const f0=crsFlat(items[0]);D.fmt=Object.keys(f0).slice(0,30).map(k=>k+'='+crsMask(f0[k])).join(', ')}
   /* 목록에 시간·거리가 빠진 항목은 자세히 도구로 한 번 더 받습니다(최대 25건) */
   if(dt){const S=dt.inputSchema||{},P=S.properties||{},req=S.required||Object.keys(P),ik=Object.keys(P).find(k=>/id$/i.test(k));let n=0;
    const num=(p,v)=>/integer|number/.test(String(p&&p.type))&&/^-?\d+(\.\d+)?$/.test(String(v))?+v:String(v);
@@ -8321,8 +8342,10 @@ async function crsSync(o){o=o||{};
     if(!ok)continue;n++;
     try{const r=await crsCall(dt.name,dargs);if(r&&r.isError)continue;
      const pay=crsPayload(r);let obj=Array.isArray(pay)?pay.find(x=>x&&typeof x==='object'):pay;if(!obj||typeof obj!=='object'||!Object.keys(obj).length){const tl=crsTextList(crsText(r));obj=tl[0]||null}
-     const merged=Object.assign({},items[i],obj&&typeof obj==='object'?crsFlat(obj):{});const b=crsToAct(merged);if(b){b.id=(a&&a.id)||b.id;acts[i]=b}}catch(e){}}}
-  const t0=start.getTime();acts=acts.filter(a=>a&&Date.parse(a.date)>=t0-864e5);
+     const merged=Object.assign({},items[i],obj&&typeof obj==='object'?crsFlat(obj):{});const b=toAct(merged);if(b)R[i]='';if(b){b.id=(a&&a.id)||b.id;acts[i]=b}}catch(e){}}}
+  const why={};R.forEach(k=>{if(k)why[k]=(why[k]||0)+1});
+  const t0=start.getTime();const before=acts.filter(Boolean).length;acts=acts.filter(a=>a&&Date.parse(a.date)>=t0-864e5);if(before>acts.length)why.old=before-acts.length;
+  const WN={time:'시작 시각 못 읽음',dur:'운동 시간 못 읽음',bad:'값이 맞지 않음',err:'읽다 오류',old:'기간 밖'};D.why=Object.keys(why).map(k=>`${WN[k]||k} ${why[k]}`).join(' · ');
   const bad=items.length-acts.length;acts.forEach(a=>{delete a._crsKeys});
   const m=mergeActs(acts);
   CRS.last=new Date().toISOString();CRS.fail=0;CRS.diag=crsDiag(D);crsSave();if(m.add||m.upd)CACHE.clear();
