@@ -8209,7 +8209,14 @@ function crsTextList(tx){if(typeof tx!=='string'||!tx.trim())return [];const L=t
  let cur=null;const push=()=>{if(cur&&Object.keys(cur).some(k=>CRS_TKEY.test(k.replace(/[\s_-]/g,''))))out.push(cur);cur=null};
  L.forEach(l=>{const t=l.replace(/\*\*/g,'').trim();if(!t){push();return}
   if(/^(#{1,6}\s|\d+[.)]\s|[-*•]\s*\S+.*\b(19|20)\d\d)/.test(t)&&!/^[-*•]\s*[^:：]{1,40}[:：]/.test(t))push();
-  const m=/^(?:[-*•]|\d+[.)])?\s*([^:：|]{1,40}?)\s*[:：]\s*(.+)$/.exec(t);if(m){cur=cur||{};const k=m[1].trim();if(!(k in cur))cur[k]=m[2].trim()}});
+  /* 코로스 글 형식: "1. Pool Swim — 2026-12-17" 같은 제목 줄 → 종목 이름·날짜 */
+  const hd=/^(?:#{1,6}\s*)?\d+[.)]\s*(.+?)\s+[—–-]{1,2}\s+((?:19|20)\d\d[-\/.]\d{1,2}[-\/.]\d{1,2}.*)$/.exec(t);
+  if(hd){push();cur={'Sport Name':hd[1].trim(),'Date':hd[2].trim()};return}
+  /* 한 줄에 여러 항목: "Duration: 45:12 | Distance: 1500 m", "Time Window: startTimestamp=… | endTimestamp=…" */
+  const add=(k,v)=>{k=String(k).trim();v=String(v).trim();if(!k||!v)return;cur=cur||{};if(!(k in cur))cur[k]=v;const e=/^([A-Za-z_][\w]{0,30})\s*=\s*(.+)$/.exec(v);if(e)add(e[1],e[2])};
+  t.replace(/^(?:[-*•]|\d+[.)])\s*/,'').split(/\s+\|\s+|\s*[|｜]\s*/).forEach(seg=>{
+   const m=/^([^:：=|]{1,40}?)\s*[:：]\s*(.+)$/.exec(seg.trim());if(m){add(m[1],m[2]);return}
+   const e=/^([A-Za-z_][\w]{0,30})\s*=\s*(.+)$/.exec(seg.trim());if(e)add(e[1],e[2])})});
  push();return out}
 function crsItems(pay){let a=crsFindList(pay);if(a.length)return a;
  const tx=typeof pay==='string'?pay:Array.isArray(pay)?pay.filter(x=>typeof x==='string').join('\n'):'';return crsTextList(tx)}
@@ -8250,7 +8257,9 @@ function crsSportOf(v,name){const n=+v;
  if(isFinite(n)&&n>0){const S={100:['run'],101:['run','treadmill'],102:['run','trail'],103:['run','track'],104:['hike'],105:['hike','mountain'],200:['bike','road'],201:['bike','indoor'],202:['bike'],203:['bike','gravel'],204:['bike','mtb'],
   300:['swim'],301:['swim'],400:['crossfit','cardio'],401:['crossfit','cardio'],402:['strength'],800:['climb'],801:['climb'],900:['walk'],10000:['tri'],10001:['tri']}[n];
   if(S)return S;if(n>=100&&n<200)return ['run'];if(n>=200&&n<300)return ['bike'];if(n>=300&&n<400)return ['swim']}
- const g=guessSport(String(v||'')+' '+String(name||''));return [g||'other']}
+ const nm=String(v||'')+' '+String(name||''),g=guessSport(nm),l=nm.toLowerCase();
+ const sub=g==='run'?(/treadmill|indoor|트레드밀|실내/.test(l)?'treadmill':/trail|트레일/.test(l)?'trail':/track|트랙/.test(l)?'track':''):g==='bike'?(/indoor|실내|trainer/.test(l)?'indoor':/gravel|그래블/.test(l)?'gravel':/mtb|mountain bike|산악/.test(l)?'mtb':/road|로드/.test(l)?'road':''):'';
+ return sub?[g,sub]:[g||'other']}
 let CRS_WHY='';
 /* 진단용: 값의 모양만(숫자 #, 글자 a) */
 const crsMask=v=>String(v).slice(0,24).replace(/\d/g,'#').replace(/[A-Za-z\u00C0-\uFFFF]/g,'a');
@@ -8271,7 +8280,7 @@ function crsToAct(it){
  const [dk,dv]=crsGet(f,['totaltime','totaltimeseconds','duration','durationseconds','durationsec','durations','durationms','elapsedtime','totalduration','workouttime','movingtime','sporttime','time']);
  let dur=crsSecs(dv,dk);
  if(!dur)for(const k of Object.keys(f)){if(/(duration|totaltime|workouttime|movingtime|elapsed)/.test(k)||/time$/.test(k)&&!/(start|end|begin|date)/.test(k)){const x=crsSecs(f[k],k);if(x>0){dur=x;break}}}
- if(isFinite(t1)&&t1>t0){const span=(t1-t0)/1000;if(!dur)dur=span;else if(dur>span*50&&dur/100<=span*1.2)dur/=100;else if(dur>span*500)dur/=1000}
+ if(isFinite(t1)&&t1>t0){const span=(t1-t0)/1000;if(!dur)dur=span;else if(/^\d{1,2}:\d{2}$/.test(String(dv).trim())&&Math.abs(dur*60-span)<Math.abs(dur-span))dur*=60; /* ‘h:mm’ 형식 */else if(dur>span*50&&dur/100<=span*1.2)dur/=100;else if(dur>span*500)dur/=1000}
  else if(dur>129600){dur=dur/100>129600?dur/1000:dur/100} /* 36시간 넘으면 1/100초·밀리초 단위로 봅니다 */
  if(!(dur>=60)){CRS_WHY='dur';return null}
  const [tk,tv]=crsGet(f,['sporttype','sportmode','activitytype','sport','type','mode','category']);
@@ -8282,7 +8291,7 @@ function crsToAct(it){
  if(dist>0){const v=dist/dur;if(v>40&&sport!=='bike'||v>60)dist/=100; /* 센티미터 */
   else if(dist<500&&(v<0.05||dur>600&&v<0.2&&sport!=='swim'))dist*=1000} /* km */
  const id=String(idv!=null?idv:hashStr(t0+'|'+sport)).replace(/[^\w.:\-]/g,'').slice(0,60)||String(hashStr(t0+'|'+sport));
- const a={id:'cr'+id,source:'coros',name:String(nm&&typeof nm==='string'?nm:`${SP(sport).n} · 코로스`).slice(0,80),sport,date:new Date(t0).toISOString(),
+ const a={id:'cr'+id,source:'coros',name:String((()=>{const [,t]=crsGet(f,['name','title','activityname']),[,lc]=crsGet(f,['location','locationname','place']);return t&&typeof t==='string'?t:lc&&typeof lc==='string'?lc:`${SP(sport).n} · 코로스`})()).slice(0,80),sport,date:new Date(t0).toISOString(),
   indoor:/^(treadmill|indoor)$/.test(sub||'')||sport==='strength'||sport==='crossfit'||sport==='climb',distance:Math.round(dist||0),duration:Math.round(dur),notes:'코로스(직접 연결) 불러오기 기록',updated:Date.now()};
  if(sub&&SUB_N[sub])a.sub=sub;
  const num=l=>{const [,v]=crsGet(f,l);const n=parseFloat(v);return isFinite(n)?n:0};
