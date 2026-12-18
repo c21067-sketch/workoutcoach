@@ -175,8 +175,13 @@ tbody tr{cursor:pointer}
 .dpop .pn>.card{background:none;border:0;box-shadow:none;padding:0;margin:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 .dpop .pn>.card::before{display:none}
 .dpop .pn>.card>h3{padding-right:54px}
-.dchips{flex-wrap:wrap;overflow:visible;gap:8px;margin:2px 0 12px}
-.dchip .ddot{width:8px;height:8px;border-radius:50%;background:#3fb950;display:inline-block;margin-left:2px;box-shadow:0 0 0 2px rgba(63,185,80,.22)}
+.dlist{margin:2px 0 14px}
+.ditem{align-items:center}
+.ditem .bar{align-self:stretch}
+.ditem .meta span{white-space:normal}
+.ditem .dgo{flex:none;font-size:22px;color:var(--tx3);padding:0 2px}
+.ditem b .ddot{vertical-align:middle;margin-left:6px}
+.ditem .ddot{width:8px;height:8px;border-radius:50%;background:#3fb950;display:inline-block;margin-left:2px;box-shadow:0 0 0 2px rgba(63,185,80,.22)}
 .step{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .step .n{width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
 /* fab */
@@ -8295,30 +8300,30 @@ document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='
  팝업은 본문(views) 밖 맨 위에 붙여, 데이터 화면을 다시 그릴 때마다 같은 내용으로 다시 그립니다.
 ============================================================ */
 let DPOP=null;
+const nSrc=k=>ACTS.filter(a=>a.source===k).length,dLast=t=>t?` · 마지막 ${ago(t)}`:'',dN=(n,u)=>n?` · ${u||'운동'} ${n}건`:'';
+/* [키, 아이콘, 이름, 연결됨?, 팝업 내용, 색, 상태 한 줄] */
 const DSRC=[
- ['garmin','⌚','가민',()=>garReady(),()=>garCardHTML()],
- ['coros','🧭','코로스',()=>crsLinked(),()=>crsCardHTML()],
- ['strava','🟧','스트라바',()=>stvLinked(),()=>stvCardHTML()],
- ['nrc','👟','나이키 런',()=>ACTS.some(a=>a.source==='nrc'),()=>nrcCardHTML()],
- ['hc','💚','헬스 커넥트',()=>!!SRC.hc.last,()=>hcCardHTML()],
- ['kma','🌤️','기상청 날씨',()=>!!String(WXC.kmaKey||'').trim(),()=>kmaSetHTML()],
- ['map','🗺','지도',()=>!!MAPC.vkey,()=>mapSetHTML()],
- ['llm','✨','AI 코치',()=>llmReady(),()=>llmSetCardHTML()]];
+ ['garmin','⌚','가민 커넥트',()=>garReady(),()=>garCardHTML(),'#1d8fd8',()=>garReady()?`연결됨${dLast(GAR.last)}${dN(nSrc('garmin'))}`:'Personal API 키를 넣어 연결'],
+ ['coros','🧭','코로스',()=>crsLinked(),()=>crsCardHTML(),'#e03a3e',()=>CRS_LOGIN?'코로스 로그인 기다리는 중…':CRS_BUSY?'기록 받는 중…':crsLinked()?`연결됨${dLast(CRS.last)}${dN(nSrc('coros'))}`:'코로스 로그인으로 바로 연결'],
+ ['strava','🟧','스트라바',()=>stvLinked(),()=>stvCardHTML(),'#fc4c02',()=>STV_BUSY?'받는 중…':stvLinked()?`API 연결됨${dLast(SRC.strava.last)}${dN(nSrc('strava'))}`:nSrc('svfile')?`파일로 가져옴${dN(nSrc('svfile'))}`:'API 코드로 연결하거나 파일로 가져오기'],
+ ['nrc','👟','나이키 런 클럽',()=>nSrc('nrc')>0,()=>nrcCardHTML(),'#9aa3ad',()=>nSrc('nrc')?`러닝 ${nSrc('nrc')}건 가져옴`:'내보낸 파일로 가져오기'],
+ ['hc','💚','헬스 커넥트 · 삼성 헬스',()=>!!SRC.hc.last,()=>hcCardHTML(),'#3fb950',()=>HC_BUSY?'받는 중…':!hcHas()?(NATIVE?'플러그인 필요':'안드로이드 앱 전용'):SRC.hc.last?`연결됨${dLast(SRC.hc.last)}${dN(nSrc('hc'))}`:'권한을 허용하면 연결'],
+ ['kma','🌤️','기상청 날씨',()=>!!String(WXC.kmaKey||'').trim(),()=>kmaSetHTML(),'#4aa3ff',()=>String(WXC.kmaKey||'').trim()?(WX&&WX.src==='kma'?'기상청 동네예보 사용 중':'인증키 입력됨'):'지금은 Open-Meteo 예보 사용 중'],
+ ['map','🗺','지도 · 브이월드',()=>!!MAPC.vkey,()=>mapSetHTML(),'#2bb673',()=>MAPC.vkey?'브이월드 지도 연결됨':'지금은 OpenStreetMap 사용 중'],
+ ['llm','✨','AI 코치',()=>llmReady(),()=>llmSetCardHTML(),'#a78bfa',()=>llmReady()?`${(LLM_PROV[LLM.provider]||{}).n||'외부 AI'} 연결됨`:'지금은 내장 분석 사용 중']];
 const DTOOL=[
- ['backup','📂','백업 · 파일',()=>false,()=>bkCardHTML()],
- ['sample','🧪','샘플 데이터',()=>ACTS.some(a=>a.sampleKey),()=>smpCardHTML()],
- ['store','💾','저장 현황',()=>false,()=>storeCardHTML()]];
+ ['backup','📂','백업 · 파일 가져오기',()=>false,()=>bkCardHTML(),'#c9a227',()=>LAST_IMPORT?`최근 가져오기 ${LAST_IMPORT}`:'JSON 내보내기 · FIT·GPX·CSV 가져오기'],
+ ['sample','🧪','샘플 데이터',()=>ACTS.some(a=>a.sampleKey),()=>smpCardHTML(),'#8b949e',()=>{const n=ACTS.filter(a=>a.sampleKey).length;return n?`샘플 ${n}개 들어 있음`:'앱을 둘러볼 때 불러오기'}],
+ ['store','💾','저장 현황',()=>false,()=>storeCardHTML(),'#6e7a86',()=>`활동 ${ACTS.length}개 · 약 ${nf(storageKB())}KB · 이 기기에만 저장`]];
 const dFind=k=>DSRC.concat(DTOOL).find(x=>x[0]===k);
-function dChip(x){let on=false;try{on=!!x[3]()}catch(e){}
- return `<button class="chip dchip${on?' ok':''}" data-act="dpop" data-v="${x[0]}" aria-haspopup="dialog">${x[1]} ${x[2]}${on?'<i class="ddot" aria-label="연결됨"></i>':''}</button>`}
+function dChip(x){let on=false,st='';try{on=!!x[3]()}catch(e){}try{st=x[6]()}catch(e){}
+ return `<button class="act ditem${on?' ok':''}" data-act="dpop" data-v="${x[0]}" aria-haspopup="dialog"><span class="bar" style="background:${x[5]}"></span><span class="ic">${x[1]}</span><span class="grow"><b>${esc(x[2])}${on?'<i class="ddot" aria-label="연결됨"></i>':''}</b><span class="meta"><span>${esc(st)}</span></span></span><span class="dgo" aria-hidden="true">›</span></button>`}
 function dTilesHTML(){
- const busy=[CRS_BUSY||CRS_LOGIN?'코로스':'',STV_BUSY?'스트라바':'',HC_BUSY?'헬스 커넥트':''].filter(Boolean);
- return `<div class="keyhead"><b>🔑 연결 · API 키</b><span class="small dim">아이콘을 누르면 연결 화면이 열려요 · 초록 점은 연결된 곳</span></div>
- <div class="chips dchips">${DSRC.map(dChip).join('')}</div>
- ${busy.length?`<div class="small dim" style="margin:2px 0 8px"><span class="spin"></span> ${busy.join(' · ')}에서 받는 중…</div>`:''}
+ return `<div class="keyhead"><b>🔑 연결 · API 키</b><span class="small dim">누르면 연결 화면이 열려요 · 초록 점은 연결된 곳</span></div>
+ <div class="dlist">${DSRC.map(dChip).join('')}</div>
  <div class="keyhead"><b>📂 기록 가져오기 · 백업</b></div>
- <div class="chips dchips">${DTOOL.map(dChip).join('')}</div>
- ${LAST_IMPORT&&DPOP!=='backup'?`<div class="note" role="status" style="margin:6px 0 0"><span class="grow">${esc(LAST_IMPORT)}</span></div>`:''}`}
+ <div class="dlist">${DTOOL.map(dChip).join('')}</div>
+ `}
 function dPopEl(){let d=$('#dPop');if(!d){d=document.createElement('div');d.id='dPop';d.className='sheet dpop';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');document.body.appendChild(d)}return d}
 function dPopPaint(){const d=dPopEl(),x=DPOP&&dFind(DPOP);
  if(!x||UI.tab!=='manage'||UI.manage!=='data'){if(d.classList.contains('open')){d.classList.remove('open');d.innerHTML=''}return}
