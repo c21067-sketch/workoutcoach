@@ -1026,6 +1026,7 @@ function segsOf(a){
  return (a.segments||[]).map(s=>({...s,sport:a.sport}));
 }
 function trackCum(tr){if(tr._cum)return tr._cum;const c=[0];for(let i=1;i<tr.length;i++)c.push(c[i-1]+hav(tr[i-1],tr[i]));Object.defineProperty(tr,'_cum',{value:c,enumerable:false});return c}
+const devName=a=>a.garminId||a.source==='garmin'?'가민':({coros:'코로스',strava:'스트라바',svfile:'스트라바',hc:'삼성 헬스',nrc:'나이키 런'})[a.source]||'기기';
 function hrSamples(a){
  if(a.hh&&a.hh.length>2){const o=[],b=a.hh[0];for(let i=1;i<a.hh.length;i++)if(a.hh[i]>0)o.push([a.hh[i],b+i-1]);if(o.length)return o} /* [초, 심박] — 원본 파일의 초 단위 심박 분포 */
  const tr=a.track;
@@ -1135,7 +1136,7 @@ function analyze(a){
  const dv={};if(a.aerobicTE!=null)dv.aerTE=r1(+a.aerobicTE);if(a.anaerobicTE!=null)dv.anTE=r1(+a.anaerobicTE);if(a.load!=null)dv.load=+a.load;if(a.staminaEnd!=null)dv.stamina=+a.staminaEnd;
  const dev=Object.keys(dv).length?dv:null;
  const R={dur,dist,avgHr,maxHr,zones,zT,tiz,tT,hsT,vt,load,srpe,kcal,rpe,pctMax,pctInt,hrr,dev,drift,speed,ei,spikes,elev,avgPower,sg};
- R.devN=a.source==='coros'?'코로스':'가민';
+ R.devN=devName(a);
  if(hs.avgOnly){R.flat=1;R.hsF=hsT;R.hsT=0;R.spikes=null} /* 시간별 심박이 없으면 존·3존 분포·Z5 도달을 지어내지 않습니다 */
  const ctx={e1rm:{}};
  if(a.sport==='swim')R.swim=specSwim(a,sg,R);
@@ -1509,7 +1510,7 @@ function diagnose(a,R){
  if(R.climb){const c=R.climb;add('info',`완등 ${c.sends}/${c.att}시도 (${Math.round(c.rate*100)}%) · 최고 완등 ${c.best||'—'} · 벽 위 ${fmtDur(c.wall)}`);
  add(c.fatigue>=70?'warn':'info',`등반 부하 지수 ${c.fatigue}% (등급·시도 수·벽 위 시간으로 만든 앱 자체 지표)${c.fatigue>=70?' — 손가락·전완 고부하 훈련은 48시간 뒤로':''}`)}
  if(pm){add('info',`평균 강도 여유심박(HRR)의 ${Math.round(R.hrr*100)}% (HRmax의 ${Math.round(pm)}%) · 훈련 부하 TRIMP ${R.load}${R.srpe!=null?` · sRPE ${R.srpe}`:''}`)}
- if(R.dev&&(R.dev.aerTE!=null||R.dev.anTE!=null))add('info',`가민 훈련 효과: 유산소 ${R.dev.aerTE??'—'} · 무산소 ${R.dev.anTE??'—'}${R.dev.load!=null?` · 가민 부하 ${Math.round(R.dev.load)}`:''} (기기 기록값)`);
+ if(R.dev&&(R.dev.aerTE!=null||R.dev.anTE!=null))add('info',`${R.devN||'가민'} 훈련 효과: 유산소 ${R.dev.aerTE??'—'} · 무산소 ${R.dev.anTE??'—'}${R.dev.load!=null?` · ${R.devN||'가민'} 부하 ${Math.round(R.dev.load)}`:''} (기기 기록값)`);
  if(['strength','crossfit','climb'].includes(a.sport)&&R.rpe==null)add('info','근력·간헐 운동은 심박 기반 부하(TRIMP)가 실제보다 낮게 나와요. 위에서 RPE를 누르면 세션 RPE 부하(RPE × 분, Foster 2001)를 함께 보여 드려요.');
  return D;
 }
@@ -1921,8 +1922,28 @@ function fromNRC(item,fname){
  if(ct){const b=fromTrack({name:a.name,sport:'run',date:a.date,track:ct});a.track=b.track;if(!a.segments)a.segments=b.segments;if(!a.distance)a.distance=b.distance;if(!a.duration)a.duration=b.duration;if(!a.avgHr&&b.avgHr){a.avgHr=b.avgHr;a.maxHr=b.maxHr}}
  }
  }
- return sanitizeAct(a);
+ const out=sanitizeAct(a);
+ if(out&&Array.isArray(item.metrics)){try{const C=nrcChans(item.metrics,out.distance),p=C&&ptsBuild(out,C);
+  if(p){['hh','mt','st'].forEach(k=>{if(p.act[k])out[k]=p.act[k]});if(p.act.gps)out.gps=1;Object.defineProperty(out,'_newDet',{value:p.det,configurable:true})}}catch(e){}}
+ return out;
 }
+/* NRC 원본의 metrics(구간별 값) → 채널. 거리는 구간 값(km)을 더해 누적 거리로, 걸음 수는 분당 걸음(케이던스)으로 바꿉니다. */
+function nrcChans(metrics,total){
+ const by={},un={};metrics.forEach(x=>{if(x&&x.type&&Array.isArray(x.values)){by[x.type]=x.values;un[x.type]=String(x.unit||'').toUpperCase()}});
+ const t1=v=>+(v&&(v.end_epoch_ms||v.start_epoch_ms))/1000,t0=v=>+(v&&(v.start_epoch_ms||v.end_epoch_ms))/1000;
+ const ser=(k,f)=>(by[k]||[]).map(v=>{const t=t1(v),y=f?f(v):+(v&&v.value);return t>0&&isFinite(y)?[t,y]:null}).filter(Boolean);
+ const C={hr:ser('heart_rate'),al:ser('elevation'),ds:[],sp:[],cd:[],ll:[]};
+ const la=by.latitude,lo=by.longitude;if(la&&lo){const n=Math.min(la.length,lo.length);for(let i=0;i<n;i++){const t=t1(la[i]);if(t>0)C.ll.push([t,+la[i].value,+lo[i].value])}}
+ if(by.distance&&by.distance.length){const u=un.distance,mul=/^MI/.test(u)?1609.344:u==='M'||u==='METERS'?1:1000,vs=by.distance.filter(v=>v&&isFinite(+v.value)&&+v.value>=0).sort((x,y)=>t0(x)-t0(y));
+  if(vs.length>1){let mono=true;for(let i=1;i<vs.length;i++)if(+vs[i].value<+vs[i-1].value)mono=false;
+   const sumv=vs.reduce((s,v)=>s+v.value*mul,0),lastv=vs[vs.length-1].value*mul;
+   const cum=mono&&(total>0?Math.abs(lastv-total)<Math.abs(sumv-total):sumv>lastv*3); /* 누적 값으로 온 경우 */
+   let c=0;if(!cum)C.ds.push([t0(vs[0]),0]);vs.forEach(v=>{c=cum?v.value*mul:c+v.value*mul;C.ds.push([t1(v),c])})}}
+ if(!C.ds.length){const u=un.speed||'',k=/MPH/.test(u)?0.44704:/M_?S|MPS/.test(u)?1:1/3.6;
+  C.sp=ser('speed',v=>+v.value*k).filter(p=>p[1]>=0&&p[1]<40);
+  if(!C.sp.length)C.sp=ser('pace',v=>{const m=+v.value;return m>1.5&&m<60?(/MI/.test(un.pace||'')?1609.344:1000)/(m*60):NaN}).filter(p=>isFinite(p[1]))}
+ C.cd=(by.steps||[]).map(v=>{const d=(t1(v)-t0(v))/60,n=+(v&&v.value);return d>=5/60&&n>=0?[t1(v),n/d]:null}).filter(p=>p&&p[1]>=60&&p[1]<=250);
+ return C}
 /* CSV: 따옴표 안의 쉼표·줄바꿈을 지키며 행으로 나눕니다 (가민 커넥트 CSV는 "1,500" 같은 값이 있습니다) */
 function csvRows(text){
  text=text.replace(/^﻿/,'');
@@ -3212,6 +3233,43 @@ function detApply(a,p){
  if(!a.duration&&f.duration)a.duration=f.duration;if(!a.distance&&f.distance)a.distance=f.distance;
  a.updated=Date.now()}
 async function detStore(a,p){detApply(a,p);try{await DB.put('det',a.id,p.det)}catch(e){}detAttach(a,p.det)}
+/* 경로·스트림·심박 표본처럼 FIT가 아닌 시계열 → 시간별 상세(그래프·존·페이스 변동).
+   채널마다 따로 받습니다: C={hr,ds,sp,cd,al,pw:[[초,값]…], ll:[[초,위도,경도]…]}. 표본 사이가 3분을 넘으면 그 사이는 비워 둡니다(지어내지 않음). */
+const PTS_GAP=180,pNum=v=>v!=null&&v!==''&&isFinite(v);
+function ptsClean(arr,lo,hi){const o=[];(arr||[]).filter(p=>p&&pNum(p[0])&&pNum(p[1])&&(lo==null||(+p[1]>=lo&&+p[1]<=hi))).sort((x,y)=>x[0]-y[0]).forEach(p=>{if(o.length&&p[0]<=o[o.length-1][0])return;o.push(p.map(Number))});return o}
+function ptsAt(arr,lin){let j=0;return t=>{const n=arr.length;if(!n||t<arr[0][0]||t>arr[n-1][0])return NaN;while(j<n-1&&arr[j+1][0]<=t)j++;const p=arr[j],q=arr[Math.min(j+1,n-1)];
+ if(t!==p[0]&&q[0]-p[0]>PTS_GAP)return NaN;return lin&&q!==p&&q[0]>p[0]?p[1]+(q[1]-p[1])*(t-p[0])/(q[0]-p[0]):p[1]}}
+function ptsSeries(C){
+ const ch={hr:ptsClean(C.hr,30,240),ds:ptsClean(C.ds,0,1e6),sp:ptsClean(C.sp,0,40),cd:ptsClean(C.cd,1,299),al:ptsClean(C.al,-500,9000),pw:ptsClean(C.pw,1,2999)};
+ const ll=(C.ll||[]).filter(p=>p&&pNum(p[0])&&pNum(p[1])&&pNum(p[2])&&Math.abs(p[1])<=90&&Math.abs(p[2])<=180&&(+p[1]||+p[2])).map(p=>p.map(Number)).sort((x,y)=>x[0]-y[0]);
+ if(!ch.ds.length&&ll.length>1){let c=0;const o=[[ll[0][0],0]];for(let i=1;i<ll.length;i++){const dt=ll[i][0]-ll[i-1][0];if(dt<=0)continue;c+=hav([ll[i-1][1],ll[i-1][2]],[ll[i][1],ll[i][2]]);o.push([ll[i][0],c])}ch.ds=ptsClean(o,0,1e6)}
+ /* 거리 값이 줄어드는 자리(기기 재설정 등)는 버립니다 */
+ if(ch.ds.length){const o=[ch.ds[0]];for(const p of ch.ds)if(p[1]>=o[o.length-1][1]&&p!==ch.ds[0])o.push(p);ch.ds=o}
+ const all=[...Object.values(ch),ll].filter(a=>a.length);if(!all.length)return null;
+ const T0=Math.min(...all.map(a=>a[0][0])),T1=Math.max(...all.map(a=>a[a.length-1][0]));if(!(T1-T0>=60))return null;
+ const g=Math.max(1,Math.ceil((T1-T0)/14400)),n=Math.floor((T1-T0)/g)+1,F=()=>new Float32Array(n).fill(NaN);
+ const S={n,t:new Float64Array(n),hr:new Uint8Array(n),sp:F(),cd:F(),al:F(),pw:new Uint16Array(n),ds:F(),la:new Float64Array(n).fill(NaN),lo:new Float64Array(n).fill(NaN),tp:F(),
+  vo:F(),gct:F(),vr:F(),sl:F(),rr:F(),gr:F(),vs:F(),lrb:F(),gctb:F(),te:F(),ps:F(),ct:F()};
+ const f={hr:ptsAt(ch.hr),ds:ptsAt(ch.ds,true),sp:ptsAt(ch.sp),cd:ptsAt(ch.cd),al:ptsAt(ch.al,true),pw:ptsAt(ch.pw)};
+ for(let i=0;i<n;i++){const t=T0+i*g;S.t[i]=t;
+  const h=f.hr(t);if(h>0)S.hr[i]=Math.round(h);S.ds[i]=f.ds(t);S.sp[i]=f.sp(t);S.cd[i]=f.cd(t);S.al[i]=f.al(t);const w=f.pw(t);if(w>0)S.pw[i]=Math.round(w)}
+ ll.forEach(p=>{const i=Math.round((p[0]-T0)/g);if(i>=0&&i<n){S.la[i]=p[1];S.lo[i]=p[2]}});
+ /* 속도가 따로 없으면 거리 변화(앞뒤 약 5초)로 계산 */
+ if(!ch.sp.length&&ch.ds.length){const w=Math.max(1,Math.round(5/g));for(let i=0;i<n;i++){const a=Math.max(0,i-w),b=Math.min(n-1,i+w);
+  if(isNaN(S.ds[i])||isNaN(S.ds[a])||isNaN(S.ds[b])||b===a)continue;const v=(S.ds[b]-S.ds[a])/((b-a)*g);if(v>=0&&v<40)S.sp[i]=v}}
+ return S}
+/* 시계열 → {act:요약(hh·mt·st·gps), det} (저장은 하지 않음) */
+function ptsBuild(a,C){const S=ptsSeries(C);if(!S)return null;
+ if(!S.hr.some(v=>v>0)&&!S.sp.some(v=>v>0))return null;
+ const dig=fitDigest(S,a.duration),det=fitDetail(S);det.src='pts';
+ return {act:Object.assign({},dig,{gps:det.trk?1:0}),det}}
+/* 기록에 바로 반영(가민·코로스처럼 다시 받을 곳이 없는 기록: det 표시는 그대로 두어 언제든 다시 만들 수 있게) */
+async function ptsDetStore(a,C){const p=ptsBuild(a,C);if(!p)return null;const prev=a.det;
+ await detStore(a,p);if(prev==null)delete a.det;else a.det=prev;return p.det}
+/* GPS 경로([위도,경도,고도,초,심박,케이던스]) → 채널 */
+function trackChans(a){const tr=a.track;if(!Array.isArray(tr)||tr.length<20)return null;const t0=0,elOk=tr.some(p=>p[2]);
+ return {ll:tr.map(p=>[t0+(+p[3]||0),p[0],p[1]]),hr:tr.filter(p=>p[4]>0).map(p=>[t0+(+p[3]||0),p[4]]),cd:tr.filter(p=>p[5]>0).map(p=>[t0+(+p[3]||0),p[5]]),al:elOk?tr.map(p=>[t0+(+p[3]||0),p[2]]):[]}}
+const PTS_NO=new Set(),ptsCan=a=>!!a&&!a._det&&!a.sampleKey&&!PTS_NO.has(a.id)&&Array.isArray(a.track)&&a.track.length>=20&&(!detSrc(a)||a.det==='x');
 /* 가민에서 활동 원본 파일(ZIP 안의 FIT)을 받아 풀기. 파일이 없는 활동(직접 입력 등)은 다시 묻지 않도록 표시해 둡니다. */
 const detSrc=a=>a.garminId?'gar':a.crsLabel&&a.source==='coros'?'crs':'';
 const detLive=a=>{const k=detSrc(a);return k==='gar'?garReady():k==='crs'?crsLinked():false};
@@ -3260,6 +3318,7 @@ async function detOpen(a,where){
  msg(`${detSrcN(cur)}에서 시간별 기록과 경로를 받는 중…`,'busy');
  try{if(!isC)await garPace();d=await detFetch(cur);changed=true;if(!d&&isC)DET_TRIED.add(id)}
  catch(e){DET_TRIED.add(id);DET_ERR.set(id,e.message);if(e.kind==='oldworker')DET_NO=e.message;saveActs();if(here())render();return}}
+ if(!d&&ptsCan(cur)){try{d=await ptsDetStore(cur,trackChans(cur));if(d)changed=true}catch(e){}if(!d)PTS_NO.add(id)} /* GPX·스트라바·NRC 경로 → 시간별 그래프 */
  if(!isC&&can&&(!cur.gxd||!cur.gxm||(cur.sport==='swim'&&!cur.gxl))&&where!=='map'){try{await garPace(600);if(await detExtras(cur))changed=true}catch(e){DET_TRIED.add(id);if(e.kind==='oldworker')DET_NO=e.message}}
  if(changed){saveActs();CACHE.clear();if(here())render()}
  else if(!d){const er=(!isC&&DET_NO)||DET_ERR.get(id);msg(cur.det==='x'?`${detSrcN(cur)}에 이 활동의 원본 파일이 없어요(직접 입력한 활동 등).`:!detSrc(cur)?'':er?er:isC?(CRS_DETQ||CRS_BUSY?'코로스에서 다른 기록을 받는 중이에요. 끝난 뒤 다시 열어 주세요.':''):DET_Q.run?'다른 활동의 상세 데이터를 받고 있어요. 끝난 뒤 다시 열어 주세요.':garReady()?'':'가민에 연결하면 시간별 기록을 받을 수 있어요.',er?'crit':'info')}
@@ -3465,7 +3524,7 @@ function gxCardHTML(a,R){
  const tiles=Object.keys(GX_LABEL).filter(k=>!used.has(k)&&g[k]!=null&&typeof g[k]==='number').map(k=>{const v=gxVal(k,g[k]),[l,u]=GX_LABEL[k];return kpi(`${Math.abs(v)>=100?Math.round(v):r1(v)}${u?`<small>${u}</small>`:''}`,l)});
  if(tiles.length)parts.push(`<h4>기기 기록값 전체</h4><div class="kpis">${tiles.join('')}</div>`);
  if(!parts.length)return '';
- return `<div class="card" id="gxCard"><h3>⌚ ${R.devN||'가민'} 기기 지표<span class="sub">${dg?'샘플 · 합성 값':R.devN==='코로스'?'기기 계산값':'Firstbeat · 기기 계산값'}</span></h3>${parts.join('')}</div>`}
+ return `<div class="card" id="gxCard"><h3>⌚ ${R.devN==='기기'?'':(R.devN||'가민')+' '}기기 지표<span class="sub">${dg?'샘플 · 합성 값':(R.devN||'가민')==='가민'?'Firstbeat · 기기 계산값':'기기 계산값'}</span></h3>${parts.join('')}</div>`}
 
 /* ── 📊 분포 ── */
 const PW_Z=[[0,.55,'Z1 회복'],[.55,.75,'Z2 지구력'],[.75,.9,'Z3 템포'],[.9,1.05,'Z4 역치'],[1.05,1.2,'Z5 VO₂max'],[1.2,1.5,'Z6 무산소'],[1.5,99,'Z7 신경근']];
@@ -4880,7 +4939,7 @@ function renderDetail(a,el){
  if(hasChart()&&R.sg.length>1)drawDetailCharts(a,R);
  if(a._det)drawSeries(a);
  drawGarmin(a,R);
- {const live=detLive(a)&&!DET_TRIED.has(a.id)&&!(a.garminId&&DET_NO);if((!a._det&&(a.det===1||(live&&a.det!=='x')))||(live&&a.garminId&&(!a.gxd||!a.gxm||(a.sport==='swim'&&!a.gxl))))detOpen(a)} /* 저장해 둔 상세를 붙이거나, 없으면 가민에서 받음 */
+ {const live=detLive(a)&&!DET_TRIED.has(a.id)&&!(a.garminId&&DET_NO);if((!a._det&&(a.det===1||(live&&a.det!=='x')||ptsCan(a)))||(live&&a.garminId&&(!a.gxd||!a.gxm||(a.sport==='swim'&&!a.gxl))))detOpen(a)} /* 저장해 둔 상세를 붙이거나, 없으면 가민에서 받음 */
 }
 const teText=v=>v>=5?'과부하':v>=4?'크게 향상':v>=3?'향상':v>=2?'유지':v>=1?'약간':'없음';
 function cmpLabel(a){return {strength:'세트 볼륨(kg)',crossfit:'블록별 반복 수',climb:'루트별 시도 수 (완등/실패)'}[a.sport]||'평균 대비 속도 편차(%)'}
@@ -5642,7 +5701,7 @@ function llmSessionText(a,R){
  if(R.cf)L.push(`크로스핏 ${String(R.cf.format).slice(0,16)} ${R.cf.rounds??'-'}R ${R.cf.reps}회 · Z4~5 ${r1(R.cf.hiMin)}분`);
  if(R.climb)L.push(`클라이밍 완등${R.climb.sends}/${R.climb.att} 최고${R.climb.best||'-'}`);
  if(R.drift)L.push(`${R.drift.type==='pa'?'페이스:심박 디커플링':'심박 표류'} ${R.drift.pct}% (전반${R.drift.hr1}→후반${R.drift.hr2}bpm)`);
- if(R.dev&&(R.dev.aerTE!=null||R.dev.anTE!=null))L.push(`가민 훈련효과 유산소${R.dev.aerTE??'-'}/무산소${R.dev.anTE??'-'}${R.dev.load!=null?` · 가민 부하${Math.round(R.dev.load)}`:''}${R.dev.stamina!=null?` · 종료 스태미나${Math.round(R.dev.stamina)}%`:''}`);
+ if(R.dev&&(R.dev.aerTE!=null||R.dev.anTE!=null))L.push(`${R.devN||'가민'} 훈련효과 유산소${R.dev.aerTE??'-'}/무산소${R.dev.anTE??'-'}${R.dev.load!=null?` · ${R.devN||'가민'} 부하${Math.round(R.dev.load)}`:''}${R.dev.stamina!=null?` · 종료 스태미나${Math.round(R.dev.stamina)}%`:''}`);
  actHistory(a).forEach(x=>L.push(x));
  L.push('[선수] '+j([S.sex?(S.sex==='f'?'여':'남'):'',S.age!=null?`${S.age}세`:'',S.weight!=null?`${S.weight}kg`:'',`HRmax${EF.hrMax}`,`안정${EF.hrRest}${EF.est.hrRest?'(기본값)':''}`,S.vo2max!=null?`VO2max${S.vo2max}`:'',S.ftp?`FTP${S.ftp}W`:'',S.pr10k?`10K PR ${fmtDur(S.pr10k)}`:'',S.prHalf?`하프 PR ${fmtDur(S.prHalf)}`:'']));
  L.push('[훈련 부하(운동 기록 기준)] '+j([`7일 부하 ${Math.round(ls.last7)}(지난주 ${Math.round(ls.prev7)})`,ls.acwr!=null?`단기·장기 부하 비율 ${r2(ls.acwr)}`:'',ls.mono!=null?`단조로움 ${r1(ls.mono)}`:'',ls.runRamp!=null?`주간 러닝 ${r1(ls.runKm7)}km(${ls.runRamp>=0?'+':''}${Math.round(ls.runRamp)}%)`:'',`28일 ${T.n}회 ${n(T.dur/3600,1)}시간`,tz?`28일 저강도 ${pc(T.tiz[0],tz)}%`:'']));
@@ -7613,7 +7672,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 ============================================================ */
 const LS_SRC='tc2.src.v1',STV='https://www.strava.com';
 function srcLoad(){const o=store.get(LS_SRC,{})||{},s=o.strava||{},h=o.hc||{},str=(v,n,re)=>typeof v==='string'&&v.length<=n&&(!re||re.test(v))?v:'';
- const det={};if(s.det&&typeof s.det==='object')Object.keys(s.det).slice(-600).forEach(k=>{if(/^sv\d{1,20}$/.test(k))det[k]=1});
+ const det={};if(s.det&&typeof s.det==='object')Object.keys(s.det).slice(-600).forEach(k=>{if(/^sv\d{1,20}$/.test(k))det[k]=s.det[k]===2?2:1});
  return {strava:{cid:str(s.cid,12,/^\d+$/),sec:str(s.sec,80,/^[A-Za-z0-9]+$/),at:str(s.at,120,/^[A-Za-z0-9]+$/),rt:str(s.rt,120,/^[A-Za-z0-9]+$/),exp:+s.exp>0?+s.exp:0,ath:str(s.ath,60),state:str(s.state,24,/^\w+$/),
   days:[30,90,180,365].includes(+s.days)?+s.days:90,last:str(s.last,30),det},
   hc:{days:[7,30,90].includes(+h.days)?+h.days:30,last:str(h.last,30),auto:h.auto===true}}}
@@ -7765,10 +7824,14 @@ async function stvGet(path){
 function stvCodeOf(s){s=String(s||'').trim();const m=/[?&]code=([A-Za-z0-9]+)/.exec(s);if(m)return {code:m[1],state:(/[?&]state=(\w+)/.exec(s)||[])[1]||'',denied:false};
  if(/[?&]error=access_denied/.test(s))return {code:'',denied:true};return {code:/^[A-Za-z0-9]{10,80}$/.test(s)?s:'',state:'',denied:false}}
 /* 활동 흐름(streams) → 경로 · 구간. 좌표가 없으면(실내) 심박을 시간 구간으로 묶습니다. */
-function stvApplyStreams(a,sm){
- const D=k=>sm&&sm[k]&&Array.isArray(sm[k].data)?sm[k].data:null,tm=D('time'),ll=D('latlng'),al=D('altitude'),hr=D('heartrate'),cd=D('cadence'),ds=D('distance');
+async function stvApplyStreams(a,sm){
+ const D=k=>sm&&sm[k]&&Array.isArray(sm[k].data)?sm[k].data:null,tm=D('time'),ll=D('latlng'),al=D('altitude'),hr=D('heartrate'),cd=D('cadence'),ds=D('distance'),vs=D('velocity_smooth'),pw=D('watts');
  if(!tm||tm.length<2)return false;
  const foot=a.sport==='run'||a.sport==='walk'||a.sport==='hike';
+ /* 초 단위 스트림 전체 → 시간별 그래프·심박 분포·페이스 변동 */
+ let gotDet=false;{const z=(arr,f)=>arr?tm.map((t,i)=>[+t,f?f(arr[i]):arr[i]]).filter(p=>p[1]!=null&&p[1]!==false):[];
+  const C={hr:z(hr),ds:z(ds),sp:z(vs),cd:z(cd,v=>v>0?v*(foot?2:1):null),al:z(al),pw:z(pw),ll:ll?tm.map((t,i)=>Array.isArray(ll[i])?[+t,ll[i][0],ll[i][1]]:null).filter(Boolean):[]};
+  try{gotDet=!!(await ptsDetStore(a,C))}catch(e){}}
  if(ll&&ll.length>10){const n=Math.min(tm.length,ll.length),tr=[];
   for(let i=0;i<n;i++){const p=ll[i];if(!Array.isArray(p))continue;tr.push([+p[0],+p[1],al&&al[i]!=null?r1(+al[i]||0):0,Math.round(+tm[i]||0),hr&&hr[i]>0?Math.round(hr[i]):0,cd&&cd[i]>0?Math.round(cd[i]*(foot?2:1)):0])}
   const ct=cleanTrack(tr);if(ct&&ct.length>10){const b=fromTrack({name:a.name,sport:a.sport,date:a.date,track:ct});a.track=b.track;if(b.segments&&b.segments.length)a.segments=b.segments;
@@ -7778,15 +7841,15 @@ function stvApplyStreams(a,sm){
   if(b)bk.push(b);
   const segs=bk.filter(x=>x.n>1).map(x=>({label:`${Math.round(x.k*step/60)}–${Math.round((x.k+1)*step/60)}분`,distance:x.d1!=null&&x.d0!=null?Math.max(0,Math.round(x.d1-x.d0)):0,duration:Math.max(1,Math.round(x.t1-x.t0)),avgHr:Math.round(x.hs/x.n),maxHr:Math.round(x.mx)})).map(cleanSeg).filter(Boolean);
   if(segs.length>2){a.segments=segs;a.updated=Date.now();return true}}
- return false}
+ return gotDet}
 async function stvDetails(max){
- const st=SRC.strava,need=ACTS.filter(a=>a.source==='strava'&&!st.det[a.id]&&!a.track&&!(a.segments&&a.segments.length)).slice(0,max);let got=0;
+ const st=SRC.strava,want=a=>a.source==='strava'&&st.det[a.id]!==2&&(!st.det[a.id]||!a.track),need=ACTS.filter(want).sort((x,y)=>new Date(y.date)-new Date(x.date)).slice(0,max);let got=0; /* 2 = 초 단위 상세까지 받음. 예전(1)에 심박만 받은 기록도 한 번 더 받아 그래프를 만듭니다 */
  for(const a of need){let sm;
-  try{sm=await stvGet(`/activities/${a.id.slice(2)}/streams?keys=time,latlng,altitude,heartrate,cadence,distance&key_by_type=true`)}
-  catch(e){if(/HTTP 404/.test(e.message)){st.det[a.id]=1;continue}if(got){break}throw e}
-  st.det[a.id]=1;try{if(stvApplyStreams(a,sm))got++}catch(e){}}
+  try{sm=await stvGet(`/activities/${a.id.slice(2)}/streams?keys=time,latlng,altitude,heartrate,cadence,distance,velocity_smooth,watts&key_by_type=true`)}
+  catch(e){if(/HTTP 404/.test(e.message)){st.det[a.id]=2;continue}if(got){break}throw e}
+  st.det[a.id]=2;try{if(await stvApplyStreams(a,sm))got++}catch(e){}}
  if(need.length){srcSave();if(got){saveActs();CACHE.clear()}}
- return {got,left:ACTS.filter(a=>a.source==='strava'&&!st.det[a.id]&&!a.track&&!(a.segments&&a.segments.length)).length}}
+ return {got,left:ACTS.filter(want).length}}
 async function stvSync(full){
  if(STV_BUSY){toast('이미 스트라바와 동기화하고 있어요');return}
  STV_BUSY=true;STV_RES={lv:'busy',t:'스트라바에서 활동 목록을 받는 중…'};srcPaint();
@@ -7875,15 +7938,22 @@ function hcToAct(w){
  if(HC_SUB[type])a.sub=HC_SUB[type];
  const s=sanitizeAct(a);if(s)s._t=[t0,isFinite(t1)?t1:t0+dur*1000];return s}
 /* 운동 구간의 심박 표본 → 평균·최고 심박 + 시간 구간(존 분석용) */
-function hcApplyHr(a,list){
+function hcApplyHr(a,list,dist){
  const pts=list.map(s=>[hcT(s.startDate||s.endDate),+s.value]).filter(p=>isFinite(p[0])&&p[1]>=30&&p[1]<=240).sort((x,y)=>x[0]-y[0]);
  if(pts.length<3)return false;
  a.avgHr=Math.round(sum(pts,p=>p[1])/pts.length);a.maxHr=Math.round(Math.max(...pts.map(p=>p[1])));
  const t0=pts[0][0],T=(pts[pts.length-1][0]-t0)/1000;
+ /* 거리 기록(구간별 m)이 있고 합이 운동 거리와 맞으면 누적 거리로 씁니다 → 실제 페이스 변동 */
+ let ds=[];if(Array.isArray(dist)&&dist.length){const iv=dist.map(s=>[hcT(s.startDate),hcT(s.endDate||s.startDate),+s.value]).filter(x=>isFinite(x[0])&&isFinite(x[1])&&x[1]>=x[0]&&x[2]>=0&&x[2]<50000).sort((x,y)=>x[0]-y[0]);
+  let c=0;const o=[];iv.forEach(x=>{if(!o.length)o.push([x[0]/1000,0]);c+=x[2];o.push([x[1]/1000,c])});if(c>0&&(!a.distance||Math.abs(c-a.distance)<=a.distance*0.25))ds=o}
+ const dAt=ds.length?ptsAt(ds,true):null;
  if(pts.length>=12&&T>=600){const step=Math.max(120,Math.round(T/12)),bk=[];let b=null;
   pts.forEach(p=>{const k=Math.floor((p[0]-t0)/1000/step);if(!b||b.k!==k){if(b)bk.push(b);b={k,n:0,hs:0,mx:0}}b.n++;b.hs+=p[1];if(p[1]>b.mx)b.mx=p[1]});if(b)bk.push(b);
-  const segs=bk.map(x=>({label:`${Math.round(x.k*step/60)}–${Math.round((x.k+1)*step/60)}분`,distance:a.distance?Math.round(a.distance*step/Math.max(T,step)):0,duration:step,avgHr:Math.round(x.hs/x.n),maxHr:Math.round(x.mx)})).map(cleanSeg).filter(Boolean);
+  const segs=bk.map(x=>{const s0=t0/1000+x.k*step,dur=Math.max(1,Math.round(Math.min(step,T-x.k*step))),d0=dAt?dAt(s0):NaN,d1=dAt?dAt(s0+dur):NaN;
+   return {label:`${Math.round(x.k*step/60)}–${Math.round((x.k+1)*step/60)}분`,distance:isFinite(d0)&&isFinite(d1)&&d1>=d0?Math.round(d1-d0):0,duration:dur,avgHr:Math.round(x.hs/x.n),maxHr:Math.round(x.mx)}}).map(cleanSeg).filter(Boolean); /* 거리를 모르면 0(구간마다 똑같이 나눈 값을 지어내지 않음) */
   if(segs.length>2)a.segments=segs}
+ try{const p=ptsBuild(a,{hr:pts.map(x=>[x[0]/1000,x[1]]),ds});
+  if(p){['hh','mt','st'].forEach(k=>{if(p.act[k])a[k]=p.act[k]});Object.defineProperty(a,'_newDet',{value:p.det,configurable:true})}}catch(e){}
  return true}
 /* 수면 표본 → 밤별 요약. 여러 앱이 같은 밤을 쓰면 가장 길게 기록한 출처 하나만 씁니다(중복 합산 방지). */
 function hcSleepDays(list){
@@ -7938,7 +8008,10 @@ async function hcSync(){
     .filter(a=>{if(!SRC.hc.auto&&hcIsAuto(a)){hAuto++;return false}if(garOverlap(a,gars)){hGar++;return false}return true});
    if(can('heartRate')){const recent=acts.slice(-40);let k=0;
     for(const a of recent){k++;if(k%5===1){HC_RES={lv:'busy',t:`운동 중 심박을 받는 중… ${k}/${recent.length}`};srcPaint()}
-     try{hcApplyHr(a,await read('heartRate',6000,new Date(a._t[0]).toISOString(),new Date(a._t[1]).toISOString()))}catch(e){}}}
+     {const i=findDup(a);if(i>=0&&ACTS[i].source==='hc'&&ACTS[i].det===1)continue} /* 이미 시간별 심박을 받은 운동 */
+     try{const s0=new Date(a._t[0]).toISOString(),s1=new Date(a._t[1]).toISOString();let dist=null;
+      if(a.distance>0&&can('distance')){try{dist=await read('distance',3000,s0,s1)}catch(e){}}
+      hcApplyHr(a,await read('heartRate',6000,s0,s1),dist)}catch(e){}}}
    acts.forEach(a=>{delete a._t});m=mergeActs(acts);note('workouts',true,ws.length)}catch(e){note('workouts',false,0,e&&e.message||e)}}
   else note('workouts',false,0,'권한 없음');
   /* ② 하루 합계: 걸음 · 거리 · 활동 열량 */
