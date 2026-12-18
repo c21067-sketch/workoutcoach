@@ -8026,6 +8026,8 @@ function crsLoad(){const o=store.get(LS_CRS,{})||{},str=(v,n)=>typeof v==='strin
 let CRS=crsLoad(),CRS_BUSY=false,CRS_RES=null,CRS_LOGIN=null,CRS_WAKE=null,CRS_SID='',CRS_INIT=0,CRS_TOOLS=null;
 const crsSave=()=>store.set(LS_CRS,CRS);
 const crsLinked=()=>!!(CRS.rt&&CRS.cid&&CRS.iss);
+/* 웹·PWA에서는 숨은 넘겨주기(302)를 브라우저가 읽지 못하게 막아서, 승인 마지막 단계만 이 페이지로 돌아오게 합니다 */
+const LS_CRS_PEND='tc2.coros.pending',crsRedir=()=>NATIVE?CRS_REDIR:location.origin+location.pathname;
 const crsSleep=ms=>new Promise(r=>{const t=setTimeout(r,ms);CRS_WAKE=()=>{clearTimeout(t);CRS_WAKE=null;r()}});
 /* 오류 문구에서 토큰처럼 보이는 긴 값은 가립니다 */
 const crsClean=s=>String(s==null?'':s).replace(/[A-Za-z0-9_\-.~+\/=]{32,}/g,'…').slice(0,180);
@@ -8067,8 +8069,8 @@ async function crsIssuer(){
  try{const r=await crsHttp({url:CRS_ISS+'/.well-known/openid-configuration',ms:10000});const d=crsJson(r.data);
   if(r.status===200&&d&&typeof d.issuer==='string'){const i=d.issuer.replace(/\/+$/,'');if(/^https:\/\/[a-z0-9-]+\.coros\.com$/.test(i))return i}}catch(e){}
  return CRS_ISS}
-async function crsRegister(iss){
- const r=await crsHttp({url:iss+'/connect/register',method:'POST',json:{client_name:'Workout Coach (personal)',redirect_uris:[CRS_REDIR],grant_types:['authorization_code','refresh_token'],response_types:['code'],scope:CRS_SCOPE,token_endpoint_auth_method:'none'}});
+async function crsRegister(iss,redir){
+ const r=await crsHttp({url:iss+'/connect/register',method:'POST',json:{client_name:'Workout Coach (personal)',redirect_uris:[redir||CRS_REDIR],grant_types:['authorization_code','refresh_token'],response_types:['code'],scope:CRS_SCOPE,token_endpoint_auth_method:'none'}});
  const d=crsJson(r.data);if((r.status!==200&&r.status!==201)||!d||typeof d.client_id!=='string'||!d.client_id)throw crsErrOf(r,'코로스 앱 등록');return d.client_id}
 function crsTokSet(d,cid,iss){if(!d||typeof d.access_token!=='string'||!d.access_token)throw new Error('코로스가 토큰을 주지 않았어요');
  CRS.at=d.access_token;if(typeof d.refresh_token==='string'&&d.refresh_token)CRS.rt=d.refresh_token;CRS.exp=Date.now()+Math.max(60,+d.expires_in||3600)*1000;
@@ -8079,9 +8081,10 @@ async function crsLogin(){
  CRS_RES={lv:'busy',t:'코로스 로그인 준비 중…'};crsRepaint();
  const L={cancel:false};CRS_LOGIN=L;
  try{
-  const iss=await crsIssuer(),cid=await crsRegister(iss);
+  if(!NATIVE&&!/^https?:$/.test(location.protocol))throw new Error('이 화면에서는 코로스 승인 후 돌아올 주소가 없어요. 안드로이드 앱(APK)에서 연결해 주세요.');
+  const redir=crsRedir(),iss=await crsIssuer(),cid=await crsRegister(iss,redir);
   const ver=crsRand(32),ch=await crsChallenge(ver),state=crsRand(18);
-  const auth=iss+'/oauth2/authorize?'+new URLSearchParams({response_type:'code',client_id:cid,redirect_uri:CRS_REDIR,scope:CRS_SCOPE,code_challenge:ch,code_challenge_method:'S256',resource:iss+'/mcp',state}).toString();
+  const auth=iss+'/oauth2/authorize?'+new URLSearchParams({response_type:'code',client_id:cid,redirect_uri:redir,scope:CRS_SCOPE,code_challenge:ch,code_challenge_method:'S256',resource:iss+'/mcp',state}).toString();
   const r=await crsHttp({url:iss+'/api/v1/cli/login-sessions',method:'POST',json:{clientId:cid}});const s=crsJson(r.data);
   if((r.status!==200&&r.status!==201)||!s||!s.sessionId||!s.pollToken||!s.loginUrl)throw crsErrOf(r,'코로스 로그인 시작');
   let lu;try{lu=new URL(String(s.loginUrl))}catch(e){throw new Error('코로스가 준 로그인 주소가 올바르지 않아요')}
@@ -8103,18 +8106,38 @@ async function crsLogin(){
    if(st==='claimed')throw new Error('이미 쓴 로그인이에요. 다시 시도해 주세요.');
    throw new Error('코로스 로그인 확인 중 알 수 없는 응답이 왔어요'+(st?` (${crsClean(st)})`:''))}
   if(L.cancel){CRS_RES={lv:'info',t:'코로스 로그인을 취소했어요.'};return}
+  if(!NATIVE){ /* 웹: 이 페이지째로 승인 주소에 갔다가 code를 달고 돌아옵니다(crsReturn) */
+   store.set(LS_CRS_PEND,{iss,cid,ver,state,redir,t:Date.now()});
+   CRS_RES={lv:'busy',t:'코로스 승인 페이지로 잠깐 이동했다가 돌아와요…'};crsRepaint();
+   location.assign(auth+'&login_ticket='+encodeURIComponent(ticket));return}
   const a=await crsHttp({url:auth+'&login_ticket='+encodeURIComponent(ticket),noRedir:true});
   const loc=a.headers.location||'';let cb;try{cb=new URL(loc,iss)}catch(e){}
   const code=cb&&cb.searchParams.get('code'),rs=cb&&cb.searchParams.get('state');
   if(!code){const er=cb&&cb.searchParams.get('error');throw er?new Error('코로스가 연결을 허용하지 않았어요 ('+crsClean(er)+')'):crsErrOf(a,'코로스 승인')}
   if(rs!==state)throw new Error('로그인 확인값(state)이 맞지 않아 연결을 멈췄어요. 다시 시도해 주세요.');
-  const t=await crsHttp({url:iss+'/oauth2/token',method:'POST',form:{grant_type:'authorization_code',client_id:cid,code,redirect_uri:CRS_REDIR,code_verifier:ver}});
+  const t=await crsHttp({url:iss+'/oauth2/token',method:'POST',form:{grant_type:'authorization_code',client_id:cid,code,redirect_uri:redir,code_verifier:ver}});
   if(t.status!==200)throw crsErrOf(t,'코로스 토큰 받기');
   crsTokSet(crsJson(t.data),cid,iss);CRS.fail=0;crsSave();
   CRS_RES={lv:'good',t:'코로스에 연결했어요. 운동 기록을 받아 올게요.'};
  }catch(e){CRS_RES={lv:'crit',t:e&&e.message||String(e)}}
  finally{if(CRS_LOGIN===L)CRS_LOGIN=null;crsRepaint()}
  if(crsLinked()&&CRS_RES&&CRS_RES.lv==='good')crsSync()}
+/* 웹: 코로스 승인에서 돌아온 경우(주소에 code·state) → 토큰으로 바꾸고 주소를 정리 */
+async function crsReturn(){
+ if(NATIVE)return;let q;try{q=new URLSearchParams(location.search)}catch(e){return}
+ const P=store.get(LS_CRS_PEND,null),st=q.get('state')||'';
+ if(!P||!P.state||st!==P.state||!(q.get('code')||q.get('error')))return;
+ const code=q.get('code')||'',err=q.get('error')||'';
+ try{localStorage.removeItem(LS_CRS_PEND)}catch(e){}try{delete MEM[LS_CRS_PEND]}catch(e){}
+ try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
+ const show=()=>{try{goTab('manage');UI.manage='data';renderManage();dPopOpen('coros')}catch(e){}};
+ if(err||!code){CRS_RES={lv:'warn',t:'코로스가 연결을 허용하지 않았어요'+(err?` (${crsClean(err)})`:'')};show();return}
+ if(Date.now()-(+P.t||0)>20*60000){CRS_RES={lv:'warn',t:'승인에 시간이 너무 걸렸어요. 다시 ‘코로스 로그인으로 연결’을 눌러 주세요.'};show();return}
+ try{const t=await crsHttp({url:P.iss+'/oauth2/token',method:'POST',form:{grant_type:'authorization_code',client_id:P.cid,code,redirect_uri:P.redir,code_verifier:P.ver}});
+  if(t.status!==200)throw crsErrOf(t,'코로스 토큰 받기');
+  crsTokSet(crsJson(t.data),P.cid,P.iss);CRS.fail=0;crsSave();CRS_RES={lv:'good',t:'코로스에 연결했어요. 운동 기록을 받아 올게요.'}}
+ catch(e){CRS_RES={lv:'crit',t:e&&e.message||String(e)}}
+ show();if(crsLinked()&&CRS_RES.lv==='good')crsSync()}
 function crsLoginCancel(){if(CRS_LOGIN)CRS_LOGIN.cancel=true;if(CRS_WAKE)CRS_WAKE()}
 async function crsToken(force){
  if(!crsLinked())throw new Error('코로스에 먼저 연결해 주세요');
@@ -8315,7 +8338,7 @@ function crsCardHTML(){
  const linked=crsLinked(),n=ACTS.filter(a=>a.source==='coros').length,opt=(list,cur)=>list.map(([v,l])=>`<option value="${v}" ${+cur===v?'selected':''}>${l}</option>`).join(''),L=CRS_LOGIN;
  return `<div class="card" id="crsCard"><h3>🧭 코로스(COROS)<span class="sub">${linked?'연결됨':'선택'}</span></h3>
  <div class="small mute">코로스 공식 연결(COROS MCP)로 코로스 앱에 올라간 운동 기록을 <b>헬스 커넥트 없이 바로</b> 받아요. 로그인은 <b>코로스 로그인 페이지</b>에서 하고, 이 앱은 코로스 아이디·비밀번호를 받지 않아요.</div>
- ${NATIVE?'':'<div class="note" role="note" style="margin-top:8px"><span class="grow">ℹ️ 웹 브라우저·홈 화면 앱(PWA)에서는 코로스 서버가 직접 호출을 막을 수 있어요. <b>안드로이드 앱(APK)</b>에서 연결해 주세요.</span></div>'}
+ ${NATIVE?'':'<div class="note" role="note" style="margin-top:8px"><span class="grow">ℹ️ 웹 브라우저·홈 화면 앱(PWA)에서는 코로스에 로그인한 뒤 <b>코로스 승인 페이지로 잠깐 이동했다가 이 앱으로 돌아와요</b>. 그래도 안 되면 <b>안드로이드 앱(APK)</b>에서 연결해 주세요.</span></div>'}
  ${L&&L.url?`<div class="note" role="status" style="margin-top:10px"><span class="grow">🔐 코로스 로그인 페이지가 열렸어요. 로그인을 마치고 이 앱으로 돌아오면 자동으로 연결돼요. 페이지가 안 열렸다면 아래 버튼을 눌러 주세요.</span></div>
  <div class="btns" style="margin-top:8px"><button class="btn pri" data-act="crsopenlink">코로스 로그인 페이지 열기</button><button class="btn" data-act="crscancel">취소</button></div>`
  :linked?`<div class="grid2" style="margin-top:10px"><div><label class="f" for="crsDays">가져올 기간</label><select id="crsDays">${opt([[30,'최근 30일'],[90,'최근 90일'],[180,'최근 180일'],[365,'최근 1년']],CRS.days)}</select></div><div></div></div>
@@ -8415,7 +8438,7 @@ const X17={
  hcsync:()=>{const d=$('#hcDays');if(d&&[7,30,90].includes(+d.value)){SRC.hc.days=+d.value;srcSave()}return hcSync()},
  hcopen:()=>capCall('Health','openHealthConnectSettings',{}).catch(()=>toast('헬스 커넥트 설정을 열지 못했어요. 휴대폰 설정 → 헬스 커넥트에서 열어 주세요.',4200))};
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act]');if(!t)return;const f=X17[t.dataset.act];if(!f)return;Promise.resolve().then(()=>f(t,e)).catch(err=>toast('⚠️ '+(err&&err.message||err),4000))});
-setTimeout(()=>{stvReturn().catch(()=>{})},0);
+setTimeout(()=>{stvReturn().catch(()=>{})},0);setTimeout(()=>{crsReturn().catch(()=>{})},0);
 /* 외부 AI로 보낼 글을 만들 때는 스트라바 API로 받은 활동을 뺀 기록만으로 계산합니다(부하 합계에도 섞이지 않게) */
 function srcAiScope(fn){
  if(!ACTS.some(srcNoAI))return fn();
