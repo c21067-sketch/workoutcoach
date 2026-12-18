@@ -8133,8 +8133,18 @@ async function crsPost(body,retry){
  if(d&&d.error)throw new Error('코로스 '+body.method+' 실패: '+crsClean(d.error.message||JSON.stringify(d.error)));
  return d&&d.result}
 async function crsRpc(method,params){
- if(!CRS_INIT||Date.now()-CRS_INIT>20*60000){await crsPost({jsonrpc:'2.0',id:CRS_RPC++,method:'initialize',params:{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'WorkoutCoach',version:'1.0.0'}}});CRS_INIT=Date.now()}
+ if(!CRS_INIT||Date.now()-CRS_INIT>20*60000){CRS_SID='';await crsPost({jsonrpc:'2.0',id:CRS_RPC++,method:'initialize',params:{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'WorkoutCoach',version:'1.0.0'}}});
+  try{await crsPost({jsonrpc:'2.0',method:'notifications/initialized'})}catch(e){} /* MCP 규칙: 초기화가 끝났다고 알립니다 */
+  CRS_INIT=Date.now()}
  return crsPost({jsonrpc:'2.0',id:CRS_RPC++,method,params:params||{}})}
+/* 도구 결과의 글(text) 부분 */
+const crsText=r=>r&&Array.isArray(r.content)?r.content.map(c=>c&&typeof c.text==='string'?c.text:'').join(' ').trim():'';
+const CRS_ANOM=/anomal|new session|context pollution|capability boundary/i;
+/* 도구 호출. 코로스가 ‘이상한 호출’이라며 새 세션을 요구하면 세션을 새로 열고 한 번만 다시 부릅니다 */
+async function crsCall(name,args){
+ let r=await crsRpc('tools/call',{name,arguments:args});
+ if(CRS_ANOM.test(crsText(r))&&!crsFindList(crsPayload(r)).length){CRS_INIT=0;CRS_SID='';r=await crsRpc('tools/call',{name,arguments:args})}
+ return r}
 async function crsTools(){
  if(CRS_TOOLS&&Date.now()-CRS_TOOLS.t<30*60000)return CRS_TOOLS.list;
  const list=[];let cursor;for(let i=0;i<10;i++){const r=await crsRpc('tools/list',cursor?{cursor}:{});if(!r||!Array.isArray(r.tools))break;list.push(...r.tools.filter(t=>t&&typeof t.name==='string'));cursor=r.nextCursor;if(!cursor)break}
@@ -8145,23 +8155,41 @@ const crsYmd=d=>`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`,crsI
 function crsDateVal(d,p,isEnd){const ds=String((p&&p.description)||'')+' '+String((p&&p.format)||''),ty=Array.isArray(p&&p.type)?p.type[0]:(p&&p.type)||'string';
  const day=new Date(d);if(isEnd)day.setHours(23,59,59,0);else day.setHours(0,0,0,0);
  if(ty==='integer'||ty==='number'){if(/milli|\bms\b|毫秒/i.test(ds))return day.getTime();if(/timestamp|epoch|unix|second|秒/i.test(ds))return Math.floor(day.getTime()/1000);return +crsYmd(day)}
- if(/yyyymmdd|YYYYMMDD/.test(ds)&&!/yyyy-mm-dd/i.test(ds))return crsYmd(day);
+ if(/yyyymmdd/i.test(ds)&&!/yyyy-mm-dd/i.test(ds))return crsYmd(day);
  if((p&&p.format)==='date-time'||/date-?time|iso\s?8601|hh:mm/i.test(ds))return day.toISOString();
  return crsIsoD(day)}
-function crsArgs(schema,start,end,page){
- const P=(schema&&schema.properties)||{},args={},info={page:null,size:0};
+/* 필수 항목에 ‘끔’ 값(빈 글자·0·전체 종목) 넣기 */
+function crsNeutral(k,p){const ty=Array.isArray(p&&p.type)?p.type[0]:(p&&p.type)||'string',lk=k.toLowerCase();
+ if(p&&p.default!==undefined)return p.default;
+ if(ty==='array'){const it=(p.items&&p.items.type)||'';return /sport/.test(lk)&&/integer|number/.test(it)?[65535]:[]}
+ if(ty==='integer'||ty==='number')return 0;if(ty==='boolean')return false;if(ty==='object')return {};return ''}
+function crsArgs(schema,start,end,page,lim){lim=lim||30;
+ const P=(schema&&schema.properties)||{},req=(schema&&schema.required)||Object.keys(P),args={},info={page:null,size:0,dated:false};
  Object.keys(P).forEach(k=>{const p=P[k]||{},lk=k.toLowerCase();
-  if(/(start|begin|from)/.test(lk)&&/(date|time|day)/.test(lk)||lk==='from'||lk==='startday'){args[k]=crsDateVal(start,p,false);return}
-  if(/(end|until)/.test(lk)&&/(date|time|day)/.test(lk)||lk==='to'||lk==='endday'){args[k]=crsDateVal(end,p,true);return}
+  if(/(start|begin|from)/.test(lk)&&/(date|time|day)/.test(lk)||lk==='from'||lk==='startday'){args[k]=crsDateVal(start,p,false);info.dated=true;return}
+  if(/(end|until)/.test(lk)&&/(date|time|day)/.test(lk)||lk==='to'||lk==='endday'){args[k]=crsDateVal(end,p,true);info.dated=true;return}
   if(/^(page|pageno|pagenum|pagenumber|pageindex|pagecurrent|current)$/.test(lk)){const z=+p.minimum===0||/0부터|zero|0-based|from 0/i.test(p.description||'');args[k]=z?page-1:page;info.page=k;return}
-  if(/^(size|pagesize|limit|count|rows|perpage|per_page|page_size)$/.test(lk)){const mx=+p.maximum>0?+p.maximum:100;args[k]=Math.min(mx,100);info.size=args[k];return}
-  if(p.default!==undefined&&(schema.required||[]).includes(k))args[k]=p.default});
+  if(/^(size|pagesize|limit|count|rows|perpage|per_page|page_size)$/.test(lk)){const mx=+p.maximum>0?+p.maximum:lim;args[k]=Math.min(mx,lim);info.size=args[k];return}
+  if(req.includes(k))args[k]=crsNeutral(k,p)});
  return {args,info}}
 /* 도구 결과 → 자료(구조화 결과, 아니면 글 안의 JSON) */
 function crsPayload(res){if(!res)return null;if(res.structuredContent!=null)return res.structuredContent;
  const out=[];(res.content||[]).forEach(c=>{if(c&&c.type==='text'&&typeof c.text==='string'){const j=crsJson(c.text);out.push(j)}});
  return out.length===1?out[0]:out}
 const CRS_TKEY=/^(start|begin)|time|date|day$/i;
+/* 코로스가 표(JSON) 대신 사람이 읽는 글로 답할 때: 마크다운 표나 ‘이름: 값’ 묶음을 항목으로 바꿉니다 */
+function crsTextList(tx){if(typeof tx!=='string'||!tx.trim())return [];const L=tx.split(/\r?\n/),out=[];
+ const cells=l=>l.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.replace(/\*\*/g,'').trim());
+ for(let i=0;i<L.length-1;i++){if(/\|/.test(L[i])&&/^\s*\|?\s*:?-{2,}/.test(L[i+1])){const h=cells(L[i]);
+   for(let j=i+2;j<L.length&&/\|/.test(L[j]);j++){const c=cells(L[j]),o={};h.forEach((k,n)=>{if(k&&c[n]!=null&&c[n]!=='')o[k]=c[n]});if(Object.keys(o).length)out.push(o)}
+   if(out.length)return out}}
+ let cur=null;const push=()=>{if(cur&&Object.keys(cur).some(k=>CRS_TKEY.test(k.replace(/[\s_-]/g,''))))out.push(cur);cur=null};
+ L.forEach(l=>{const t=l.replace(/\*\*/g,'').trim();if(!t){push();return}
+  if(/^(#{1,6}\s|\d+[.)]\s|[-*•]\s*\S+.*\b(19|20)\d\d)/.test(t)&&!/^[-*•]\s*[^:：]{1,40}[:：]/.test(t))push();
+  const m=/^(?:[-*•]|\d+[.)])?\s*([^:：|]{1,40}?)\s*[:：]\s*(.+)$/.exec(t);if(m){cur=cur||{};const k=m[1].trim();if(!(k in cur))cur[k]=m[2].trim()}});
+ push();return out}
+function crsItems(pay){let a=crsFindList(pay);if(a.length)return a;
+ const tx=typeof pay==='string'?pay:Array.isArray(pay)?pay.filter(x=>typeof x==='string').join('\n'):'';return crsTextList(tx)}
 function crsFindList(x){let best=null,bs=0;const seen=new Set();
  (function walk(v,d){if(!v||typeof v!=='object'||d>6||seen.has(v))return;seen.add(v);
   if(Array.isArray(v)){const objs=v.filter(o=>o&&typeof o==='object'&&!Array.isArray(o));
@@ -8192,10 +8220,11 @@ function crsSportOf(v,name){const n=+v;
   300:['swim'],301:['swim'],400:['crossfit','cardio'],401:['crossfit','cardio'],402:['strength'],800:['climb'],801:['climb'],900:['walk'],10000:['tri'],10001:['tri']}[n];
   if(S)return S;if(n>=100&&n<200)return ['run'];if(n>=200&&n<300)return ['bike'];if(n>=300&&n<400)return ['swim']}
  const g=guessSport(String(v||'')+' '+String(name||''));return [g||'other']}
+const CRS_IDK=['labelid','activityid','sportid','recordid','workoutid','id'],CRS_STK=['starttime','starttimestamp','starttimegmt','starttimelocal','startdatetime','startdate','begintime','start','date','day'];
 function crsToAct(it){
  const f=crsFlat(it);
- const [,idv]=crsGet(f,['labelid','activityid','sportid','recordid','workoutid','id']);
- const [,sv]=crsGet(f,['starttime','starttimestamp','starttimegmt','starttimelocal','startdatetime','startdate','begintime','start','date','day']);
+ const [,idv]=crsGet(f,CRS_IDK);
+ const [,sv]=crsGet(f,CRS_STK);
  const [,ev]=crsGet(f,['endtime','endtimestamp','enddatetime','enddate','end']);
  let t0=crsTime(sv),t1=crsTime(ev);if(!isFinite(t0))return null;
  const [dk,dv]=crsGet(f,['totaltime','totaltimeseconds','duration','durationseconds','durationsec','durations','durationms','elapsedtime','totalduration','workouttime','movingtime','sporttime','time']);
@@ -8209,7 +8238,7 @@ function crsToAct(it){
  const [mk,mv]=crsGet(f,['distance','totaldistance','distancemeters','distancem','distancekm','dist']);
  let dist=crsMeters(mv,mk);
  if(dist>0){const v=dist/dur;if(v>40&&sport!=='bike'||v>60)dist/=100; /* 센티미터 */
-  else if(dist<500&&dur>600&&v<0.2&&sport!=='swim')dist*=1000} /* km */
+  else if(dist<500&&(v<0.05||dur>600&&v<0.2&&sport!=='swim'))dist*=1000} /* km */
  const id=String(idv!=null?idv:hashStr(t0+'|'+sport)).replace(/[^\w.:\-]/g,'').slice(0,60)||String(hashStr(t0+'|'+sport));
  const a={id:'cr'+id,source:'coros',name:String(nm&&typeof nm==='string'?nm:`${SP(sport).n} · 코로스`).slice(0,80),sport,date:new Date(t0).toISOString(),
   indoor:/^(treadmill|indoor)$/.test(sub||'')||sport==='strength'||sport==='crossfit'||sport==='climb',distance:Math.round(dist||0),duration:Math.round(dur),notes:'코로스(직접 연결) 불러오기 기록',updated:Date.now()};
@@ -8223,7 +8252,8 @@ function crsToAct(it){
  const pw=num(['avgpower','averagepower','power']);if(pw>0&&pw<2500&&sport==='bike')a.avgPower=Math.round(pw);
  const s=sanitizeAct(a);if(s)s._crsKeys=Object.keys(f);return s}
 function crsDiag(o){const t=[`도구: ${o.tool||'-'} (입력: ${(o.args||[]).join(', ')||'없음'})`,`받은 항목: ${o.n||0}건${o.keys&&o.keys.length?` · 항목 이름: ${o.keys.slice(0,40).join(', ')}`:''}`];
- if(o.detail)t.push(`자세히 도구: ${o.detail}`);if(o.top)t.push(`응답 모양: ${o.top}`);return t.join('\n').slice(0,2900)}
+ if(o.detail)t.push(`자세히 도구: ${o.detail}`);if(o.top)t.push(`응답 모양: ${o.top}`);if(o.calls)t.push(`목록 요청: ${o.calls}번`);
+ if(o.shape)t.push(`글 모양(숫자는 #): ${o.shape}`);return t.join('\n').slice(0,2900)}
 const crsShape=x=>Array.isArray(x)?`배열(${x.length})`:x&&typeof x==='object'?'{'+Object.keys(x).slice(0,15).join(', ')+'}':typeof x;
 async function crsSync(o){o=o||{};
  if(CRS_BUSY||CRS_LOGIN)return;if(!crsLinked()){if(!o.silent)toast('코로스에 먼저 연결해 주세요');return}
@@ -8235,22 +8265,39 @@ async function crsSync(o){o=o||{};
   if(!qt)throw new Error('코로스가 운동 목록 도구를 주지 않았어요 (받은 도구: '+crsClean(tools.map(t=>t.name).join(', '))+')');
   const dt=tools.find(t=>/^getactivitydetail$/i.test(t.name));
   D.tool=qt.name;D.args=Object.keys((qt.inputSchema&&qt.inputSchema.properties)||{});D.detail=dt?dt.name:'';
-  const end=new Date(),start=new Date(Date.now()-CRS.days*864e5);let items=[],seen=new Set();
-  for(let page=1;page<=30;page++){
-   const {args,info}=crsArgs(qt.inputSchema,start,end,page);
-   const res=await crsRpc('tools/call',{name:qt.name,arguments:args});
-   const pay=crsPayload(res);if(page===1){D.top=crsShape(pay);const tx=typeof pay==='string'?pay:Array.isArray(pay)&&pay.every(x=>typeof x==='string')?pay.join(' '):'';if(tx)D.txt=tx.replace(/\s+/g,' ').trim().slice(0,160)}
-   if(res&&res.isError){const tx=(res.content||[]).map(c=>c&&c.text).filter(Boolean).join(' ');throw new Error('코로스 운동 목록 오류: '+crsClean(tx||'알 수 없음'))}
-   const arr=crsFindList(pay);let fresh=0;arr.forEach(x=>{const k=JSON.stringify(x).slice(0,400);if(!seen.has(k)){seen.add(k);items.push(x);fresh++}});
-   if(!info.page||!fresh||(info.size&&arr.length<info.size))break}
+  const end=new Date(),start=new Date(Date.now()-CRS.days*864e5);let items=[],seen=new Set(),s0=new Date(start),e0=new Date(end),page=1;D.calls=0;
+  /* 코로스는 쪽 번호가 없고 ‘최대 몇 건’만 받으므로, 꽉 찬 답이 오면 날짜 범위를 좁혀 이어서 받습니다 */
+  for(let call=0;call<40;call++){
+   const {args,info}=crsArgs(qt.inputSchema,s0,e0,page,30);D.calls++;
+   const res=await crsCall(qt.name,args);
+   const pay=crsPayload(res),tx=crsText(res);
+   if(call===0){D.top=crsShape(pay);if(tx)D.shape=tx.replace(/\s+/g,' ').replace(/\d/g,'#').slice(0,240)}
+   const arr=crsItems(pay);
+   if(!arr.length&&tx&&(res&&res.isError||CRS_ANOM.test(tx))){if(items.length)break;throw new Error('코로스가 운동 목록 요청을 받아 주지 않았어요: “'+crsClean(tx).slice(0,160)+'”')}
+   if(call===0&&!arr.length&&tx&&!/^\s*[\[{]/.test(tx))D.txt=tx.replace(/\s+/g,' ').trim().slice(0,160);
+   let fresh=0;arr.forEach(x=>{const k=JSON.stringify(x).slice(0,400);if(!seen.has(k)){seen.add(k);items.push(x);fresh++}});
+   const full=info.size&&arr.length>=info.size;
+   if(info.page){if(!fresh||!full)break;page++;continue}
+   if(!info.dated||!fresh||!full)break;
+   const ts=arr.map(x=>crsTime(crsGet(crsFlat(x),CRS_STK)[1])).filter(isFinite);if(!ts.length)break;
+   const mn=Math.min(...ts),mx=Math.max(...ts);
+   if(e0.getTime()-mx<=mx-s0.getTime()){let ne=new Date(mn);if(crsYmd(ne)===crsYmd(e0))ne=new Date(e0.getTime()-864e5);if(ne<s0)break;e0=ne} /* 최근 것부터 왔으면 끝 날짜를 당깁니다 */
+   else{let ns=new Date(mx);if(crsYmd(ns)===crsYmd(s0))ns=new Date(s0.getTime()+864e5);if(ns>e0)break;s0=ns}}
   D.n=items.length;if(items[0])D.keys=Object.keys(crsFlat(items[0]));
   let acts=items.map(x=>{try{return crsToAct(x)}catch(e){return null}});
   /* 목록에 시간·거리가 빠진 항목은 자세히 도구로 한 번 더 받습니다(최대 25건) */
-  if(dt){const P=(dt.inputSchema&&dt.inputSchema.properties)||{},ik=Object.keys(P).find(k=>/(label|activity|record|sport)?id$/i.test(k))||Object.keys(P)[0];let n=0;
+  if(dt){const S=dt.inputSchema||{},P=S.properties||{},req=S.required||Object.keys(P),ik=Object.keys(P).find(k=>/id$/i.test(k));let n=0;
+   const num=(p,v)=>/integer|number/.test(String(p&&p.type))&&/^-?\d+(\.\d+)?$/.test(String(v))?+v:String(v);
    for(let i=0;i<items.length&&n<25&&ik;i++){const a=acts[i];if(a&&a.duration&&(a.distance||!SP(a.sport).end))continue;
-    const f=crsFlat(items[i]),[,idv]=crsGet(f,['labelid','activityid','sportid','recordid','workoutid','id']);if(idv==null)continue;n++;
-    try{const r=await crsRpc('tools/call',{name:dt.name,arguments:{[ik]:/integer|number/.test(String(P[ik]&&P[ik].type))&&/^\d+$/.test(String(idv))?+idv:String(idv)}});if(r&&r.isError)continue;
-     const pay=crsPayload(r),obj=Array.isArray(pay)?pay[0]:pay,merged=Object.assign({},items[i],obj&&typeof obj==='object'?crsFlat(obj):{});const b=crsToAct(merged);if(b){b.id=(a&&a.id)||b.id;acts[i]=b}}catch(e){}}}
+    const f=crsFlat(items[i]),[,idv]=crsGet(f,CRS_IDK);if(idv==null)continue;
+    const dargs={};let ok=true;Object.keys(P).forEach(k=>{const lk=k.toLowerCase();
+     if(k===ik){dargs[k]=num(P[k],idv);return}
+     if(/sport/.test(lk)){const [,sv]=crsGet(f,['sporttype','sportmode','sporttypecode','sport','type']);if(sv!=null&&sv!=='')dargs[k]=num(P[k],sv);else if(req.includes(k))ok=false;return}
+     if(req.includes(k))dargs[k]=crsNeutral(k,P[k])});
+    if(!ok)continue;n++;
+    try{const r=await crsCall(dt.name,dargs);if(r&&r.isError)continue;
+     const pay=crsPayload(r);let obj=Array.isArray(pay)?pay.find(x=>x&&typeof x==='object'):pay;if(!obj||typeof obj!=='object'||!Object.keys(obj).length){const tl=crsTextList(crsText(r));obj=tl[0]||null}
+     const merged=Object.assign({},items[i],obj&&typeof obj==='object'?crsFlat(obj):{});const b=crsToAct(merged);if(b){b.id=(a&&a.id)||b.id;acts[i]=b}}catch(e){}}}
   const t0=start.getTime();acts=acts.filter(a=>a&&Date.parse(a.date)>=t0-864e5);
   const bad=items.length-acts.length;acts.forEach(a=>{delete a._crsKeys});
   const m=mergeActs(acts);
