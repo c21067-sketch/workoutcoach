@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<script>window.__VENDOR=/^https?:$/.test(location.protocol)&&location.hostname==='localhost'?'vendor/':'';</script>
+<script>window.__VENDOR=/^https?:$/.test(location.protocol)?'vendor/':'';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04060c">
@@ -2196,22 +2196,32 @@ function garminList(obj){
  · 같은 기록 찾기: id / 가민 id → 없으면 ‘같은 종목 + 시작 시각 2분 이내 + 시간 5% 이내’(파일과 API로 두 번 들어온 경우)
  · 내용이 그대로면 손대지 않습니다(srcSig 비교). 그래서 자동 동기화가 화면을 불필요하게 다시 그리지 않습니다.
  · 앱에서 직접 고친 이름·RPE(userEdit)와, 새 데이터에 없는 GPS·구간은 그대로 둡니다. */
-function actSig(a){return [a.name,a.sport,a.date,a.distance,a.duration,a.avgHr,a.maxHr,a.calories,a.aerobicTE,a.anaerobicTE,a.load,(a.segments||[]).length,(a.legs||[]).length,(a.track||[]).length].join('|')}
-function findDup(a){
- const byId=ACTS.findIndex(x=>x.id===a.id||(a.garminId&&x.garminId&&String(x.garminId)===String(a.garminId)));
+function actSig(a){return [a.name,a.sport,a.date,a.distance,a.duration,a.avgHr,a.maxHr,a.calories,a.aerobicTE,a.anaerobicTE,a.load,a.source,a.hcPkg,a.hcAuto,(a.segments||[]).length,(a.legs||[]).length,(a.track||[]).length].join('|')}
+/* 서로 다른 연동 출처를 시간만으로 덮어쓰지 않습니다. FIT 원본 상세를 명시적으로 붙일 때만 교차 출처를 허용합니다. */
+function actSourceKey(a){return a.source==='hc'?'hc:'+hcPkgOf(a):a.source||''}
+function findDupIn(list,a,detail=false){
+ const byId=list.findIndex(x=>x.id===a.id||(a.garminId&&x.garminId&&String(x.garminId)===String(a.garminId)));
  if(byId>=0)return byId;
  if(a.sampleKey)return -1;const t=new Date(a.date).getTime();if(!isFinite(t)||!a.duration)return -1;
- return ACTS.findIndex(x=>{if(x.sampleKey||x.sport!==a.sport||!x.duration)return false;
+ return list.findIndex(x=>{if(x.sampleKey||x.sport!==a.sport||!x.duration)return false;
+ if(!detail&&(actSourceKey(x)!==actSourceKey(a)||a.source==='hc'))return false;
  if(Math.abs(new Date(x.date).getTime()-t)>120000)return false;
  return Math.abs(x.duration-a.duration)/Math.max(a.duration,1)<0.05})}
+function findDup(a,detail=false){return findDupIn(ACTS,a,detail)}
+/* 숨긴 원본도 다음 동기화에서 새 항목으로 세지 않고 기존 기록에 병합합니다. */
+function revealForMerge(a,detail=false){
+ const i=findDup(a,detail);if(i>=0)return i;
+ const h=findDupIn(HID.map(x=>x.a),a,detail);if(h<0)return -1;
+ ACTS.push(HID[h].a);return ACTS.length-1}
 function mergeActs(list){
  let add=0,upd=0,same=0;
- (list||[]).forEach(a=>{if(!a)return;const sig=actSig(a),i=findDup(a);
+ (list||[]).forEach(a=>{if(!a)return;const sig=actSig(a),i=revealForMerge(a,!a.source&&!!a.track);
  if(i<0){a.srcSig=sig;ACTS.push(a);if(a._newDet)detKeep(a,a._newDet);add++;return}
  const old=ACTS[i];
  if(old.srcSig===sig&&!a._newDet){same++;return}
  const inc={};for(const k in a){const v=a[k];if(v==null||v==='')continue;if((k==='distance'||k==='duration'||k==='elevGain')&&!v)continue;inc[k]=v}
  const m={...old,...inc,id:old.id,srcSig:sig,updated:Date.now()};
+ if(old.source==='strava'||a.source==='strava')m.source='strava';
  const ue=old.userEdit||{};if(ue.name)m.name=old.name;if(ue.rpe&&old.rpe!=null)m.rpe=old.rpe;if(ue.wtype&&old.wtype)m.wtype=old.wtype;
  if(old.notes&&a.notes&&!/가져오기|불러오기/.test(old.notes))m.notes=old.notes;
  if(!a.track&&old.track&&Object.prototype.propertyIsEnumerable.call(old,'track')){m.track=old.track;if(old.trackSample)m.trackSample=true}else if(a.track)delete m.trackSample;
@@ -2222,8 +2232,8 @@ function mergeActs(list){
  if(old.gx||a.gx)m.gx=Object.assign({},old.gx,a.gx);if(old.det===1)m.gps=old.gps; /* 원본 파일에서 얻은 값은 목록 갱신으로 지워지지 않게 */
  if(!a.sampleKey)delete m.sampleKey;
  ACTS[i]=m;if(a._newDet)detKeep(m,detMerge(old._det||null,a._newDet));else if(old._det)detAttach(m,old._det);upd++});
- if(add||upd){sortActs();saveActs()}
- try{actsTidy()}catch(e){}
+ if(add||upd)sortActs();
+ actsTidy();if(add||upd)saveActs();
  return {add,upd,same};
 }
 /* ---------- 백업(JSON) 내보내기 · 병합 가져오기 ----------
@@ -2268,11 +2278,11 @@ function mergeBackupActs(list){
  (list||[]).forEach(a=>{if(!a)return;
  let i=ACTS.findIndex(x=>x.id===a.id);
  if(i<0&&a.sampleKey&&a.sampleKey!=='nrc')i=ACTS.findIndex(x=>x.sampleKey===a.sampleKey);
- if(i<0)i=findDup(a);
+ if(i<0)i=revealForMerge(a);
  if(i<0){ACTS.push(a);add++;return}
  const old=ACTS[i];
  if((a.updated||0)>(old.updated||0)){ACTS[i]=Object.assign({},a,{id:old.id});upd++}else same++});
- if(add||upd){sortActs();saveActs()}
+ if(add||upd)sortActs();actsTidy();if(add||upd)saveActs();
  return {add,upd,same}}
 function mergeRec(list){
  let add=0,upd=0,same=0;
@@ -2298,7 +2308,7 @@ async function handleFiles(files){
  {const r0=await srcImportFile(f,n);if(r0){act.add+=r0.add;act.upd+=r0.upd;act.same+=r0.same;if(r0.note)errs.push(`${f.name}: ${r0.note}`);continue}} /* 스트라바 내보내기 · .gz (17. 데이터 출처) */
  if(/\.(fit|zip)$/.test(n)){ /* 가민 원본 파일: 시간별 기록·경로까지 읽어 넣음 */
  const r=await importFit(f);
- if(r.dets){for(const [a0,det] of r.dets){const i=findDup(a0);
+ if(r.dets){for(const [a0,det] of r.dets){const i=findDup(a0,true);
  if(i>=0){await detStore(ACTS[i],{act:a0,det});act.upd++}else{a0.srcSig=actSig(a0);ACTS.push(a0);await detStore(a0,{act:a0,det});act.add++}}
  sortActs();saveActs();CACHE.clear();continue}
  if(!r.acts.length)throw new Error('인식 가능한 운동 기록 없음');
@@ -2343,9 +2353,9 @@ async function nativeExport(text,name){
  try{await capCall('Share','share',{title:'운동 코치 백업',files:[r.uri],dialogTitle:'백업 파일 저장 · 공유'})}
  catch(e){if(!/cancel/i.test(String(e&&e.message||e)))throw e;return}
  toast(`백업 파일을 만들었어요 · 운동 기록 ${ACTS.length}건 · 회복 기록 ${REC.length}건 · 프로필`,3000);
- }catch(e){const ok=await copyText(text);toast(ok?'파일 공유를 쓸 수 없어 백업 내용을 클립보드에 복사했어요. 메모 앱에 붙여 넣어 .json 파일로 저장하세요.':'내보내기에 실패했어요',5000)}}
+ }catch(e){toast('백업 파일 공유에 실패했어요. 앱을 다시 열고 내보내기를 재시도해 주세요.',5000)}}
 function exportJSON(){
- const data={app:'workout-coach',version:3,exported:new Date().toISOString(),settings:Object.assign({},S),activities:ACTS,recovery:REC,health:{days:HEALTH.days},plan:PLAN||undefined};
+ const data={app:'workout-coach',version:4,exported:new Date().toISOString(),settings:Object.assign({},S),activities:[...new Map([...HID.map(h=>h.a),...ACTS].map(a=>[a.id,a])).values()],recovery:REC,health:{days:HEALTH.days},plan:PLAN||undefined};
  if(NATIVE){nativeExport(JSON.stringify(data),`workout-coach-backup-${hToday()}.json`);return}
  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const url=URL.createObjectURL(blob);
  const a=document.createElement('a');a.href=url;a.download=`workout-coach-backup-${hToday()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
@@ -5309,7 +5319,7 @@ function nrcCardHTML(){return `<div class="card" id="nrcCard"><h3>👟 나이키
  <div class="small mute">NRC는 브라우저 직접 자동 동기화 API가 제한되므로, <b>내보내기/변환한 JSON·CSV·GPX 파일</b>을 불러오거나 <b>수동 입력/샘플</b>로 러닝 기록을 반영하세요.</div>
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="pickfile">📥 NRC 파일 불러오기</button><button class="btn" data-act="nrcsample">🏃 NRC 러닝 샘플 추가</button></div>
  <button class="btn block" style="margin-top:8px" data-act="add" data-v="run">✍️ NRC 기록 직접 입력</button></div>`}
-function bkCardHTML(){return `<div class="card" id="bkCard"><h3>📂 백업 · 파일 가져오기</h3><div class="small mute"><b>JSON 내보내기</b>는 운동·회복·건강 기록, 프로필과 훈련 계획을 저장해요. 위치 정보가 포함될 수 있으니 보관에 주의하세요. 연결 키, 숨긴 활동, 별도 저장된 초 단위 데이터는 제외됩니다. FIT 등 원본도 따로 보관하세요. 그 파일을 <b>가져오면 덮어쓰지 않고 합쳐요</b> — 같은 기록은 더 최근에 고친 쪽을 남기고, 없던 기록은 추가하고, 프로필은 비어 있는 칸만 채워요.</div>
+function bkCardHTML(){return `<div class="card" id="bkCard"><h3>📂 백업 · 파일 가져오기</h3><div class="small mute"><b>JSON 내보내기</b>는 운동·회복·건강 기록, 프로필과 훈련 계획을 저장해요. 위치 정보가 포함될 수 있으니 보관에 주의하세요. 숨긴 활동도 백업에 포함돼요. 연결 키와 별도 저장된 초 단위 데이터는 제외됩니다. FIT 등 원본도 따로 보관하세요. 그 파일을 <b>가져오면 덮어쓰지 않고 합쳐요</b> — 같은 기록은 더 최근에 고친 쪽을 남기고, 없던 기록은 추가하고, 프로필은 비어 있는 칸만 채워요.</div>
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="pickfile">📥 가져오기 (병합)</button><button class="btn" data-act="export">📤 JSON 내보내기</button></div>
  ${LAST_IMPORT?`<div class="note" role="status" id="impNote" style="margin:10px 0 0"><span class="grow">${esc(LAST_IMPORT)}</span></div>`:''}
  <div class="small dim" style="margin-top:8px">가민 원본 FIT(·ZIP)·CSV·GPX·TCX, NRC JSON, GeoJSON도 같은 버튼으로 가져와요 · 여러 파일 동시 선택 가능 · 같은 기록은 한 번만 들어가요. 이 기기에서 지운 기록이 백업 파일에 남아 있으면 가져올 때 다시 들어와요.</div>
@@ -6047,7 +6057,7 @@ function sampleNote(){
  · 이 파일 하나만 올린 경우: 아이콘을 캔버스로 그리고 매니페스트를 실행 중에 만들어 <head>에 붙입니다.
  · ‘앱 설치용 묶음’(index.html + manifest.json + 아이콘 + sw.js + vendor/)으로 올린 경우: <head>에 이미 <link rel="manifest">가 있으므로 그대로 씁니다.
  · 같은 폴더에 sw.js가 있으면 인터넷이 없어도 앱이 열립니다. 없어도 나머지는 그대로 동작합니다. */
-const OFFLINE_CACHE='offline-apps-v1'; /* sw.js 안의 CACHE 와 같은 이름이어야 합니다 */
+const OFFLINE_CACHE='offline-apps-v2'; /* sw.js 안의 CACHE 와 같은 이름이어야 합니다 */
 let DEFERRED_INSTALL=null;
 const isStandalone=()=>{try{return NATIVE||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
 const isFramed=()=>{try{return window.top!==window.self}catch(e){return true}};
@@ -7794,9 +7804,9 @@ async function srcPutBytes(u8,name,res){
   const p=fitToAct(fitDecode(u8),name.split('/').pop()),a0=sanitizeAct(Object.assign({id:'f'+hashStr(p.act.date+'|'+p.act.duration+'|'+p.act.distance),updated:Date.now()},p.act));
   if(!a0)throw new Error('활동 기록으로 읽지 못했어요');
   if(meta){a0.id=meta.id;a0.source='svfile'}
-  const i=findDup(a0);
+  const i=findDup(a0,!meta);
   if(i>=0&&ACTS[i].det===1&&Math.abs((ACTS[i].duration||0)-(a0.duration||0))<3&&Math.abs((ACTS[i].distance||0)-(a0.distance||0))<10){res.same++;return} /* 같은 원본을 다시 넣은 경우 */
-  if(i>=0){await detStore(ACTS[i],{act:a0,det:p.det});if(ACTS[i].source==='strava')ACTS[i].source='svfile';res.upd++}
+  if(i>=0){await detStore(ACTS[i],{act:a0,det:p.det});/* API 출처는 유지합니다. */res.upd++}
   else{if(meta){a0.name=meta.name;if(a0.sport==='other'&&meta.sport!=='other')a0.sport=meta.sport}a0.srcSig=actSig(a0);ACTS.push(a0);await detStore(a0,{act:a0,det:p.det});res.add++}
   res.dirty=true;return}
  const text=new TextDecoder().decode(u8).replace(/^﻿/,'');
@@ -7904,11 +7914,11 @@ async function stvSync(full){
   const st=SRC.strava,floor=Date.now()-st.days*864e5,since=full||!st.last?floor:Math.max(floor,Date.parse(st.last)-3*864e5),list=[];
   for(let p=1;p<=12;p++){const arr=await stvGet(`/athlete/activities?after=${Math.floor(since/1000)}&per_page=100&page=${p}`);
    if(!Array.isArray(arr))throw new Error('스트라바 활동 목록 응답 형식이 예상과 달라요');list.push(...arr);if(arr.length<100)break}
-  const acts=list.map(x=>{try{return stvToAct(x)}catch(e){return null}}).filter(Boolean);let skip=0;
-  const m=mergeActs(acts.filter(a=>{const i=findDup(a);if(i<0||ACTS[i].source==='strava')return true;skip++;return false}));
+  const acts=list.map(x=>{try{return stvToAct(x)}catch(e){return null}}).filter(Boolean);
+  const m=mergeActs(acts);
   let det={got:0,left:0},dErr='';try{det=await stvDetails(20)}catch(e){dErr=e.message}
   st.last=new Date().toISOString();srcSave();if(m.add||m.upd||det.got)CACHE.clear();
-  STV_RES={lv:dErr?'warn':'good',t:`스트라바 동기화 완료 · 받은 활동 ${list.length}건 → 추가 ${m.add} · 업데이트 ${m.upd} · 그대로 ${m.same}${skip?` · 다른 출처로 이미 있어 건너뜀 ${skip}`:''}${det.got?` · 경로·심박 흐름 ${det.got}건`:''}${det.left?` (남은 상세 ${det.left}건은 ‘상세 더 받기’)`:''}${dErr?` · 상세 받기 중단: ${dErr}`:''}`}}
+  STV_RES={lv:dErr?'warn':'good',t:`스트라바 동기화 완료 · 받은 활동 ${list.length}건 → 추가 ${m.add} · 업데이트 ${m.upd} · 그대로 ${m.same}${det.got?` · 경로·심박 흐름 ${det.got}건`:''}${det.left?` (남은 상세 ${det.left}건은 ‘상세 더 받기’)`:''}${dErr?` · 상세 받기 중단: ${dErr}`:''}`}}
  catch(e){STV_RES={lv:e&&e.kind==='abort'?'info':'crit',t:e&&e.message||String(e)}}
  finally{STV_BUSY=false;if(UI.tab==='manage')renderManage();else render()}}
 /* 웹: 스트라바 허용 화면에서 이 앱으로 돌아온 경우(주소에 code·state) → 토큰으로 바꾸고 주소를 정리 */
@@ -7937,37 +7947,36 @@ const hcLocal=t=>{const d=new Date(t);return `${ymd(d)}T${String(d.getHours()).p
  · 삼성 헬스가 걷기 등을 알아서 감지해 만든 기록은 기본으로 목록에서 뺍니다(설정에서 다시 켤 수 있음).
  · 같은 종목이 같은 시간(짧은 쪽의 절반 이상 겹침)에 여러 기록으로 있으면 가민 → 코로스 → 그 밖의 기록(삼성 헬스 등) 순으로 앞선 것만 남깁니다.
  · 뺀 기록은 지우지 않고 따로 보관해요(LS_HID). 조건이 풀리면(설정을 켜거나 가민 기록을 지우면) 다시 목록으로 돌아옵니다. */
-const HC_SAMSUNG=/^com\.sec\.android\.app\.shealth/,LS_HID='tc2.hidden.v1',HID_LOSER={hc:1,strava:1,svfile:1,nrc:1,coros:1};
-let HID=(()=>{try{return asArr(store.get(LS_HID,[])).filter(h=>h&&(h.why==='auto'||h.why==='gar')&&h.a).map(h=>{const a=sanitizeAct(h.a);return a?{why:h.why,a}:null}).filter(Boolean).slice(-3000)}catch(e){return []}})();
+const LS_HID='tc2.hidden.v1',HID_LOSER={hc:1,strava:1,svfile:1,nrc:1,coros:1};
+let HID=(()=>{try{return asArr(store.get(LS_HID,[])).filter(h=>h&&(h.why==='auto'||h.why==='gar')&&h.a).map(h=>{const a=sanitizeAct(h.a);return a?{why:h.why,a}:null}).filter(Boolean)}catch(e){return []}})();
 const hidSave=()=>store.set(LS_HID,HID);
 function hcPkgOf(a){if(!a)return '';if(a.hcPkg)return a.hcPkg;const m=/헬스 커넥트\(([\w.]+)\)/.exec(a.notes||'')||/ · ([a-z]\w*(?:\.\w+)+)$/.exec(a.name||'');return m?m[1]:''}
-function hcIsAuto(a){if(!a||a.source!=='hc')return false;if(a.hcAuto===1)return true;if(a.hcAuto===0)return false;return HC_SAMSUNG.test(hcPkgOf(a))}
+function hcIsAuto(a){if(!a||a.source!=='hc')return false;return a.hcAuto===1}
 /* 시계 앱 기록(가민 커넥트·코로스)은 같은 운동의 다른 기록보다 우선합니다. 우선순위: 가민 3 → 코로스 2 → 그 밖(삼성 헬스 등) 1.
  코로스 안드로이드 앱 패키지: com.yf.smart.coros.dist */
-const actRank=a=>!a?0:a.source==='coros'?2:a.source==='garmin'||(a.source==='hc'&&/^com\.garmin\./.test(hcPkgOf(a)))?3:a.source==='hc'&&/^com\.yf\.smart\.coros/.test(hcPkgOf(a))?2:1;
+const actRank=a=>!a?0:a.source==='garmin'?5:a.source==='hc'&&/^com\.garmin\./.test(hcPkgOf(a))?4:a.source==='coros'?3:a.source==='hc'&&/^com\.yf\.smart\.coros/.test(hcPkgOf(a))?2:1;
 const actIsGarmin=a=>actRank(a)>1;
 const actFam=s=>s==='hike'?'walk':s;
 function actSpan(a){const t=new Date(a.date).getTime();return isFinite(t)&&a.duration>0?[t,t+a.duration*1000]:null}
-function garOverlap(a,gars){const r=actRank(a);if(!HID_LOSER[a.source]||r>=3)return false;const s=actSpan(a);if(!s)return false;
+function garOverlap(a,gars){const r=actRank(a);if(!HID_LOSER[a.source]||r>=5)return false;const s=actSpan(a);if(!s)return false;
  return gars.some(([g,gs])=>g!==a&&actRank(g)>r&&actFam(g.sport)===actFam(a.sport)&&Math.min(s[1],gs[1])-Math.max(s[0],gs[0])>=0.5*Math.min(s[1]-s[0],gs[1]-gs[0]))}
-function actsTidy(_d){
- let gars=ACTS.filter(actIsGarmin).map(g=>[g,actSpan(g)]).filter(x=>x[1]);
- const out=[],keep=[];
- ACTS.forEach(a=>{let why='';if(!a.sampleKey&&!a.userEdit){if(!SRC.hc.auto&&hcIsAuto(a))why='auto';else if(garOverlap(a,gars))why='gar'}
-  if(why)out.push({why,a});else keep.push(a)});
- /* 숨긴 기록 중 조건이 풀린 것은 되돌리기 */
- const ids=new Set(keep.map(a=>a.id)),back=[];
- gars=keep.filter(actIsGarmin).map(g=>[g,actSpan(g)]).filter(x=>x[1]);
- HID=HID.filter(h=>{if(ids.has(h.a.id))return false;
-  const still=h.why==='auto'?!SRC.hc.auto&&hcIsAuto(h.a):garOverlap(h.a,gars);
-  if(still)return true;back.push(h.a);ids.add(h.a.id);return false});
- if(!out.length&&!back.length)return {hid:0,back:0};
- const oid=new Set(out.map(h=>h.a.id));HID=HID.filter(h=>!oid.has(h.a.id)).concat(out).slice(-3000);
- ACTS=keep.concat(back);sortActs();saveActs();hidSave();CACHE.clear();
+function actsTidy(){
+ const oldVisible=new Set(ACTS.map(a=>a.id)),oldHidden=new Map(HID.map(h=>[h.a.id,h.why]));
+ const all=new Map(HID.map(h=>[h.a.id,h.a]));ACTS.forEach(a=>all.set(a.id,a));
+ const keep=[],out=[],gars=[];
+ const ordered=[...all.values()].sort((a,b)=>actRank(b)-actRank(a));
+ for(const a of ordered){
+  let why='';if(!a.sampleKey&&!a.userEdit){
+   if(!SRC.hc.auto&&hcIsAuto(a))why='auto';else if(garOverlap(a,gars))why='gar'}
+  if(why)out.push({why,a});else{keep.push(a);const span=actSpan(a);if(actIsGarmin(a)&&span)gars.push([a,span])}
+ }
+ const hid=out.filter(h=>oldVisible.has(h.a.id)&&!oldHidden.has(h.a.id)).length,back=keep.filter(a=>oldHidden.has(a.id)&&!oldVisible.has(a.id)).length;
+ const changed=keep.length!==ACTS.length||out.length!==HID.length||keep.some(a=>!oldVisible.has(a.id))||out.some(h=>oldHidden.get(h.a.id)!==h.why);
+ ACTS=keep;HID=out;sortActs();
+ if(changed||out.some(h=>oldVisible.has(h.a.id))){/* 숨겨진 사본을 먼저 저장해 데이터 손실 가능성을 줄입니다. */
+  hidSave();saveActs();CACHE.clear();}
  if(UI.detail&&!ACTS.some(x=>x.id===UI.detail))UI.detail=null;if(UI.mapId&&!ACTS.some(x=>x.id===UI.mapId))UI.mapId=null;
- /* 되돌린 기록(예: 가민을 지워 돌아온 코로스)이 다른 기록을 다시 가릴 수 있으니 한 번 더 정리 */
- if(back.length&&!_d){const r=actsTidy(1);return {hid:out.length+r.hid,back:back.length+r.back}}
- return {hid:out.length,back:back.length}}
+ return {hid,back}}
 function hidCount(){const c={auto:0,gar:0};HID.forEach(h=>c[h.why]++);return c}
 function hcToAct(w){
  if(!w||typeof w!=='object')return null;
@@ -7976,10 +7985,9 @@ function hcToAct(w){
  let dur=+w.duration>0?+w.duration:isFinite(t1)?(t1-t0)/1000:0;if(dur>864000&&isFinite(t1))dur=(t1-t0)/1000; /* 밀리초로 온 경우 */
  if(!(dur>=60))return null;
  const src=String(w.sourceName||w.sourceId||'').slice(0,40),pkg=String(w.sourceId||'').slice(0,80);
- /* 자동 감지 판단: 헬스 커넥트의 기록 방식 값(2=자동 기록)을 먼저 보고, 값이 없으면 ‘삼성 헬스가 썼고 기기 정보가 없는 기록’을 자동 감지로 봅니다.
-    (휴대폰·워치에서 직접 시작한 운동은 기기 이름이 함께 와요. 빠진 기록은 숨긴 기록에서 되살릴 수 있어요) */
- const rm=Number(w.recordingMethod??w.metadata?.recordingMethod),devLabel=!!w.sourceName&&w.sourceName!==w.sourceId,auto=rm===2?1:rm===1||rm===3?0:HC_SAMSUNG.test(pkg)&&!devLabel?1:0;
- const a={id:'hc'+hashStr(String(w.platformId||'')+'|'+Math.round(t0/1000)+'|'+type),source:'hc',name:`${SP(sport).n}${src?` · ${src}`:''}`,sport,date:new Date(t0).toISOString(),
+ /* Android recordingMethod의 명시적 자동 기록(2)만 숨깁니다. 미상은 일반 기록입니다. */
+ const rm=Number(w.recordingMethod??w.metadata?.recordingMethod),auto=rm===2?1:0;
+ const a={id:'hc'+hashStr(String(w.platformId||pkg)+'|'+Math.round(t0/1000)+'|'+type),source:'hc',name:`${SP(sport).n}${src?` · ${src}`:''}`,sport,date:new Date(t0).toISOString(),
   indoor:!!HC_INDOOR[type]||sport==='strength'||sport==='crossfit',distance:Math.round(+w.totalDistance||0),duration:Math.round(dur),notes:`헬스 커넥트${src?`(${src})`:''} 불러오기 기록`,updated:Date.now(),hcAuto:auto};
  if(/^[\w.]+$/.test(pkg))a.hcPkg=pkg;
  if(+w.totalEnergyBurned>0)a.calories=Math.round(+w.totalEnergyBurned);
@@ -8038,7 +8046,7 @@ async function hcSync(){
   if(av&&av.available===false)throw new Error(`이 기기에서 헬스 커넥트를 쓸 수 없어요${av.reason?` (${String(av.reason).slice(0,100)})`:''}. 플레이 스토어에서 ‘헬스 커넥트’를 설치·업데이트해 주세요(안드로이드 14 이상은 설정 안에 있어요).`);
   let auth=null;
   try{auth=await capCall('Health','requestAuthorization',{read:HC_READ,write:[],requestHistoryAccess:true})}
-  catch(e){try{auth=await capCall('Health','requestAuthorization',{read:HC_READ.filter(k=>k!=='workouts'),write:[]})}catch(e2){throw new Error('헬스 커넥트 권한 요청에 실패했어요: '+String(e2&&e2.message||e2).slice(0,140))}}
+  catch(e){try{auth=await capCall('Health','requestAuthorization',{read:HC_READ,write:[]})}catch(e2){throw new Error('헬스 커넥트 권한 요청에 실패했어요: '+String(e2&&e2.message||e2).slice(0,140))}}
   const okSet=auth&&Array.isArray(auth.readAuthorized)?new Set(auth.readAuthorized):null,can=k=>!okSet||okSet.has(k);
   if(okSet&&!HC_READ.some(k=>okSet.has(k)))throw new Error('읽기 권한이 없어요. 헬스 커넥트 설정에서 운동 또는 건강 항목을 허용한 뒤 다시 시도하세요.');
   const days=SRC.hc.days,d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-days+1);
@@ -8048,7 +8056,7 @@ async function hcSync(){
   let hDays=0;const touched=new Set(),put=(date,patch)=>{const cur=HEALTH.days[date];if(garOn&&cur&&!cur.smp){const p={};for(const k in patch)if(cur[k]==null)p[k]=patch[k];patch=p}
    if(Object.keys(patch).length&&hSet(date,patch)){if(!touched.has(date)){touched.add(date);hDays++}}};
   /* ① 운동 */
-  let m={add:0,upd:0,same:0},skip=0,nW=0,hAuto=0,hGar=0;
+  let m={add:0,upd:0,same:0},nW=0,hAuto=0,hGar=0;
   if(can('workouts')){try{
    HC_RES={lv:'busy',t:'헬스 커넥트에서 운동 기록을 받는 중…'};srcPaint();
    const ws=[],seen=new Set();let anchor;
@@ -8059,16 +8067,15 @@ async function hcSync(){
     if(anchor&&(seen.has(anchor)||seen.size>=19))throw new Error('운동 목록을 모두 읽지 못했어요. 조회 기간을 줄여 주세요.');
     if(anchor)seen.add(anchor);
    }while(anchor);nW=ws.length;
-   const gars=ACTS.filter(actIsGarmin).map(g=>[g,actSpan(g)]).filter(x=>x[1]);
-   const acts=ws.map(w=>{try{return hcToAct(w)}catch(e){return null}}).filter(Boolean).filter(a=>{const i=findDup(a);if(i<0||ACTS[i].source==='hc')return true;skip++;return false})
-    .filter(a=>{if(!SRC.hc.auto&&hcIsAuto(a)){hAuto++;return false}if(garOverlap(a,gars)){hGar++;return false}return true});
+   const acts=ws.map(w=>{try{return hcToAct(w)}catch(e){return null}}).filter(Boolean);
+   let hrErrors=0;
    if(can('heartRate')){const recent=acts.slice(-40);let k=0;
     for(const a of recent){k++;if(k%5===1){HC_RES={lv:'busy',t:`운동 중 심박을 받는 중… ${k}/${recent.length}`};srcPaint()}
-     {const i=findDup(a);if(i>=0&&ACTS[i].source==='hc'&&ACTS[i].det===1)continue} /* 이미 시간별 심박을 받은 운동 */
+     {const old=ACTS.find(x=>x.id===a.id)||HID.find(h=>h.a.id===a.id)?.a;if(old?.det===1)continue} /* 이미 시간별 심박을 받은 운동 */
      try{const s0=new Date(a._t[0]).toISOString(),s1=new Date(a._t[1]).toISOString();let dist=null;
       if(a.distance>0&&can('distance')){try{dist=await read('distance',3000,s0,s1)}catch(e){}}
-      hcApplyHr(a,await read('heartRate',6000,s0,s1),dist)}catch(e){}}}
-   acts.forEach(a=>{delete a._t});m=mergeActs(acts);note('workouts',true,ws.length)}catch(e){note('workouts',false,0,e&&e.message||e)}}
+      hcApplyHr(a,await read('heartRate',6000,s0,s1),dist)}catch(e){hrErrors++}}}
+   acts.forEach(a=>{delete a._t});m=mergeActs(acts);const incoming=new Set(acts.map(a=>a.id));hAuto=HID.filter(h=>incoming.has(h.a.id)&&h.why==='auto').length;hGar=HID.filter(h=>incoming.has(h.a.id)&&h.why==='gar').length;note('workouts',true,ws.length);if(hrErrors)note('heartRate',false,hrErrors,'운동 심박 상세 일부 조회 실패 (운동 요약은 저장됨)')}catch(e){note('workouts',false,0,e&&e.message||e)}}
   else note('workouts',false,0,'권한 없음');
   /* ② 하루 합계: 걸음 · 거리 · 활동 열량 */
   HC_RES={lv:'busy',t:'헬스 커넥트에서 건강 기록을 받는 중…'};srcPaint();
@@ -8094,7 +8101,7 @@ async function hcSync(){
   if(hasRows){SRC.hc.last=new Date().toISOString();srcSave()}if(m.add||m.upd||hDays)CACHE.clear();
   const fails=Object.keys(st).filter(k=>!st[k].ok),hist=auth&&auth.historyAccessAvailable===false||auth&&auth.historyAccessAuthorized===false;
   HC_RES={lv:fails.length===Object.keys(st).length?'crit':fails.length||!hasRows?'warn':'good',st,
-   t:`${!hasRows?'조회한 기간에 기록이 없어요. 연동 앱의 쓰기 권한을 확인하세요':fails.length?'일부 항목만 조회했어요. 항목별 결과를 확인하세요':'헬스 커넥트 가져오기 완료'} · 운동 ${nW}건 → 추가 ${m.add} · 업데이트 ${m.upd} · 그대로 ${m.same}${skip?` · 다른 출처로 이미 있어 건너뜀 ${skip}`:''}${hAuto?` · 자동 감지 기록 뺌 ${hAuto}`:''}${hGar?` · 가민·코로스 기록과 겹쳐 뺌 ${hGar}`:''} · 건강 기록 ${hDays}일${garOn?' (가민 값이 있는 칸은 그대로)':''}${hist&&days>30?' · 30일보다 오래된 기록은 ‘과거 기록 읽기’ 권한이 있어야 받아져요':''}`}}
+   t:`${!hasRows?'조회한 기간에 기록이 없어요. 연동 앱의 쓰기 권한을 확인하세요':fails.length?'일부 항목만 조회했어요. 항목별 결과를 확인하세요':'헬스 커넥트 가져오기 완료'} · 운동 ${nW}건 → 추가 ${m.add} · 업데이트 ${m.upd} · 그대로 ${m.same}${hAuto?` · 자동 감지 기록 뺌 ${hAuto}`:''}${hGar?` · 가민·코로스 기록과 겹쳐 뺌 ${hGar}`:''} · 건강 기록 ${hDays}일${garOn?' (가민 값이 있는 칸은 그대로)':''}${hist&&days>30?' · 30일보다 오래된 기록은 ‘과거 기록 읽기’ 권한이 있어야 받아져요':''}`}}
  catch(e){HC_RES={lv:'crit',t:e&&e.message||String(e),st}}
  finally{HC_BUSY=false;if(UI.tab==='manage')renderManage();else render()}}
 
@@ -8144,7 +8151,7 @@ function hcCardHTML(){
  <li><span class="k">②</span><span>이 앱에서 ‘권한 확인 · 가져오기’를 누르고, 헬스 커넥트 화면에서 읽기 권한을 허용하세요.</span></li>
  <li><span class="k">③</span><span>삼성 헬스는 워치에서 잰 값을 헬스 커넥트에 바로 쓰지 않고 모아서 올릴 때가 있어요. 방금 한 운동이 안 보이면 삼성 헬스를 한 번 열어 동기화한 뒤 다시 받아 보세요.</span></li>
  <li><span class="k">④</span><span>헬스 커넥트에는 GPS 경로와 초 단위 페이스가 들어오지 않아요(운동 요약 + 심박). 경로까지 보려면 삼성 헬스의 운동 화면에서 <b>GPX 내보내기</b>한 파일을 ‘파일 가져오기’로 넣으세요.</span></li>
- <li><span class="k">⑤</span><span>같은 운동이 가민·파일로 이미 있으면 더 자세한 그 기록을 두고 건너뛰어요. 가민 건강 동기화를 쓰는 중이면 헬스 커넥트 값은 빈 칸만 채워요.</span></li></ul></details>
+ <li><span class="k">⑤</span><span>가민·코로스에 같은 운동이 있으면 우선 표시하고 다른 원본은 숨겨 보관해요. 가민 건강 동기화를 쓰는 중이면 헬스 커넥트 값은 빈 칸만 채워요.</span></li></ul></details>
  <details class="more" style="margin-top:6px"><summary>앱(APK)에 넣는 방법 · 제한</summary><ul class="clean small">
  <li><span class="k">①</span><span>프로젝트 폴더에서 <code class="k">npm i @capgo/capacitor-health</code> → <code class="k">npx cap sync android</code> → 다시 빌드. (플러그인 이름 <code class="k">Health</code>, 안드로이드 8.0 이상)</span></li>
  <li><span class="k">②</span><span>최종 AndroidManifest.xml에 READ_EXERCISE 등 필요한 항목별 읽기 권한이 들어 있는지 확인하세요. 30일보다 오래된 기록까지 읽으려면 <code class="k">AndroidManifest.xml</code>에 <code class="k">android.permission.health.READ_HEALTH_DATA_HISTORY</code>를 더하세요.</span></li>

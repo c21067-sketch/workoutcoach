@@ -1,0 +1,3 @@
+Chart.js 4.4.1 — MIT License — https://www.chartjs.org
+Leaflet 1.9.4 — BSD 2-Clause License — https://leafletjs.com
+Barlow Condensed (숫자 글꼴, index.html에 포함) — SIL Open Font License 1.1 — https://github.com/jpt/barlow
