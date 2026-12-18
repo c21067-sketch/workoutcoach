@@ -169,6 +169,14 @@ tbody tr{cursor:pointer}
 @keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
 .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
 .sheet h2{font-size:18px;margin:0 0 6px}
+.dpop{z-index:79}
+.dpop .dphd{position:sticky;top:-8px;z-index:2;display:flex;justify-content:flex-end;margin:-4px 0 -40px;pointer-events:none}
+.dpop .dphd .iconbtn{pointer-events:auto;min-height:40px;min-width:40px}
+.dpop .pn>.card{background:none;border:0;box-shadow:none;padding:0;margin:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.dpop .pn>.card::before{display:none}
+.dpop .pn>.card>h3{padding-right:54px}
+.dchips{flex-wrap:wrap;overflow:visible;gap:8px;margin:2px 0 12px}
+.dchip .ddot{width:8px;height:8px;border-radius:50%;background:#3fb950;display:inline-block;margin-left:2px;box-shadow:0 0 0 2px rgba(63,185,80,.22)}
 .step{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .step .n{width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
 /* fab */
@@ -2638,6 +2646,7 @@ function garNextAt(){
  if(lr&&lr.retryAfter)gap=Math.max(gap,lr.retryAfter*1000);
  return last+gap}
 function autoSyncTick(){
+ try{crsAuto()}catch(e){}
  if(!GAR.autoSync||!garReady()||GAR_BUSY||document.visibilityState!=='visible'||navigator.onLine===false)return;
  if(Date.now()>=garNextAt())garSync({silent:true});else{detAuto();healthAuto()}
 }
@@ -4619,7 +4628,7 @@ function wxPrompt(m){
  return L.join('\n')}
 async function runWxAI(){
  if(!WX){toast('날씨를 먼저 불러오세요');return}
- if(!llmReady()){toast('AI 코치 설정에서 Gemini 키를 먼저 넣어 주세요',3200);UI.manage='set';goTab('manage');setTimeout(()=>{const c=$('#llmSet');if(c)c.scrollIntoView({block:'start'})},80);return}
+ if(!llmReady()){toast('AI 코치 설정에서 Gemini 키를 먼저 넣어 주세요',3200);dGo('llm');return}
  if(LLM_BUSY||WX_AI_BUSY){toast('AI가 다른 답을 쓰고 있어요');return}
  const sys='너는 대한민국에서 활동하는 운동·건강 코치다. 아래 날씨 자료만 근거로, 오늘 야외 운동을 해도 되는지, 가장 좋은 시간대, 러닝·사이클·수영·하이킹 등 야외 운동 복장과 주의점을 한국어로 짧게 코칭한다. 규칙: 6~8줄, 각 줄은 “• ”로 시작, 숫자는 자료에 있는 값만 쓰고 지어내지 않는다, 건강·수면·훈련 기록 이야기는 하지 않는다, 표와 제목은 쓰지 않는다, 마지막 줄은 한 문장 요약.';
  const user=wxPrompt(WX),k='wx:'+WX.at+':'+(llmModel()||'');
@@ -5201,6 +5210,7 @@ function renderManage(){
  el.innerHTML=`<div class="seg"><button class="${m==='rec'?'on':''}" data-act="manage" data-v="rec">🫀 회복</button><button class="${m==='data'?'on':''}" data-act="manage" data-v="data">⇅ 데이터</button><button class="${m==='set'?'on':''}" data-act="manage" data-v="set">⚙️ 설정</button></div><div id="mgBody"></div>`;
  const b=$('#mgBody');
  if(m==='rec')b.innerHTML=recHTML();else if(m==='data')b.innerHTML=dataHTML();else b.innerHTML=setHTML();
+ try{dPopPaint()}catch(e){}
 }
 function recHTML(){
  const F=fatigue();const today=new Date();const ld=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
@@ -5219,25 +5229,22 @@ function recHTML(){
  <div class="row wrap small" style="gap:6px;margin-top:4px">${r.sleep?`<span class="tag">😴 ${r.sleep}h</span>`:''}${r.cond?`<span class="tag">${['😫','😕','😐','🙂','💪'][r.cond-1]} ${r.cond}/5</span>`:''}${(r.gear||[]).map(g=>`<span class="tag">${esc(g)}</span>`).join('')}</div>
  ${r.gearNote?`<div class="small mute" style="margin-top:4px">🎒 ${esc(r.gearNote)}</div>`:''}${r.memo?`<div class="small" style="margin-top:4px;white-space:pre-wrap">${esc(r.memo)}</div>`:''}</div>`).join(''):'<div class="small dim">아직 기록이 없어요.</div>'}</div>`;
 }
-function dataHTML(){
- const nS=ACTS.filter(a=>a.sampleKey).length;
- return `${storeNote()}<div class="keyhead"><b>🔑 연결 · API 키</b><span class="small dim">가민 · 스트라바 · 헬스 커넥트 · 기상청 · 지도 · AI 연결은 모두 여기에서 해요</span></div>${garCardHTML()}${srcCardsSafe()}${kmaSetHTML()}${mapSetSafe()}${llmSetCardHTML()}<div class="keyhead"><b>📂 기록 가져오기 · 백업</b></div>
- <div class="card"><h3>👟 나이키 런 클럽 (NRC) 데이터 불러오기</h3>
+function nrcCardHTML(){return `<div class="card" id="nrcCard"><h3>👟 나이키 런 클럽 (NRC) 데이터 불러오기</h3>
  <div class="small mute">NRC는 브라우저 직접 자동 동기화 API가 제한되므로, <b>내보내기/변환한 JSON·CSV·GPX 파일</b>을 불러오거나 <b>수동 입력/샘플</b>로 러닝 기록을 반영하세요.</div>
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="pickfile">📥 NRC 파일 불러오기</button><button class="btn" data-act="nrcsample">🏃 NRC 러닝 샘플 추가</button></div>
- <button class="btn block" style="margin-top:8px" data-act="add">✍️ NRC 기록 직접 입력</button></div>
- <div class="card" id="bkCard"><h3>📂 백업 · 파일 가져오기</h3><div class="small mute"><b>JSON 내보내기</b>는 운동 기록·회복 기록·건강 기록·프로필을 파일 하나로 저장해요(가민·AI 연결 키와, 다시 받을 수 있는 시간별 그래프·경로 자료는 넣지 않아요). 그 파일을 <b>가져오면 덮어쓰지 않고 합쳐요</b> — 같은 기록은 더 최근에 고친 쪽을 남기고, 없던 기록은 추가하고, 프로필은 비어 있는 칸만 채워요.</div>
+ <button class="btn block" style="margin-top:8px" data-act="add">✍️ NRC 기록 직접 입력</button></div>`}
+function bkCardHTML(){return `<div class="card" id="bkCard"><h3>📂 백업 · 파일 가져오기</h3><div class="small mute"><b>JSON 내보내기</b>는 운동 기록·회복 기록·건강 기록·프로필을 파일 하나로 저장해요(가민·AI 연결 키와, 다시 받을 수 있는 시간별 그래프·경로 자료는 넣지 않아요). 그 파일을 <b>가져오면 덮어쓰지 않고 합쳐요</b> — 같은 기록은 더 최근에 고친 쪽을 남기고, 없던 기록은 추가하고, 프로필은 비어 있는 칸만 채워요.</div>
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="pickfile">📥 가져오기 (병합)</button><button class="btn" data-act="export">📤 JSON 내보내기</button></div>
  ${LAST_IMPORT?`<div class="note" role="status" id="impNote" style="margin:10px 0 0"><span class="grow">${esc(LAST_IMPORT)}</span></div>`:''}
  <div class="small dim" style="margin-top:8px">가민 원본 FIT(·ZIP)·CSV·GPX·TCX, NRC JSON, GeoJSON도 같은 버튼으로 가져와요 · 여러 파일 동시 선택 가능 · 같은 기록은 한 번만 들어가요. 이 기기에서 지운 기록이 백업 파일에 남아 있으면 가져올 때 다시 들어와요.</div>
- <button class="btn block" style="margin-top:8px" data-act="add">✍️ 새 운동 기록 직접 추가</button></div>
- <div class="card" id="smpCard"><h3>🧪 샘플 데이터</h3><div class="small mute">앱을 둘러볼 때만 불러오세요(운동 ${Object.keys(SAMPLES).length}개와 건강 35일치). 샘플은 내 기록과 구분해 두기 때문에 언제든 샘플만 지울 수 있어요.${nS?` 지금 샘플 ${nS}개가 들어 있어요.`:''}</div>
+ <button class="btn block" style="margin-top:8px" data-act="add">✍️ 새 운동 기록 직접 추가</button></div>`}
+function smpCardHTML(){const nS=ACTS.filter(a=>a.sampleKey).length;return `<div class="card" id="smpCard"><h3>🧪 샘플 데이터</h3><div class="small mute">앱을 둘러볼 때만 불러오세요(운동 ${Object.keys(SAMPLES).length}개와 건강 35일치). 샘플은 내 기록과 구분해 두기 때문에 언제든 샘플만 지울 수 있어요.${nS?` 지금 샘플 ${nS}개가 들어 있어요.`:''}</div>
  <button class="btn pri block" style="margin-top:10px" data-act="allsamples">샘플 데이터 불러오기 (${Object.keys(SAMPLES).length}개, 최근 2주)</button>
  <details class="more" style="margin-top:6px"><summary>종류별로 하나씩 불러오기</summary><div class="btns" style="margin-top:8px">${SAMPLE_LIST.map(([k,l])=>`<button class="btn" style="font-size:13.5px" data-act="sample" data-v="${k}">${l}</button>`).join('')}</div></details>
- <button class="btn ghost block" style="margin-top:8px" data-act="clearsamples">샘플 데이터만 삭제${nS?` (${nS}개)`:''}</button></div>
- <div class="card"><h3>💾 저장 현황</h3><div class="small mute">활동 ${ACTS.length}개 · 회복 기록 ${REC.length}개 · 건강 기록 ${Object.keys(HEALTH.days).length}일 · 사용량 약 ${nf(storageKB())}KB (이 기기에만 저장) · 시간별 그래프·경로 ${ACTS.filter(a=>a.det===1).length}건은 별도 보관함(IndexedDB)</div>
- <button class="btn danger block" style="margin-top:10px" data-act="wipe">모든 데이터 삭제</button></div>`;
-}
+ <button class="btn ghost block" style="margin-top:8px" data-act="clearsamples">샘플 데이터만 삭제${nS?` (${nS}개)`:''}</button></div>`}
+function storeCardHTML(){return `<div class="card" id="storeCard"><h3>💾 저장 현황</h3><div class="small mute">활동 ${ACTS.length}개 · 회복 기록 ${REC.length}개 · 건강 기록 ${Object.keys(HEALTH.days).length}일 · 사용량 약 ${nf(storageKB())}KB (이 기기에만 저장) · 시간별 그래프·경로 ${ACTS.filter(a=>a.det===1).length}건은 별도 보관함(IndexedDB)</div>
+ <button class="btn danger block" style="margin-top:10px" data-act="wipe">모든 데이터 삭제</button></div>`}
+function dataHTML(){return `${storeNote()}${dTilesHTML()}`}
 function storageKB(){let n=0;try{Object.values(LS).forEach(k=>{n+=(localStorage.getItem(k)||'').length})}catch(e){}return n/1024*2}
 /* 지금 설정으로 계산한 존별 심박 범위 */
 function zoneTableHTML(){
@@ -5876,11 +5883,12 @@ window.addEventListener('popstate',e=>{
  const st=e.state||history.state;
  if(EXIT_OPEN){exitClose();if(!st||st.tc==='base'){try{history.pushState(navRootState(),'')}catch(_){}}return}
  if(sheetOpen()){closeSheet(true);if(st&&st.tc==='sheet'){}return}
+ if(DPOP){dPopClose(true);return}
  if(!st||st.tc==='base'){
  try{history.pushState(navRootState(),'')}catch(_){}NAV_I=0;
  if(UI.tab!=='home'){navApply(NAV_HOME(),0);return} /* 맨 앞 화면이 아니면 코치 화면으로 */
  exitAsk();return}
- if(st.tc==='sheet'){SKIP_POP++;try{history.back()}catch(_){SKIP_POP--}return} /* 앞으로 가기로 닫힌 시트 자리에 왔을 때 */
+ if(st.tc==='sheet'||st.tc==='dpop'){SKIP_POP++;try{history.back()}catch(_){SKIP_POP--}return} /* 앞으로 가기로 닫힌 시트 자리에 왔을 때 */
  if(st.tc==='nav'){NAV_I=st.i||0;navApply(st.s,st.y)}
 });
 /* 설치한 앱(안드로이드): 하드웨어 ‘이전’ 버튼을 직접 처리 */
@@ -5888,6 +5896,7 @@ function nativeBack(){
  if(LP.open){lpClose();return}
  if(EXIT_OPEN){exitClose();return}
  if(sheetOpen()){closeSheet();return}
+ if(DPOP){dPopClose();return}
  const st=history.state;
  if(st&&st.tc==='nav'&&!st.root){try{history.back();return}catch(e){}}
  if(UI.tab!=='home'){navApply(NAV_HOME(),0);try{history.replaceState(navRootState(),'')}catch(e){}return}
@@ -5991,6 +6000,7 @@ const VIEWS={health:()=>renderHealth(),home:()=>renderHome(),acts:()=>renderActs
 const VIEW_NAME={health:'건강 화면',home:'홈 화면',acts:'활동 화면',map:'지도 화면',cal:'캘린더',manage:'회복·관리 화면'};
 function goTab(t,keep){
  if(!VIEWS[t])t='home';
+ if(t!=='manage'&&typeof DPOP!=='undefined'&&DPOP)dPopClose(true);
  if(UI.tab!==t){UI.tab=t;if(t!=='acts')UI.detail=null}
  PENDING_RENDER=false;
  $$('.tab').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -6020,7 +6030,7 @@ document.addEventListener('click',e=>{
  if(act==='wxkeyclr'){WXC.kmaKey='';wxCfgSave();WX_ERR=null;wxLoad(true);if(UI.tab==='manage')renderManage();toast('기상청 키를 지웠어요 · Open-Meteo 예보로 돌아가요');return}
  if(act==='wxtest'){wxTest();return}
  if(act==='wxai'){runWxAI();return}
- if(act==='gowxset'){closeSheet&&sheetOpen&&sheetOpen()&&closeSheet();UI.tab='manage';UI.manage='data';saveUI();goTab('manage');setTimeout(()=>{const c=$('#kmaSet');if(c)c.scrollIntoView({block:'start'})},80);return}
+ if(act==='gowxset'){dGo('kma');return}
  if(act==='install'){triggerInstall();return}
  if(act==='tab'){goTab(v);return}
  if(act==='period'){UI.period=+v;saveUI();renderHome();return}
@@ -6067,7 +6077,7 @@ document.addEventListener('click',e=>{
  if(act==='llmasksend'){const q=($('#llmQ')||{}).value,att=attPayload(UI.detail);if(POSE.busy){toast('자세 분석이 끝난 뒤 보내 주세요');return}if(ATT.clipOn&&!(ATT.clip&&ATT.clip.ready)){toast('클립을 준비하고 있어요. 잠시 뒤 보내 주세요');return}if((!q||!q.trim())&&!att){toast('질문을 입력하세요');return}closeSheet();runLLMFeedback(UI.detail,q&&q.trim()?q.trim().slice(0,400):null,false,att);return}
  if(act==='llmstop'){if(LLM_CTL&&LLM_CTL.ctl)LLM_CTL.ctl.abort();return}
  if(act==='llmcopy'){const x=$('#llmTxt');if(x)copyText(x.textContent).then(ok=>toast(ok?'📋 복사했어요':'복사 실패'));return}
- if(act==='gollm'){UI.tab='manage';UI.manage='data';saveUI();goTab('manage');setTimeout(()=>{const c=$('#llmSet');if(c)c.scrollIntoView({block:'start'})},80);return}
+ if(act==='gollm'){dGo('llm');return}
  if(act==='llmsave'){llmReadForm();renderManage();toast(LLM.saveKey?'AI 설정과 키를 이 기기에 저장했어요':'AI 설정을 적용했어요 (키는 기기에 저장하지 않음)');return}
  if(act==='llmtest'){
  llmReadForm();if(LLM_BUSY){toast('이미 요청하고 있어요');return}
@@ -6128,7 +6138,7 @@ document.addEventListener('click',e=>{
  if(act==='haiclr'){H_AI={};H_AI_ST=null;hAiSave();hAiPaint();return}
  if(act==='haipeek'){hAiKeepQ();const hp=healthPayload(UI.hDate||hToday(),hFocus()),sy=llmSysHealth(hFocus(),llmLen()[1]);openSheet(`<h3>AI에게 보낼 내용</h3><div class="small mute">주제: ${H_FOCUS[hFocus()][0]} · 지침 ${sy.length}자 + 데이터 ${hp.text.length}자 · 입력 약 ${nf(llmTok(sy+hp.text))}토큰(어림)${UI.hQ?` · 질문: ${esc(UI.hQ)}`:''}</div><pre class="rep" style="font-size:12px;margin-top:10px;max-height:55vh">${esc(hp.text)}</pre>`);return}
  if(act==='haicopy'){copyText(hAiCopyText()).then(ok=>toast(ok?'📋 복사했어요':'복사 실패'));return}
- if(act==='gogarmin'){UI.manage='data';goTab('manage');return}
+ if(act==='gogarmin'){dGo('garmin');return}
  if(act==='herosync'){toast('가민에서 새 기록을 확인하는 중…');garSync({silent:true}).then(r=>{if(!r||r.busy)return;if(!r.ok)toast('동기화 실패: '+((r.error&&r.error.message)||'알 수 없는 오류').slice(0,90),4500);else if(!r.add&&!r.upd)toast('새 운동 기록은 없어요');if(r.ok&&UI.tab==='home')softRender()});return}
  if(act==='happly'){const k=t.dataset.k;if(!SET_LIM[k])return;const nx=cleanSettings({[k]:+v},S);
  if(nx[k]!==+v){toast('지금 프로필의 다른 값과 맞지 않아 적용하지 못했어요(최대 심박은 안정시 심박보다 40 이상 커야 해요)',4200);return}
@@ -7796,14 +7806,14 @@ const hcLocal=t=>{const d=new Date(t);return `${ymd(d)}T${String(d.getHours()).p
  · 삼성 헬스가 걷기 등을 알아서 감지해 만든 기록은 기본으로 목록에서 뺍니다(설정에서 다시 켤 수 있음).
  · 같은 종목이 같은 시간(짧은 쪽의 절반 이상 겹침)에 여러 기록으로 있으면 가민 → 코로스 → 그 밖의 기록(삼성 헬스 등) 순으로 앞선 것만 남깁니다.
  · 뺀 기록은 지우지 않고 따로 보관해요(LS_HID). 조건이 풀리면(설정을 켜거나 가민 기록을 지우면) 다시 목록으로 돌아옵니다. */
-const HC_SAMSUNG=/^com\.sec\.android\.app\.shealth/,LS_HID='tc2.hidden.v1',HID_LOSER={hc:1,strava:1,svfile:1,nrc:1};
+const HC_SAMSUNG=/^com\.sec\.android\.app\.shealth/,LS_HID='tc2.hidden.v1',HID_LOSER={hc:1,strava:1,svfile:1,nrc:1,coros:1};
 let HID=(()=>{try{return asArr(store.get(LS_HID,[])).filter(h=>h&&(h.why==='auto'||h.why==='gar')&&h.a).map(h=>{const a=sanitizeAct(h.a);return a?{why:h.why,a}:null}).filter(Boolean).slice(-3000)}catch(e){return []}})();
 const hidSave=()=>store.set(LS_HID,HID);
 function hcPkgOf(a){if(!a)return '';if(a.hcPkg)return a.hcPkg;const m=/헬스 커넥트\(([\w.]+)\)/.exec(a.notes||'')||/ · ([a-z]\w*(?:\.\w+)+)$/.exec(a.name||'');return m?m[1]:''}
 function hcIsAuto(a){if(!a||a.source!=='hc')return false;if(a.hcAuto===1)return true;if(a.hcAuto===0)return false;return HC_SAMSUNG.test(hcPkgOf(a))}
 /* 시계 앱 기록(가민 커넥트·코로스)은 같은 운동의 다른 기록보다 우선합니다. 우선순위: 가민 3 → 코로스 2 → 그 밖(삼성 헬스 등) 1.
  코로스 안드로이드 앱 패키지: com.yf.smart.coros.dist */
-const actRank=a=>!a?0:a.source==='garmin'||(a.source==='hc'&&/^com\.garmin\./.test(hcPkgOf(a)))?3:a.source==='hc'&&/^com\.yf\.smart\.coros/.test(hcPkgOf(a))?2:1;
+const actRank=a=>!a?0:a.source==='coros'?2:a.source==='garmin'||(a.source==='hc'&&/^com\.garmin\./.test(hcPkgOf(a)))?3:a.source==='hc'&&/^com\.yf\.smart\.coros/.test(hcPkgOf(a))?2:1;
 const actIsGarmin=a=>actRank(a)>1;
 const actFam=s=>s==='hike'?'walk':s;
 function actSpan(a){const t=new Date(a.date).getTime();return isFinite(t)&&a.duration>0?[t,t+a.duration*1000]:null}
@@ -7969,7 +7979,7 @@ function stvCardHTML(){
 function hcCardHTML(){
  const has=hcHas(),opt=(list,cur)=>list.map(([v,l])=>`<option value="${v}" ${+cur===v?'selected':''}>${l}</option>`).join(''),nHc=ACTS.filter(a=>a.source==='hc').length;
  return `<div class="card" id="hcCard"><h3>💚 헬스 커넥트 · 삼성 헬스<span class="sub">${has?(SRC.hc.last?'연결됨':'사용 가능'):NATIVE?'플러그인 필요':'안드로이드 앱 전용'}</span></h3>
- <div class="small mute">안드로이드의 <b>헬스 커넥트</b>에 모인 기록(운동 · 걸음 · 심박 · 수면 · 안정시 심박 · HRV · 체중 · 산소포화도 …)을 읽어요. <b>삼성 헬스</b>(갤럭시 워치), <b>가민 커넥트</b>, <b>코로스</b>, 구글 핏, 핏빗, 샤오미 등은 각 앱에서 헬스 커넥트 연동을 켜면 여기로 함께 들어와요.</div>
+ <div class="small mute">안드로이드의 <b>헬스 커넥트</b>에 모인 기록(운동 · 걸음 · 심박 · 수면 · 안정시 심박 · HRV · 체중 · 산소포화도 …)을 읽어요. <b>삼성 헬스</b>(갤럭시 워치), <b>가민 커넥트</b>, 구글 핏, 핏빗, 샤오미 등은 각 앱에서 헬스 커넥트 연동을 켜면 여기로 함께 들어와요. 코로스는 ‘🧭 코로스’ 아이콘에서 바로 연결하는 편이 더 정확해요.</div>
  ${has?`<div class="grid2"><div><label class="f" for="hcDays">가져올 기간</label><select id="hcDays">${opt([[7,'최근 7일'],[30,'최근 30일'],[90,'최근 90일']],SRC.hc.days)}</select></div><div></div></div>
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="hcsync">권한 확인 · 가져오기</button><button class="btn" data-act="hcopen">헬스 커넥트 설정</button></div>
  <label class="check" style="margin-top:10px"><input type="checkbox" id="hcAuto" ${SRC.hc.auto?'checked':''}> 자동으로 감지된 운동도 가져오기</label>
@@ -7993,7 +8003,336 @@ function hcCardHTML(){
 function srcTagHTML(a){if(!a||!a.source)return '';
  if((a.source==='strava'||a.source==='svfile')&&/^sv\d+$/.test(a.id))return `<a class="tag out" href="${STV}/activities/${a.id.slice(2)}" target="_blank" rel="noopener" style="text-decoration:none">🟧 스트라바에서 보기</a>`;
  if(a.source==='svfile'||a.source==='strava')return '<span class="tag out">🟧 스트라바</span>';
- if(a.source==='hc')return '<span class="tag out">💚 헬스 커넥트</span>';return ''}
+ if(a.source==='hc')return '<span class="tag out">💚 헬스 커넥트</span>';if(a.source==='coros')return '<span class="tag out">🧭 코로스</span>';return ''}
+/* ============================================================
+ 코로스(COROS) 직접 연결 — 헬스 커넥트를 거치지 않고 코로스 클라우드에서 바로 받습니다.
+ · 코로스 공식 MCP(개발자용 셀프 서비스, 따로 신청·승인 없음)의 OAuth 2.0 로그인을 씁니다.
+   ① 앱을 공개 클라이언트로 등록(PKCE) → ② 코로스 로그인 페이지를 브라우저로 열고 → ③ 로그인이 끝나면 일회용 표를 받아
+   → ④ 토큰으로 바꿉니다. 코로스 아이디·비밀번호는 이 앱이 받지도 저장하지도 않아요.
+ · 운동 목록은 MCP 도구(querySportRecords, 필요하면 getActivityDetail)로 받습니다. 도구의 입력 형식은 tools/list가 알려 주는
+   inputSchema를 보고 날짜·쪽 번호 항목을 맞춥니다.
+ · 코로스 서버는 브라우저의 직접 호출(CORS)을 허용하지 않을 수 있어 안드로이드 앱(APK)의 네이티브 HTTP로 부릅니다.
+ · 같은 운동이 가민에도 있으면 가민 기록을 남기고, 삼성 헬스 등과 겹치면 코로스 기록을 남깁니다(actRank).
+============================================================ */
+const LS_CRS='tc2.coros.v1',CRS_ISS='https://mcp.coros.com',CRS_REDIR='http://127.0.0.1:43123/callback',CRS_SCOPE='openid offline_access mcp.tools';
+function crsLoad(){const o=store.get(LS_CRS,{})||{},str=(v,n)=>typeof v==='string'&&v.length<=n?v:'';
+ return {iss:/^https:\/\/[a-z0-9-]+\.coros\.com$/.test(o.iss||'')?o.iss:'',cid:str(o.cid,200),at:str(o.at,4000),rt:str(o.rt,4000),exp:+o.exp>0?+o.exp:0,
+  days:[30,90,180,365].includes(+o.days)?+o.days:90,auto:o.auto!==false,last:str(o.last,30),lastTry:+o.lastTry||0,fail:+o.fail||0,diag:str(o.diag,3000)}}
+let CRS=crsLoad(),CRS_BUSY=false,CRS_RES=null,CRS_LOGIN=null,CRS_WAKE=null,CRS_SID='',CRS_INIT=0,CRS_TOOLS=null;
+const crsSave=()=>store.set(LS_CRS,CRS);
+const crsLinked=()=>!!(CRS.rt&&CRS.cid&&CRS.iss);
+const crsSleep=ms=>new Promise(r=>{const t=setTimeout(r,ms);CRS_WAKE=()=>{clearTimeout(t);CRS_WAKE=null;r()}});
+/* 오류 문구에서 토큰처럼 보이는 긴 값은 가립니다 */
+const crsClean=s=>String(s==null?'':s).replace(/[A-Za-z0-9_\-.~+\/=]{32,}/g,'…').slice(0,180);
+function crsErrOf(r,what){const d=crsJson(r&&r.data);let m='';
+ if(d&&typeof d==='object'){const e=d.error;m=[typeof e==='string'?e:e&&e.message,d.error_description,d.message,d.errorCode,d.msg].filter(x=>typeof x==='string'&&x).join(' · ')}
+ else if(typeof d==='string')m=d.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+ return new Error(`${what} 실패 (HTTP ${r?r.status:0})${m?': '+crsClean(m):''}`)}
+/* SSE(text/event-stream)·JSON 응답을 모두 받아 마지막 JSON을 돌려줍니다 */
+function crsJson(d){if(d==null||d==='')return {};if(typeof d!=='string')return d;const t=d.trim();
+ if(/^(event|data|id|:)/m.test(t)&&!/^[\[{]/.test(t)){const ev=[];let cur=[];
+  t.split(/\r?\n/).forEach(l=>{if(!l){if(cur.length){ev.push(cur.join('\n'));cur=[]}return}if(l.startsWith('data:'))cur.push(l.slice(5).trimStart())});
+  if(cur.length)ev.push(cur.join('\n'));for(let i=ev.length-1;i>=0;i--){try{return JSON.parse(ev[i])}catch(e){}}return {}}
+ try{return JSON.parse(t)}catch(e){return t}}
+/* 통신: 앱(APK)은 네이티브 HTTP(CORS 없음, 넘겨주기 끄기 가능), 웹은 fetch */
+async function crsHttp(o){
+ const hd=Object.assign({},o.headers||{});let data;
+ if(o.json!==undefined){hd['Content-Type']='application/json';data=o.json}
+ else if(o.form){hd['Content-Type']='application/x-www-form-urlencoded';data=o.form}
+ const ms=o.ms||30000,req=NATIVE?nativeHttp():null;
+ if(req){let to;const timer=new Promise((_,rej)=>{to=setTimeout(()=>rej(new Error(`코로스 응답 시간 초과 (${Math.round(ms/1000)}초)`)),ms+3000)});
+  let r;try{r=await Promise.race([req({url:o.url,method:o.method||'GET',headers:hd,data,responseType:'text',disableRedirects:!!o.noRedir,readTimeout:ms,connectTimeout:Math.min(ms,20000)}),timer])}
+  catch(e){throw new Error(navigator.onLine===false?'인터넷에 연결돼 있지 않아요':'코로스 서버에 닿지 못했어요'+(e&&e.message?` (${crsClean(e.message).slice(0,80)})`:''))}
+  finally{clearTimeout(to)}
+  const h={};try{Object.keys((r&&r.headers)||{}).forEach(k=>h[k.toLowerCase()]=String(r.headers[k]))}catch(e){}
+  return {status:+(r&&r.status)||0,headers:h,data:r?r.data:''}}
+ let body;if(o.json!==undefined)body=JSON.stringify(o.json);else if(o.form)body=new URLSearchParams(o.form).toString();
+ const ctl=typeof AbortController==='function'?new AbortController():null,to=setTimeout(()=>ctl&&ctl.abort(),ms);
+ let r;try{r=await fetch(o.url,{method:o.method||'GET',headers:hd,body,redirect:o.noRedir?'manual':'follow',signal:ctl?ctl.signal:undefined})}
+ catch(e){throw new Error('웹 브라우저에서는 코로스 서버를 직접 부를 수 없어요(서버가 막음). 안드로이드 앱(APK)에서 연결해 주세요.')}
+ finally{clearTimeout(to)}
+ const h={};r.headers.forEach((v,k)=>h[k.toLowerCase()]=v);return {status:r.status,headers:h,data:await r.text()}}
+/* PKCE */
+function crsB64u(u8){let s='';u8.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+const crsRand=n=>{const u=new Uint8Array(n);crypto.getRandomValues(u);return crsB64u(u)};
+async function crsChallenge(v){if(!(crypto&&crypto.subtle))throw new Error('이 환경에서는 안전한 로그인(PKCE)을 만들 수 없어요');
+ return crsB64u(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))))}
+/* 지역 서버 찾기(중국·유럽·미국 등): 기본 주소가 알려 주는 issuer를 씁니다 */
+async function crsIssuer(){
+ try{const r=await crsHttp({url:CRS_ISS+'/.well-known/openid-configuration',ms:10000});const d=crsJson(r.data);
+  if(r.status===200&&d&&typeof d.issuer==='string'){const i=d.issuer.replace(/\/+$/,'');if(/^https:\/\/[a-z0-9-]+\.coros\.com$/.test(i))return i}}catch(e){}
+ return CRS_ISS}
+async function crsRegister(iss){
+ const r=await crsHttp({url:iss+'/connect/register',method:'POST',json:{client_name:'Workout Coach (personal)',redirect_uris:[CRS_REDIR],grant_types:['authorization_code','refresh_token'],response_types:['code'],scope:CRS_SCOPE,token_endpoint_auth_method:'none'}});
+ const d=crsJson(r.data);if((r.status!==200&&r.status!==201)||!d||typeof d.client_id!=='string'||!d.client_id)throw crsErrOf(r,'코로스 앱 등록');return d.client_id}
+function crsTokSet(d,cid,iss){if(!d||typeof d.access_token!=='string'||!d.access_token)throw new Error('코로스가 토큰을 주지 않았어요');
+ CRS.at=d.access_token;if(typeof d.refresh_token==='string'&&d.refresh_token)CRS.rt=d.refresh_token;CRS.exp=Date.now()+Math.max(60,+d.expires_in||3600)*1000;
+ if(cid)CRS.cid=cid;if(iss)CRS.iss=iss;CRS_INIT=0;CRS_SID='';crsSave()}
+function crsOpen(url){try{if(NATIVE&&capHas('Browser')){capCall('Browser','open',{url}).catch(()=>window.open(url,'_blank'))}else window.open(url,'_blank','noopener')}catch(e){}}
+async function crsLogin(){
+ if(CRS_LOGIN||CRS_BUSY)return;
+ CRS_RES={lv:'busy',t:'코로스 로그인 준비 중…'};crsRepaint();
+ const L={cancel:false};CRS_LOGIN=L;
+ try{
+  const iss=await crsIssuer(),cid=await crsRegister(iss);
+  const ver=crsRand(32),ch=await crsChallenge(ver),state=crsRand(18);
+  const auth=iss+'/oauth2/authorize?'+new URLSearchParams({response_type:'code',client_id:cid,redirect_uri:CRS_REDIR,scope:CRS_SCOPE,code_challenge:ch,code_challenge_method:'S256',resource:iss+'/mcp',state}).toString();
+  const r=await crsHttp({url:iss+'/api/v1/cli/login-sessions',method:'POST',json:{clientId:cid}});const s=crsJson(r.data);
+  if((r.status!==200&&r.status!==201)||!s||!s.sessionId||!s.pollToken||!s.loginUrl)throw crsErrOf(r,'코로스 로그인 시작');
+  let lu;try{lu=new URL(String(s.loginUrl))}catch(e){throw new Error('코로스가 준 로그인 주소가 올바르지 않아요')}
+  if(lu.protocol!=='https:'||!/(^|\.)coros\.com$/.test(lu.hostname))throw new Error('코로스 주소가 아닌 로그인 페이지라서 열지 않았어요');
+  const until=Math.min(Date.parse(s.expiresAt)||Infinity,Date.now()+15*60000),iv=Math.max(2,Math.min(10,+s.intervalSeconds||3))*1000;
+  Object.assign(L,{url:lu.href,until});CRS_RES={lv:'busy',t:'코로스 로그인 페이지에서 로그인한 뒤 이 앱으로 돌아오세요. 끝나면 자동으로 연결돼요.'};crsRepaint();
+  crsOpen(lu.href);
+  let ticket='';
+  while(!L.cancel){
+   if(Date.now()>until)throw new Error('로그인 대기 시간이 지났어요. 다시 ‘코로스 로그인으로 연결’을 눌러 주세요.');
+   await crsSleep(iv);if(L.cancel)break;
+   let c;try{c=await crsHttp({url:`${iss}/api/v1/cli/login-sessions/${encodeURIComponent(s.sessionId)}/claim`,method:'POST',headers:{'X-Poll-Token':String(s.pollToken)},ms:20000})}catch(e){continue} /* 잠깐 끊김은 다시 시도 */
+   const d=crsJson(c.data);if(c.status!==200)throw crsErrOf(c,'코로스 로그인 확인');
+   const st=String(d&&d.status||'').toLowerCase();
+   if(st==='pending')continue;
+   if(st==='authorized'&&d.loginTicket){ticket=String(d.loginTicket);break}
+   if(st==='expired')throw new Error('코로스 로그인 시간이 지났어요. 다시 시도해 주세요.');
+   if(st==='failed')throw new Error('코로스 로그인이 끝나지 않았어요'+(d.errorCode?` (${crsClean(d.errorCode)})`:''));
+   if(st==='claimed')throw new Error('이미 쓴 로그인이에요. 다시 시도해 주세요.');
+   throw new Error('코로스 로그인 확인 중 알 수 없는 응답이 왔어요'+(st?` (${crsClean(st)})`:''))}
+  if(L.cancel){CRS_RES={lv:'info',t:'코로스 로그인을 취소했어요.'};return}
+  const a=await crsHttp({url:auth+'&login_ticket='+encodeURIComponent(ticket),noRedir:true});
+  const loc=a.headers.location||'';let cb;try{cb=new URL(loc,iss)}catch(e){}
+  const code=cb&&cb.searchParams.get('code'),rs=cb&&cb.searchParams.get('state');
+  if(!code){const er=cb&&cb.searchParams.get('error');throw er?new Error('코로스가 연결을 허용하지 않았어요 ('+crsClean(er)+')'):crsErrOf(a,'코로스 승인')}
+  if(rs!==state)throw new Error('로그인 확인값(state)이 맞지 않아 연결을 멈췄어요. 다시 시도해 주세요.');
+  const t=await crsHttp({url:iss+'/oauth2/token',method:'POST',form:{grant_type:'authorization_code',client_id:cid,code,redirect_uri:CRS_REDIR,code_verifier:ver}});
+  if(t.status!==200)throw crsErrOf(t,'코로스 토큰 받기');
+  crsTokSet(crsJson(t.data),cid,iss);CRS.fail=0;crsSave();
+  CRS_RES={lv:'good',t:'코로스에 연결했어요. 운동 기록을 받아 올게요.'};
+ }catch(e){CRS_RES={lv:'crit',t:e&&e.message||String(e)}}
+ finally{if(CRS_LOGIN===L)CRS_LOGIN=null;crsRepaint()}
+ if(crsLinked()&&CRS_RES&&CRS_RES.lv==='good')crsSync()}
+function crsLoginCancel(){if(CRS_LOGIN)CRS_LOGIN.cancel=true;if(CRS_WAKE)CRS_WAKE()}
+async function crsToken(force){
+ if(!crsLinked())throw new Error('코로스에 먼저 연결해 주세요');
+ if(!force&&CRS.at&&CRS.exp-60000>Date.now())return CRS.at;
+ const r=await crsHttp({url:CRS.iss+'/oauth2/token',method:'POST',form:{grant_type:'refresh_token',client_id:CRS.cid,refresh_token:CRS.rt}});
+ if(r.status!==200){if(r.status===400||r.status===401){CRS.at='';CRS.rt='';CRS.exp=0;crsSave()}throw r.status===400||r.status===401?new Error('코로스 로그인이 만료됐어요. ‘코로스 로그인으로 연결’을 다시 눌러 주세요.'):crsErrOf(r,'코로스 토큰 새로 받기')}
+ crsTokSet(crsJson(r.data));return CRS.at}
+let CRS_RPC=1;
+async function crsPost(body,retry){
+ const at=await crsToken();const hd={Authorization:'Bearer '+at,Accept:'application/json, text/event-stream'};if(CRS_SID)hd['Mcp-Session-Id']=CRS_SID;
+ const r=await crsHttp({url:CRS.iss+'/mcp',method:'POST',headers:hd,json:body,ms:60000});
+ if(r.status===401&&!retry){await crsToken(true);return crsPost(body,true)}
+ if(r.headers['mcp-session-id'])CRS_SID=r.headers['mcp-session-id'];
+ const d=crsJson(r.data);
+ if(r.status!==200&&r.status!==202)throw crsErrOf(r,'코로스 '+(body.method||'요청'));
+ if(d&&d.error)throw new Error('코로스 '+body.method+' 실패: '+crsClean(d.error.message||JSON.stringify(d.error)));
+ return d&&d.result}
+async function crsRpc(method,params){
+ if(!CRS_INIT||Date.now()-CRS_INIT>20*60000){await crsPost({jsonrpc:'2.0',id:CRS_RPC++,method:'initialize',params:{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'WorkoutCoach',version:'1.0.0'}}});CRS_INIT=Date.now()}
+ return crsPost({jsonrpc:'2.0',id:CRS_RPC++,method,params:params||{}})}
+async function crsTools(){
+ if(CRS_TOOLS&&Date.now()-CRS_TOOLS.t<30*60000)return CRS_TOOLS.list;
+ const list=[];let cursor;for(let i=0;i<10;i++){const r=await crsRpc('tools/list',cursor?{cursor}:{});if(!r||!Array.isArray(r.tools))break;list.push(...r.tools.filter(t=>t&&typeof t.name==='string'));cursor=r.nextCursor;if(!cursor)break}
+ if(!list.length)throw new Error('코로스가 사용할 수 있는 도구 목록을 주지 않았어요');
+ CRS_TOOLS={t:Date.now(),list};return list}
+/* 도구 입력 형식(inputSchema)을 보고 날짜·쪽 번호를 맞춥니다 */
+const crsYmd=d=>`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`,crsIsoD=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+function crsDateVal(d,p,isEnd){const ds=String((p&&p.description)||'')+' '+String((p&&p.format)||''),ty=Array.isArray(p&&p.type)?p.type[0]:(p&&p.type)||'string';
+ const day=new Date(d);if(isEnd)day.setHours(23,59,59,0);else day.setHours(0,0,0,0);
+ if(ty==='integer'||ty==='number'){if(/milli|\bms\b|毫秒/i.test(ds))return day.getTime();if(/timestamp|epoch|unix|second|秒/i.test(ds))return Math.floor(day.getTime()/1000);return +crsYmd(day)}
+ if(/yyyymmdd|YYYYMMDD/.test(ds)&&!/yyyy-mm-dd/i.test(ds))return crsYmd(day);
+ if((p&&p.format)==='date-time'||/date-?time|iso\s?8601|hh:mm/i.test(ds))return day.toISOString();
+ return crsIsoD(day)}
+function crsArgs(schema,start,end,page){
+ const P=(schema&&schema.properties)||{},args={},info={page:null,size:0};
+ Object.keys(P).forEach(k=>{const p=P[k]||{},lk=k.toLowerCase();
+  if(/(start|begin|from)/.test(lk)&&/(date|time|day)/.test(lk)||lk==='from'||lk==='startday'){args[k]=crsDateVal(start,p,false);return}
+  if(/(end|until)/.test(lk)&&/(date|time|day)/.test(lk)||lk==='to'||lk==='endday'){args[k]=crsDateVal(end,p,true);return}
+  if(/^(page|pageno|pagenum|pagenumber|pageindex|pagecurrent|current)$/.test(lk)){const z=+p.minimum===0||/0부터|zero|0-based|from 0/i.test(p.description||'');args[k]=z?page-1:page;info.page=k;return}
+  if(/^(size|pagesize|limit|count|rows|perpage|per_page|page_size)$/.test(lk)){const mx=+p.maximum>0?+p.maximum:100;args[k]=Math.min(mx,100);info.size=args[k];return}
+  if(p.default!==undefined&&(schema.required||[]).includes(k))args[k]=p.default});
+ return {args,info}}
+/* 도구 결과 → 자료(구조화 결과, 아니면 글 안의 JSON) */
+function crsPayload(res){if(!res)return null;if(res.structuredContent!=null)return res.structuredContent;
+ const out=[];(res.content||[]).forEach(c=>{if(c&&c.type==='text'&&typeof c.text==='string'){const j=crsJson(c.text);out.push(j)}});
+ return out.length===1?out[0]:out}
+const CRS_TKEY=/^(start|begin)|time|date|day$/i;
+function crsFindList(x){let best=null,bs=0;const seen=new Set();
+ (function walk(v,d){if(!v||typeof v!=='object'||d>6||seen.has(v))return;seen.add(v);
+  if(Array.isArray(v)){const objs=v.filter(o=>o&&typeof o==='object'&&!Array.isArray(o));
+   if(objs.length&&objs.length>=v.length*0.8){const hit=objs.filter(o=>Object.keys(o).some(k=>CRS_TKEY.test(k))).length;if(hit&&hit>bs){bs=hit;best=objs}}
+   v.forEach(o=>walk(o,d+1));return}
+  Object.keys(v).forEach(k=>walk(v[k],d+1))})(x,0);
+ return best||[]}
+/* 항목을 평평하게: 이름(소문자, _ 빼고) → 값 */
+function crsFlat(o){const f={};(function w(v,d){if(!v||typeof v!=='object'||Array.isArray(v)||d>3)return;
+ Object.keys(v).forEach(k=>{const x=v[k],lk=k.toLowerCase().replace(/[_\s-]/g,'');if(x&&typeof x==='object'&&!Array.isArray(x))w(x,d+1);else if(!(lk in f)&&x!=null&&x!=='')f[lk]=x})})(o,0);return f}
+const crsGet=(f,list)=>{for(const k of list)if(k in f)return [k,f[k]];return [null,undefined]};
+function crsTime(v){if(v==null||v==='')return NaN;
+ if(typeof v==='string'){const t=v.trim();if(/^\d{8}$/.test(t))return new Date(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),12).getTime();
+  if(/^\d{9,13}(\.\d+)?$/.test(t))return crsTime(+t);const d=Date.parse(/^\d{4}-\d\d-\d\d \d/.test(t)?t.replace(' ','T'):t);return d}
+ if(typeof v==='number'){if(v>1e12)return v;if(v>1e9)return v*1000;if(v>19000101&&v<21001231)return crsTime(String(Math.round(v)))}
+ return NaN}
+function crsSecs(v,k){if(v==null||v==='')return 0;
+ if(typeof v==='string'){const t=v.trim(),m=/^(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:\.\d+)?$/.exec(t);if(m)return (+(m[1]||0))*3600+(+m[2])*60+(+m[3]);
+  const h=/(\d+(?:\.\d+)?)\s*(h|시간)/.exec(t),mi=/(\d+(?:\.\d+)?)\s*(m(?!s)|min|분)/.exec(t),se=/(\d+(?:\.\d+)?)\s*(s|sec|초)\b/.exec(t);
+  if(h||mi||se)return (h?+h[1]*3600:0)+(mi?+mi[1]*60:0)+(se?+se[1]:0);v=parseFloat(t)}
+ v=+v;if(!(v>0))return 0;if(/ms|milli/.test(k||''))return v/1000;if(/min/.test(k||''))return v*60;return v}
+function crsMeters(v,k){if(v==null||v==='')return 0;let mul=/km/.test(k||'')?1000:1;
+ if(typeof v==='string'){const t=v.trim().toLowerCase(),n=parseFloat(t.replace(/,/g,''));if(!isFinite(n))return 0;if(/km|킬로/.test(t))return n*1000;if(/mi\b|mile/.test(t))return n*1609.344;return n*mul}
+ return (+v||0)*mul}
+/* 코로스 종목 번호(sportType) */
+function crsSportOf(v,name){const n=+v;
+ if(isFinite(n)&&n>0){const S={100:['run'],101:['run','treadmill'],102:['run','trail'],103:['run','track'],104:['hike'],105:['hike','mountain'],200:['bike','road'],201:['bike','indoor'],202:['bike'],203:['bike','gravel'],204:['bike','mtb'],
+  300:['swim'],301:['swim'],400:['crossfit','cardio'],401:['crossfit','cardio'],402:['strength'],800:['climb'],801:['climb'],900:['walk'],10000:['tri'],10001:['tri']}[n];
+  if(S)return S;if(n>=100&&n<200)return ['run'];if(n>=200&&n<300)return ['bike'];if(n>=300&&n<400)return ['swim']}
+ const g=guessSport(String(v||'')+' '+String(name||''));return [g||'other']}
+function crsToAct(it){
+ const f=crsFlat(it);
+ const [,idv]=crsGet(f,['labelid','activityid','sportid','recordid','workoutid','id']);
+ const [,sv]=crsGet(f,['starttime','starttimestamp','starttimegmt','starttimelocal','startdatetime','startdate','begintime','start','date','day']);
+ const [,ev]=crsGet(f,['endtime','endtimestamp','enddatetime','enddate','end']);
+ let t0=crsTime(sv),t1=crsTime(ev);if(!isFinite(t0))return null;
+ const [dk,dv]=crsGet(f,['totaltime','totaltimeseconds','duration','durationseconds','durationsec','durations','durationms','elapsedtime','totalduration','workouttime','movingtime','sporttime','time']);
+ let dur=crsSecs(dv,dk);
+ if(isFinite(t1)&&t1>t0){const span=(t1-t0)/1000;if(!dur)dur=span;else if(dur>span*50&&dur/100<=span*1.2)dur/=100;else if(dur>span*500)dur/=1000}
+ else if(dur>129600){dur=dur/100>129600?dur/1000:dur/100} /* 36시간 넘으면 1/100초·밀리초 단위로 봅니다 */
+ if(!(dur>=60))return null;
+ const [tk,tv]=crsGet(f,['sporttype','sportmode','activitytype','sport','type','mode','category']);
+ const [,nm]=crsGet(f,['name','title','activityname','sportname']);
+ const [sport,sub]=crsSportOf(tv,nm);
+ const [mk,mv]=crsGet(f,['distance','totaldistance','distancemeters','distancem','distancekm','dist']);
+ let dist=crsMeters(mv,mk);
+ if(dist>0){const v=dist/dur;if(v>40&&sport!=='bike'||v>60)dist/=100; /* 센티미터 */
+  else if(dist<500&&dur>600&&v<0.2&&sport!=='swim')dist*=1000} /* km */
+ const id=String(idv!=null?idv:hashStr(t0+'|'+sport)).replace(/[^\w.:\-]/g,'').slice(0,60)||String(hashStr(t0+'|'+sport));
+ const a={id:'cr'+id,source:'coros',name:String(nm&&typeof nm==='string'?nm:`${SP(sport).n} · 코로스`).slice(0,80),sport,date:new Date(t0).toISOString(),
+  indoor:/^(treadmill|indoor)$/.test(sub||'')||sport==='strength'||sport==='crossfit'||sport==='climb',distance:Math.round(dist||0),duration:Math.round(dur),notes:'코로스(직접 연결) 불러오기 기록',updated:Date.now()};
+ if(sub&&SUB_N[sub])a.sub=sub;
+ const num=l=>{const [,v]=crsGet(f,l);const n=parseFloat(v);return isFinite(n)?n:0};
+ const ah=num(['avghr','avgheartrate','averageheartrate','heartrateavg','avgheart']),xh=num(['maxhr','maxheartrate','heartratemax','maxheart']);
+ if(ah>=30&&ah<=240)a.avgHr=Math.round(ah);if(xh>=30&&xh<=250)a.maxHr=Math.round(xh);
+ let cal=num(['calorie','calories','totalcalories','kcal','activecalories']);if(cal>20000)cal/=1000;if(cal>0&&cal<20000)a.calories=Math.round(cal);
+ const up=num(['ascent','totalascent','elevgain','elevationgain','totalelevationgain','climb']);if(up>0&&up<20000)a.elevGain=Math.round(up);
+ const cd=num(['avgcadence','cadence','avgstepcadence','averagecadence']);if(cd>0&&cd<300)a.avgCadence=Math.round(cd);
+ const pw=num(['avgpower','averagepower','power']);if(pw>0&&pw<2500&&sport==='bike')a.avgPower=Math.round(pw);
+ const s=sanitizeAct(a);if(s)s._crsKeys=Object.keys(f);return s}
+function crsDiag(o){const t=[`도구: ${o.tool||'-'} (입력: ${(o.args||[]).join(', ')||'없음'})`,`받은 항목: ${o.n||0}건${o.keys&&o.keys.length?` · 항목 이름: ${o.keys.slice(0,40).join(', ')}`:''}`];
+ if(o.detail)t.push(`자세히 도구: ${o.detail}`);if(o.top)t.push(`응답 모양: ${o.top}`);return t.join('\n').slice(0,2900)}
+const crsShape=x=>Array.isArray(x)?`배열(${x.length})`:x&&typeof x==='object'?'{'+Object.keys(x).slice(0,15).join(', ')+'}':typeof x;
+async function crsSync(o){o=o||{};
+ if(CRS_BUSY||CRS_LOGIN)return;if(!crsLinked()){if(!o.silent)toast('코로스에 먼저 연결해 주세요');return}
+ CRS_BUSY=true;CRS.lastTry=Date.now();crsSave();CRS_RES={lv:'busy',t:'코로스에서 운동 기록을 받는 중…'};crsRepaint();
+ const D={};
+ try{
+  const tools=await crsTools();
+  const qt=tools.find(t=>/^querysportrecords$/i.test(t.name))||tools.find(t=>/(sport|activit)\w*(record|list)|query\w*(sport|activit)/i.test(t.name)&&!/detail|lap|fit|download|health|sleep/i.test(t.name));
+  if(!qt)throw new Error('코로스가 운동 목록 도구를 주지 않았어요 (받은 도구: '+crsClean(tools.map(t=>t.name).join(', '))+')');
+  const dt=tools.find(t=>/^getactivitydetail$/i.test(t.name));
+  D.tool=qt.name;D.args=Object.keys((qt.inputSchema&&qt.inputSchema.properties)||{});D.detail=dt?dt.name:'';
+  const end=new Date(),start=new Date(Date.now()-CRS.days*864e5);let items=[],seen=new Set();
+  for(let page=1;page<=30;page++){
+   const {args,info}=crsArgs(qt.inputSchema,start,end,page);
+   const res=await crsRpc('tools/call',{name:qt.name,arguments:args});
+   const pay=crsPayload(res);if(page===1){D.top=crsShape(pay);const tx=typeof pay==='string'?pay:Array.isArray(pay)&&pay.every(x=>typeof x==='string')?pay.join(' '):'';if(tx)D.txt=tx.replace(/\s+/g,' ').trim().slice(0,160)}
+   if(res&&res.isError){const tx=(res.content||[]).map(c=>c&&c.text).filter(Boolean).join(' ');throw new Error('코로스 운동 목록 오류: '+crsClean(tx||'알 수 없음'))}
+   const arr=crsFindList(pay);let fresh=0;arr.forEach(x=>{const k=JSON.stringify(x).slice(0,400);if(!seen.has(k)){seen.add(k);items.push(x);fresh++}});
+   if(!info.page||!fresh||(info.size&&arr.length<info.size))break}
+  D.n=items.length;if(items[0])D.keys=Object.keys(crsFlat(items[0]));
+  let acts=items.map(x=>{try{return crsToAct(x)}catch(e){return null}});
+  /* 목록에 시간·거리가 빠진 항목은 자세히 도구로 한 번 더 받습니다(최대 25건) */
+  if(dt){const P=(dt.inputSchema&&dt.inputSchema.properties)||{},ik=Object.keys(P).find(k=>/(label|activity|record|sport)?id$/i.test(k))||Object.keys(P)[0];let n=0;
+   for(let i=0;i<items.length&&n<25&&ik;i++){const a=acts[i];if(a&&a.duration&&(a.distance||!SP(a.sport).end))continue;
+    const f=crsFlat(items[i]),[,idv]=crsGet(f,['labelid','activityid','sportid','recordid','workoutid','id']);if(idv==null)continue;n++;
+    try{const r=await crsRpc('tools/call',{name:dt.name,arguments:{[ik]:/integer|number/.test(String(P[ik]&&P[ik].type))&&/^\d+$/.test(String(idv))?+idv:String(idv)}});if(r&&r.isError)continue;
+     const pay=crsPayload(r),obj=Array.isArray(pay)?pay[0]:pay,merged=Object.assign({},items[i],obj&&typeof obj==='object'?crsFlat(obj):{});const b=crsToAct(merged);if(b){b.id=(a&&a.id)||b.id;acts[i]=b}}catch(e){}}}
+  const t0=start.getTime();acts=acts.filter(a=>a&&Date.parse(a.date)>=t0-864e5);
+  const bad=items.length-acts.length;acts.forEach(a=>{delete a._crsKeys});
+  const m=mergeActs(acts);
+  CRS.last=new Date().toISOString();CRS.fail=0;CRS.diag=crsDiag(D);crsSave();if(m.add||m.upd)CACHE.clear();
+  CRS_RES={lv:items.length&&!acts.length?'warn':'good',t:`코로스 가져오기 완료 · 운동 ${items.length}건 → 추가 ${m.add} · 업데이트 ${m.upd} · 그대로 ${m.same}${bad>0?` · 읽지 못함 ${bad}`:''}${items.length?'':D.txt?` (코로스가 표가 아닌 글로 답해서 읽지 못했어요: “${D.txt}”)`:' (이 기간에 받은 기록이 없어요. 코로스 앱에서 시계 기록이 동기화됐는지 확인해 주세요)'}`};
+  if(!items.length&&D.txt)CRS_RES.lv='warn';
+ }catch(e){CRS.fail=(CRS.fail||0)+1;CRS.diag=crsDiag(D);crsSave();CRS_RES={lv:'crit',t:e&&e.message||String(e)}}
+ finally{CRS_BUSY=false;if(UI.tab==='manage')renderManage();else if(!o.silent)render()}}
+/* 앱을 열 때 자동 확인(3시간 간격, 실패하면 간격을 늘림) */
+function crsAuto(){if(!CRS.auto||!crsLinked()||CRS_BUSY||CRS_LOGIN||!NATIVE||navigator.onLine===false||document.visibilityState!=='visible')return;
+ const gap=Math.min(3*3600000*Math.pow(2,Math.min(CRS.fail||0,3)),24*3600000);if(Date.now()-(CRS.lastTry||0)>=gap)crsSync({silent:true})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&CRS_WAKE)CRS_WAKE()});
+function crsRepaint(){if(UI.tab==='manage')renderManage()}
+function crsCardHTML(){
+ const linked=crsLinked(),n=ACTS.filter(a=>a.source==='coros').length,opt=(list,cur)=>list.map(([v,l])=>`<option value="${v}" ${+cur===v?'selected':''}>${l}</option>`).join(''),L=CRS_LOGIN;
+ return `<div class="card" id="crsCard"><h3>🧭 코로스(COROS)<span class="sub">${linked?'연결됨':'선택'}</span></h3>
+ <div class="small mute">코로스 공식 연결(COROS MCP)로 코로스 앱에 올라간 운동 기록을 <b>헬스 커넥트 없이 바로</b> 받아요. 로그인은 <b>코로스 로그인 페이지</b>에서 하고, 이 앱은 코로스 아이디·비밀번호를 받지 않아요.</div>
+ ${NATIVE?'':'<div class="note" role="note" style="margin-top:8px"><span class="grow">ℹ️ 웹 브라우저·홈 화면 앱(PWA)에서는 코로스 서버가 직접 호출을 막을 수 있어요. <b>안드로이드 앱(APK)</b>에서 연결해 주세요.</span></div>'}
+ ${L&&L.url?`<div class="note" role="status" style="margin-top:10px"><span class="grow">🔐 코로스 로그인 페이지가 열렸어요. 로그인을 마치고 이 앱으로 돌아오면 자동으로 연결돼요. 페이지가 안 열렸다면 아래 버튼을 눌러 주세요.</span></div>
+ <div class="btns" style="margin-top:8px"><button class="btn pri" data-act="crsopenlink">코로스 로그인 페이지 열기</button><button class="btn" data-act="crscancel">취소</button></div>`
+ :linked?`<div class="grid2" style="margin-top:10px"><div><label class="f" for="crsDays">가져올 기간</label><select id="crsDays">${opt([[30,'최근 30일'],[90,'최근 90일'],[180,'최근 180일'],[365,'최근 1년']],CRS.days)}</select></div><div></div></div>
+ <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="crssync"${CRS_BUSY?' disabled':''}>지금 가져오기</button><button class="btn" data-act="crsunlink">연결 끊기</button></div>
+ <label class="check" style="margin-top:10px"><input type="checkbox" id="crsAuto" ${CRS.auto?'checked':''}> <span>앱을 열 때 새 기록 자동 확인 (3시간마다)</span></label>
+ <dl class="kv"><dt>마지막 가져오기</dt><dd>${CRS.last?ago(CRS.last):'아직 없음'}</dd><dt>코로스로 받은 운동</dt><dd>${n}건</dd><dt>연결된 서버</dt><dd>${esc((CRS.iss||'').replace('https://',''))}</dd></dl>`
+ :`<button class="btn pri block" style="margin-top:10px" data-act="crslogin"${CRS_BUSY?' disabled':''}>코로스 로그인으로 연결</button>`}
+ <div id="crsOut" style="margin-top:10px" role="status" aria-live="polite">${srcResHTML(CRS_RES)}</div>
+ <details class="more" style="margin-top:8px"><summary>알아 두면 좋은 점</summary><ul class="clean small">
+ <li><span class="k">①</span><span>시계 기록이 <b>코로스 앱에 동기화</b>돼 있어야 받아 와요. 방금 한 운동이 안 보이면 코로스 앱을 열어 동기화한 뒤 다시 눌러 주세요.</span></li>
+ <li><span class="k">②</span><span>같은 시간에 같은 종목이 여러 기록으로 있으면 <b>가민 → 코로스 → 삼성 헬스</b> 순으로 앞선 기록만 남겨요.</span></li>
+ <li><span class="k">③</span><span>받는 값은 운동 요약(종목 · 시간 · 거리 · 심박 · 칼로리 · 오르막)이에요. GPS 경로는 코로스 앱에서 GPX·FIT로 내보내 ‘백업 · 파일’로 넣어 주세요.</span></li>
+ <li><span class="k">④</span><span>코로스 공식 연결은 개인 개발자용 서비스예요. 코로스가 방식을 바꾸면 가져오기가 멈출 수 있어요. 그럴 때는 아래 ‘응답 구조’ 내용을 알려 주세요.</span></li>
+ <li><span class="k">⑤</span><span>로그인 정보(토큰)는 이 기기에만 저장되고 화면이나 백업 파일에는 나오지 않아요. ‘연결 끊기’를 누르면 지워져요.</span></li></ul></details>
+ ${CRS.diag?`<details class="more" style="margin-top:6px"><summary>응답 구조 보기 <span class="dim">(항목 이름만 · 값은 없음)</span></summary><pre class="rep" style="font-size:12.5px;max-height:220px;margin-top:6px">${esc(CRS.diag)}</pre></details>`:''}</div>`}
+const X20={
+ crslogin:()=>crsLogin(),
+ crscancel:()=>crsLoginCancel(),
+ crsopenlink:()=>{const u=CRS_LOGIN&&CRS_LOGIN.url;if(u)crsOpen(u)},
+ crssync:()=>{const d=$('#crsDays');if(d&&[30,90,180,365].includes(+d.value)){CRS.days=+d.value;crsSave()}return crsSync()},
+ crsunlink:()=>{if(!confirm('코로스 연결을 끊을까요? 이미 받은 운동 기록은 그대로 남아요.'))return;CRS=Object.assign(crsLoad(),{at:'',rt:'',exp:0,last:'',diag:''});crsSave();CRS_RES=null;CRS_TOOLS=null;CRS_INIT=0;CRS_SID='';renderManage();toast('코로스 연결을 끊었어요')},
+ dpop:t=>dPopOpen(t.dataset.v),
+ dpopclose:()=>dPopClose()};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act]');if(!t)return;const f=X20[t.dataset.act];if(!f)return;Promise.resolve().then(()=>f(t,e)).catch(err=>toast('⚠️ '+((err&&err.message)||err),5000))});
+document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='crsAuto'){CRS.auto=t.checked;crsSave()}else if(t.id==='crsDays'&&[30,90,180,365].includes(+t.value)){CRS.days=+t.value;crsSave()}});
+
+/* ============================================================
+ 데이터 화면: 출처마다 작은 아이콘(활동 탭의 종목 칩과 같은 모양) → 누르면 팝업에서 키 입력·연결
+ 팝업은 본문(views) 밖 맨 위에 붙여, 데이터 화면을 다시 그릴 때마다 같은 내용으로 다시 그립니다.
+============================================================ */
+let DPOP=null;
+const DSRC=[
+ ['garmin','⌚','가민',()=>garReady(),()=>garCardHTML()],
+ ['coros','🧭','코로스',()=>crsLinked(),()=>crsCardHTML()],
+ ['strava','🟧','스트라바',()=>stvLinked(),()=>stvCardHTML()],
+ ['nrc','👟','나이키 런',()=>ACTS.some(a=>a.source==='nrc'),()=>nrcCardHTML()],
+ ['hc','💚','헬스 커넥트',()=>!!SRC.hc.last,()=>hcCardHTML()],
+ ['kma','🌤️','기상청 날씨',()=>!!String(WXC.kmaKey||'').trim(),()=>kmaSetHTML()],
+ ['map','🗺','지도',()=>!!MAPC.vkey,()=>mapSetHTML()],
+ ['llm','✨','AI 코치',()=>llmReady(),()=>llmSetCardHTML()]];
+const DTOOL=[
+ ['backup','📂','백업 · 파일',()=>false,()=>bkCardHTML()],
+ ['sample','🧪','샘플 데이터',()=>ACTS.some(a=>a.sampleKey),()=>smpCardHTML()],
+ ['store','💾','저장 현황',()=>false,()=>storeCardHTML()]];
+const dFind=k=>DSRC.concat(DTOOL).find(x=>x[0]===k);
+function dChip(x){let on=false;try{on=!!x[3]()}catch(e){}
+ return `<button class="chip dchip${on?' ok':''}" data-act="dpop" data-v="${x[0]}" aria-haspopup="dialog">${x[1]} ${x[2]}${on?'<i class="ddot" aria-label="연결됨"></i>':''}</button>`}
+function dTilesHTML(){
+ const busy=[CRS_BUSY||CRS_LOGIN?'코로스':'',STV_BUSY?'스트라바':'',HC_BUSY?'헬스 커넥트':''].filter(Boolean);
+ return `<div class="keyhead"><b>🔑 연결 · API 키</b><span class="small dim">아이콘을 누르면 연결 화면이 열려요 · 초록 점은 연결된 곳</span></div>
+ <div class="chips dchips">${DSRC.map(dChip).join('')}</div>
+ ${busy.length?`<div class="small dim" style="margin:2px 0 8px"><span class="spin"></span> ${busy.join(' · ')}에서 받는 중…</div>`:''}
+ <div class="keyhead"><b>📂 기록 가져오기 · 백업</b></div>
+ <div class="chips dchips">${DTOOL.map(dChip).join('')}</div>
+ ${LAST_IMPORT&&DPOP!=='backup'?`<div class="note" role="status" style="margin:6px 0 0"><span class="grow">${esc(LAST_IMPORT)}</span></div>`:''}`}
+function dPopEl(){let d=$('#dPop');if(!d){d=document.createElement('div');d.id='dPop';d.className='sheet dpop';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');document.body.appendChild(d)}return d}
+function dPopPaint(){const d=dPopEl(),x=DPOP&&dFind(DPOP);
+ if(!x||UI.tab!=='manage'||UI.manage!=='data'){if(d.classList.contains('open')){d.classList.remove('open');d.innerHTML=''}return}
+ const pn=d.querySelector('.pn'),y=pn?pn.scrollTop:0,same=d.dataset.k===DPOP;
+ let body='';try{body=x[4]()}catch(e){body=errCard(e,x[2])}
+ d.dataset.k=DPOP;d.innerHTML=`<div class="bk" data-act="dpopclose"></div><div class="pn"><div class="grab" aria-hidden="true"></div><div class="dphd"><button class="iconbtn" data-act="dpopclose" aria-label="${esc(x[2])} 닫기">✕</button></div>${body}</div>`;
+ d.classList.add('open');$('#fab').classList.add('hide');if(same){const pp=d.querySelector('.pn');if(pp)pp.scrollTop=y}}
+function dPopOpen(k){if(!dFind(k))return;DPOP=k;histPush('dpop');dPopPaint();const p=$('#dPop .pn');if(p)p.scrollTop=0}
+function dPopClose(fromPop){const was=!!DPOP;DPOP=null;dPopPaint();
+ $('#fab').classList.toggle('hide',UI.tab==='acts'&&!!UI.detail);
+ if(was&&!fromPop&&histTop()==='dpop'){SKIP_POP++;try{history.back()}catch(e){SKIP_POP--}}
+ if(UI.tab==='manage'&&UI.manage==='data'){const b=$('#mgBody');if(b)b.innerHTML=dataHTML()}}
+/* 다른 화면에서 ‘설정하러 가기’를 누르면 데이터 탭의 해당 팝업을 엽니다 */
+function dGo(k){if(sheetOpen())closeSheet();UI.manage='data';saveUI();goTab('manage');dPopOpen(k)}
 document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='hcAuto')return;SRC.hc.auto=t.checked;srcSave();
  const r=actsTidy();toast(t.checked?(r.back?`자동 감지 기록 ${r.back}건을 다시 목록에 넣었어요`:'다음 가져오기부터 자동 감지 기록도 받아요'):(r.hid?`자동 감지 기록 ${r.hid}건을 목록에서 뺐어요`:'자동 감지 기록은 빼고 가져와요'));
  if(UI.tab==='manage')renderManage();else render()});
@@ -8111,7 +8450,7 @@ function mapSetHTML(){
 function mapSetSafe(){try{return mapSetHTML()}catch(e){return ''}}
 const X18={
  mapbase:t=>{MAPC.base=['auto','osm','vbase','vsat'].includes(t.dataset.v)?t.dataset.v:'auto';mapcSave();const a=ACTS.find(x=>x.id===UI.mapId);if(MAP&&a)mapBaseInit(a);mapBaseChipsSync()},
- gomapset:()=>{UI.tab='manage';UI.manage='data';saveUI();goTab('manage');setTimeout(()=>{const c=$('#mapSet');if(c)c.scrollIntoView({block:'start'})},80)},
+ gomapset:()=>dGo('map'),
  vwsave:async()=>{const i=$('#vwKey'),v=i?i.value.trim():'';const key=v||MAPC.vkey;
   if(v&&!/^[A-Za-z0-9\-]{8,80}$/.test(v)){toast('인증키 형식이 올바르지 않아요(영문·숫자·-)',3600);return}
   if(!key){toast('브이월드 인증키를 붙여넣어 주세요');return}
