@@ -9951,7 +9951,7 @@ const EXTRA_ACTIONS=Object.assign(Object.create(null),X14,X15,X16,X17,X18,X19,X2
  13. 시작
 ============================================================ */
 /* ============================================================
- 홈 화면 위젯(안드로이드 앱 전용): 오늘의 코칭 · 이번 주 기록 · 최근 운동을 위젯에 넘깁니다.
+ 홈 화면 위젯(안드로이드 앱 전용): 오늘의 코칭 · 이번 주 기록 · 최근 운동 · 야외 지수 · 바디 배터리 · 안정시 심박을 위젯에 넘깁니다.
  · 웹(브라우저·PWA)에서는 CoachWidget 플러그인이 없어 아무것도 하지 않습니다.
  · 위젯은 앱이 넘긴 요약만 보여 줍니다(기록·키는 넘기지 않음). 날짜가 지나면 위젯이 스스로 ‘앱을 열어 새로 보기’로 바꿉니다.
 ============================================================ */
@@ -9969,9 +9969,11 @@ function widgetPayload(){
  if(L){let R={};try{R=A(L)}catch(e){}const s=SP(L.sport);
   last={name:String(L.name||s.n).slice(0,60),icon:s.i||'🏅',t:Date.parse(L.date)||0,km:R.dist?r1(R.dist/1000):0,dur:Math.round(R.dur||+L.duration||0)}}
  const h=HD(hToday());
+ const rec=(k,n)=>{let d=hToday();for(let i=0;i<n;i++){const x=+HD(d)[k];if(isFinite(x)&&x>0)return {v:Math.round(x),day:d};d=dayAdd(d,-1)}return null};
+ let wx=null;try{if(WX&&WX.cur){const W=wxAssess(WX);if(W&&isFinite(W.score))wx={score:Math.round(W.score),lv:W.lv,at:WX.at||0}}}catch(e){}
  return {v:1,at:Date.now(),day:hToday(),theme:themePref(),wk0,lv:C.lv||'info',label:String(C.label||''),score:C.score!=null?Math.round(C.score):null,
   say:String(C.say||''),name:String(S.name||'').slice(0,20),week,days,today:(now.getDay()+6)%7,last,
-  health:{sleep:h.sleep?Math.round(h.sleep):null,hrv:h.hrv?Math.round(h.hrv):null,rhr:h.rhr?Math.round(h.rhr):null}}}
+  health:{sleep:h.sleep?Math.round(h.sleep):null,hrv:h.hrv?Math.round(h.hrv):null,rhr:h.rhr?Math.round(h.rhr):null},wx,bb:rec('bbMax',2),rhr:rec('rhr',7)}}
 function widgetPush(){if(!WIDGET_ON)return;
  let j;try{const p=widgetPayload();j=JSON.stringify(Object.assign({},p,{at:0}));if(j===WIDGET_LAST)return;WIDGET_LAST=j;j=JSON.stringify(p)}catch(e){try{console.error(e)}catch(_){}return}
  capCall('CoachWidget','update',{json:j}).catch(()=>{WIDGET_LAST=''})}
@@ -9979,6 +9981,7 @@ function widgetSoon(ms){if(!WIDGET_ON)return;clearTimeout(WIDGET_T);WIDGET_T=set
 function widgetOpenTab(t){if(t&&VIEWS[t]&&UI.tab!==t)goTab(t)}
 function widgetInit(){if(!WIDGET_ON)return;
  const _go=goTab;goTab=function(t,keep){const r=_go.apply(this,arguments);widgetSoon();return r};
+ const _wp=wxPaint;wxPaint=function(){const r=_wp.apply(this,arguments);widgetSoon();return r};
  const take=()=>capCall('CoachWidget','consumeLaunch',{}).then(r=>widgetOpenTab(r&&r.tab)).catch(()=>{});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(WIDGET_T);widgetPush()}else{take();widgetSoon()}});
  try{const P=window.Capacitor.Plugins&&window.Capacitor.Plugins.CoachWidget;if(P&&typeof P.addListener==='function')P.addListener('widgetOpen',e=>widgetOpenTab(e&&e.tab))}catch(e){}
