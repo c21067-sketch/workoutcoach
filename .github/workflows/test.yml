@@ -1,0 +1,22 @@
+name: Workout Coach 회귀 테스트
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node tests/regression.mjs
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python tests/smoke.py
