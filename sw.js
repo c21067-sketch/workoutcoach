@@ -1,5 +1,5 @@
 /* Cache only app shell and public static assets. Never cache API responses or OAuth callbacks. */
-const CACHE = 'offline-apps-v2';
+const CACHE = 'workout-coach-v5'; /* index.html의 OFFLINE_CACHE와 같은 이름 */
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png',
   'vendor/chart.umd.js', 'vendor/leaflet.js', 'vendor/leaflet.css',
   ...['layers-2x.png','layers.png','marker-icon-2x.png','marker-icon.png','marker-shadow.png'].map(f=>'vendor/images/'+f)];

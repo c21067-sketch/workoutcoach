@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     with p.expect_download() as d: p.evaluate('exportJSON()')
     data=json.loads(Path(d.value.path()).read_text())
     assert {a['id'] for a in data['activities']}=={'g-test','cr-test'}
-    assert data['version']==4
+    assert data['version']==5
     restored=p.evaluate('''(data)=>{ACTS=[];HID=[];const r=importJSON(data,'backup.json');mergeBackupActs(r.acts);mergeBackupActs(r.acts);return [ACTS.length,HID.length,ACTS[0]?.source,HID[0]?.a.source]}''',data)
     assert restored==[1,1,'garmin','coros'],restored
     print('PASS reload and hidden-original backup/restore')

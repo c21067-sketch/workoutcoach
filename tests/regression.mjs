@@ -9,7 +9,7 @@ for(const [,script] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g))new
 const section=(from,to)=>{const a=html.indexOf(from),b=html.indexOf(to,a+from.length);assert.ok(a>=0&&b>a,from);return html.slice(a,b)};
 const context=vm.createContext({console,Map,Set,Date,Math,JSON});
 vm.runInContext(`
-let ACTS=[],HID=[],SRC={hc:{auto:false}},UI={},CACHE=new Map();
+let ACTS=[],HID=[],SRC={hc:{auto:false}},UI={},CACHE=new Map();const pendingDetails=new Map();
 const HID_LOSER={hc:1,strava:1,svfile:1,nrc:1,coros:1};
 const saveActs=()=>{},hidSave=()=>{},sortActs=()=>ACTS.sort((a,b)=>new Date(b.date)-new Date(a.date));
 const sanitizeAct=a=>({...a}),SP=()=>({n:'running'}),guessSport=()=>null;
@@ -42,6 +42,6 @@ ACTS=[];HID=[];mergeActs([g,{...c,userEdit:{name:true}}]);must(ACTS.length===2,'
 ACTS=[];HID=[];mergeBackupActs([g,c]);mergeBackupActs([g,c]);must(ACTS.length===1&&HID.length===1,'restore dedup');
 `,context);
 for(const file of ['vendor/chart.umd.js','vendor/leaflet.js','vendor/leaflet.css','vendor/images/marker-icon.png','vendor/images/layers.png','vendor/images/marker-shadow.png'])assert.ok(existsSync(join(dirname(path),file)),file);
-assert.match(html,/activities:\[\.\.\.new Map\(\[\.\.\.HID\.map/);
+assert.match(html,/entries=\[\.\.\.HID\.map\(h=>h\.a\),\.\.\.ACTS\]/); // 백업 v5: 숨긴 원본도 백업에 포함
 assert.match(html,/requestAuthorization',\{read:HC_READ,write:\[\]\}/);
 console.log('PASS inline JavaScript syntax, provider identity and merge order, repeated hidden sync, record recovery, HC classification/toggle, edited records, backup restore and local vendor asset paths');
