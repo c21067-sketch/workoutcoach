@@ -294,7 +294,9 @@ html[data-theme=light]{
  --danger-tx:#c4161c;--danger-line:rgba(196,22,28,.3);
 }
 html{background:var(--bg)}
-html,body{color:var(--tx);font-family:"Pretendard Variable","Pretendard",system-ui,-apple-system,"SamsungOne","Samsung Sans","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.1px}
+/* 설치한 앱에는 같은 글꼴 사본(vendor/fonts)이 들어 있어, 인터넷이 없어도 Pretendard로 보여요 */
+@font-face{font-family:"CoachSans";src:url(vendor/fonts/PretendardVariable.woff2) format("woff2-variations"),url(vendor/fonts/PretendardVariable.woff2) format("woff2");font-weight:45 920;font-style:normal;font-display:swap}
+html,body{color:var(--tx);font-family:"Pretendard Variable","Pretendard","CoachSans",system-ui,-apple-system,"SamsungOne","Samsung Sans","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.1px}
 body{background:transparent}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(70% 42% at 8% -6%,var(--bg-g1),transparent 70%),radial-gradient(60% 46% at 108% 8%,var(--bg-g2),transparent 70%),radial-gradient(70% 40% at 50% 112%,var(--bg-g3),transparent 70%),var(--bg)}
 html,body,.card,.hero,.btn,.chip,.iconbtn,.tabbar,.topbar,.kpi{transition:background-color .25s,border-color .25s,color .25s}
@@ -1870,15 +1872,34 @@ function parseTCX(text,fname){
  return sanitizeAct(a)}).filter(Boolean);
 }
 function parseGeoJSON(obj,fname){
- const feats=obj.type==='FeatureCollection'?(obj.features||[]):obj.type==='Feature'?[obj]:[{type:'Feature',geometry:obj,properties:{}}];
+ /* 기록 시각을 찾는 곳: properties.coordTimes·times(점마다), 좌표의 4번째 값(시각), 점(Point) 묶음의 properties.time,
+    그리고 시작 시각 하나만 있는 경우(properties.time·startTime·start_time·timestamp·date). 어디에도 없으면 가져온 날짜로 넣고 알려 줘요. */
+ const tOf=v=>{if(v==null||v==='')return NaN;if(typeof v==='number')return v>1e11?v:v>1e8?v*1000:NaN;const s=String(v).trim();if(/^\d{9,13}$/.test(s))return tOf(+s);return Date.parse(/^\d{4}-\d{2}-\d{2} \d/.test(s)?s.replace(' ','T'):s)};
+ const startOf=p=>{for(const k of ['startTime','start_time','start','time','timestamp','date','datetime','startDate','start_date'])if(p&&!Array.isArray(p[k])){const t=tOf(p[k]);if(isFinite(t))return t}return NaN};
+ let feats=obj.type==='FeatureCollection'?(obj.features||[]):obj.type==='Feature'?[obj]:[{type:'Feature',geometry:obj,properties:{}}];
+ feats=feats.filter(f=>f&&f.geometry&&Array.isArray(f.geometry.coordinates));
+ /* 점(Point) 여러 개로 된 경로(GPS 기록기 내보내기): 하나의 선으로 묶음 */
+ const pts=feats.filter(f=>f.geometry.type==='Point');
+ if(pts.length>=2&&pts.length>=feats.length/2){const pp=obj.properties||{};
+  feats=[{type:'Feature',properties:Object.assign({},pp,{name:pp.name||(pts[0].properties||{}).name,sport:pp.sport||pp.type||(pts[0].properties||{}).sport,
+   coordTimes:pts.map(f=>{const q=f.properties||{};return q.time??q.timestamp??q.datetime??q.date??null}),heartRates:pts.map(f=>{const q=f.properties||{};return +(q.hr??q.heart_rate??q.heartRate??0)||0})}),
+   geometry:{type:'LineString',coordinates:pts.map(f=>f.geometry.coordinates)}}].concat(feats.filter(f=>f.geometry.type!=='Point'))}
  const out=[];
- feats.forEach((f,fi)=>{const g=f&&f.geometry;if(!g||!Array.isArray(g.coordinates))return;let coords=[];
+ feats.forEach((f,fi)=>{const g=f.geometry;let coords=[];
  if(g.type==='LineString')coords=g.coordinates;else if(g.type==='MultiLineString')coords=g.coordinates.flat();else if(g.type==='MultiPoint')coords=g.coordinates;else return;
- const p=f.properties||{};let times=p.coordTimes||p.times||p.time;if(Array.isArray(times)&&Array.isArray(times[0]))times=times.flat();if(!Array.isArray(times))times=null;
+ const p=f.properties||{};let times=p.coordTimes||p.coord_times||p.times||(Array.isArray(p.time)?p.time:null);if(Array.isArray(times)&&Array.isArray(times[0]))times=times.flat();if(!Array.isArray(times))times=null;
  let hrs=p.heartRates||p.heart_rates||p.hr;if(Array.isArray(hrs)&&Array.isArray(hrs[0]))hrs=hrs.flat();
- let t0=null;const tr=coords.filter(c=>Array.isArray(c)&&isFinite(c[0])&&isFinite(c[1])).map((c,i)=>{let t=times&&times[i]!=null?(typeof times[i]==='number'?(times[i]>1e11?times[i]:times[i]*1000):Date.parse(times[i])):i*4000;if(!isFinite(t))t=i*4000;if(t0==null)t0=t;return [c[1],c[0],c[2]!=null?r1(+c[2])||0:0,Math.round((t-t0)/1000),Array.isArray(hrs)?(+hrs[i]||0):0,0]});
+ const cs=coords.filter(c=>Array.isArray(c)&&isFinite(c[0])&&isFinite(c[1]));
+ const ts=cs.map((c,i)=>{let t=times&&times[i]!=null?tOf(times[i]):NaN;if(!isFinite(t)&&c.length>3)t=tOf(c[3]);if(!isFinite(t)&&c.length===3&&Math.abs(+c[2])>1e8)t=tOf(+c[2]);return t});
+ const nT=ts.filter(isFinite).length,hasT=nT>=Math.max(2,cs.length*0.5),st=startOf(p);
+ let t0=null,last=null;
+ const tr=cs.map((c,i)=>{let t=hasT?ts[i]:NaN;if(!isFinite(t))t=last!=null?last+4000:(hasT?ts.find(isFinite):0)+i*4000;if(t0==null)t0=t;last=t;
+  return [c[1],c[0],c[2]!=null&&isFinite(+c[2])&&Math.abs(+c[2])<1e5?r1(+c[2])||0:0,Math.round((t-t0)/1000),Array.isArray(hrs)?(+hrs[i]||0):0,0]});
  if(tr.length<2)return;
- out.push(fromTrack({name:String(p.name||`${fname.replace(/\.\w+$/,'')}${feats.length>1?' #'+(fi+1):''}`),sport:guessSport(p.sport||p.type||p.activityType||p.name),date:t0&&times?new Date(t0).toISOString():safeDate(p.date),track:tr}))});
+ const date=hasT?new Date(t0).toISOString():isFinite(st)?new Date(st).toISOString():null;
+ const a=fromTrack({name:String(p.name||`${fname.replace(/\.\w+$/,'')}${feats.length>1?' #'+(fi+1):''}`),sport:guessSport(p.sport||p.type||p.activityType||p.activity_type||p.name),date:date||new Date().toISOString(),track:tr});
+ if(!hasT){a.notes=(a.notes?a.notes+' · ':'')+(date?'점마다 시각이 없어 시간·페이스는 추정이에요':'파일에 기록 시각이 없어 가져온 날짜로 넣었어요. 편집에서 날짜를 고쳐 주세요')}
+ out.push(a)});
  if(!out.length)throw new Error('GeoJSON에 LineString 경로가 없어요');
  return out;
 }
@@ -2271,7 +2292,13 @@ function importJSON(obj,fname){
  acts:bk.acts.map(x=>{const a=isAppAct(x)?sanitizeAct(x):normalizeOne(x,fname); /* 앱이 내보낸 기록은 내용이 비어 보여도 그대로 되살림 */
  if(a)a.updated=stampOf(x)||Date.parse(a.date)||0;return a}).filter(Boolean)}; /* 수정 시각이 없던 기록은 운동 시작 시각으로(기기마다 같은 값이 되도록) */
  const arr=garminList(obj);
- return {acts:arr.map(x=>normalizeOne(x,fname)).filter(Boolean),total:arr.length};
+ /* 가민 철인3종(멀티스포츠): 하위 종목(parentId가 있는 항목)은 묶음 기록이 같은 파일이나 기기에 있으면 따로 넣지 않아요(이중 집계 방지).
+    전에 따로 들어온 하위 종목 기록도 이때 정리합니다. 묶음 기록이 어디에도 없으면 하위 종목을 그대로 둡니다. */
+ const gidOf=x=>x&&typeof x==='object'?String(x.activityId??x.id??''):'',pids=new Set(arr.map(gidOf).filter(Boolean)),have=new Set(ACTS.map(a=>a.garminId).filter(Boolean));
+ const isKid=x=>x&&typeof x==='object'&&+x.parentId>0&&(pids.has(String(x.parentId))||have.has(String(x.parentId)));
+ let kidsGone=0;arr.filter(isKid).forEach(x=>{const i=ACTS.findIndex(y=>y.garminId&&y.garminId===gidOf(x));if(i>=0){ACTS.splice(i,1);kidsGone++}});if(kidsGone){saveActs();CACHE.clear()}
+ const keep=arr.filter(x=>!isKid(x));
+ return {acts:keep.map(x=>normalizeOne(x,fname)).filter(Boolean),total:arr.length,kids:arr.length-keep.length};
 }
 function mergeBackupActs(list){
  let add=0,upd=0,same=0;
@@ -2438,7 +2465,7 @@ function garProxyNote(){return NATIVE?'':'<div class="small dim" style="margin-t
 const GAR_API='https://personal.connectapi.garmin.com';
 const GAR_TOKEN_PATH='/personalapitoken-service/personal-api/personal-api-key/token';
 const GAR_LIST_PATH='/activitylist-service/activities/search/activities';
-const GAR_DEF={mode:NATIVE?'direct':'proxy',base:GAR_API,apiKey:'',endpoint:'',proxyToken:'',remember:false,autoSync:true,autoDetail:true,syncIntervalMin:30,days:90,pageSize:20,
+const GAR_DEF={mode:NATIVE?'direct':'proxy',base:GAR_API,apiKey:'',endpoint:'',proxyToken:'',remember:false,autoSync:true,autoDetail:true,syncIntervalMin:30,days:90,pageSize:20,resume:null,
  last:null,lastTry:null,lastResult:null,fail:0,jwt:'',jwtExp:0};
 class AppErr extends Error{constructor(kind,msg,extra){super(msg);this.kind=kind;Object.assign(this,extra||{})}}
 /* 토큰이 실릴 주소는 https만 허용(내 컴퓨터 주소 제외) */
@@ -2457,11 +2484,12 @@ function garLoad(){
  ['apiKey','endpoint','proxyToken','jwt','base'].forEach(k=>{g[k]=typeof g[k]==='string'?g[k]:''});
  if(!okBase(g.base))g.base=GAR_API;
  g.fail=+g.fail||0;g.jwtExp=+g.jwtExp||0;
+ const rs=g.resume;g.resume=rs&&typeof rs==='object'&&+rs.start>0&&+rs.at>0?{start:Math.round(+rs.start),at:+rs.at}:null; /* 기간 전체 받기가 쪽 수 한도에서 멈춘 자리 */
  return g}
 let GAR=garLoad();
 let GAR_BUSY=false,GAR_CTL=null;
 function garSave(){
- const o={v:2};['mode','base','endpoint','remember','autoSync','autoDetail','syncIntervalMin','days','pageSize','last','lastTry','lastResult','fail'].forEach(k=>o[k]=GAR[k]);
+ const o={v:2};['mode','base','endpoint','remember','autoSync','autoDetail','syncIntervalMin','days','pageSize','last','lastTry','lastResult','fail','resume'].forEach(k=>o[k]=GAR[k]);
  if(GAR.remember){o.apiKey=GAR.apiKey;o.proxyToken=GAR.proxyToken;o.jwt=GAR.jwt;o.jwtExp=GAR.jwtExp} /* 저장을 켰을 때만 비밀 값을 기기에 남깁니다 */
  store.set(LS.gar,o)}
 const garSecret=()=>GAR.mode==='direct'?GAR.apiKey:GAR.proxyToken;
@@ -2615,8 +2643,10 @@ async function garSync(o){
  try{
  if(GAR.mode==='proxy'&&!GAR.endpoint.trim())throw new AppErr('cfg','엔드포인트 주소를 입력하세요');
  if(GAR.mode==='direct'&&!GAR.apiKey&&!garTokenLive())throw new AppErr('cfg','Personal API 키를 입력하세요');
- const since=garSince(o.full||test&&!GAR.last);
- let start=0,pages=0,got=0,acts=[],firstKey='',url=garPageUrl(0,since),fixed='',firstJs=null,kidsGone=0;const maxPages=test?1:15;
+ const full=!!o.full||!GAR.last,since=garSince(full||test&&!GAR.last);
+ /* 기간 전체(처음 받기 포함)는 새 기록이 없는 쪽을 만나도 끝까지 내려갑니다. 쪽 수 한도에 닿으면 멈춘 곳을 알려 줘요. */
+ let start=0,pages=0,got=0,acts=[],firstKey='',url=garPageUrl(0,since),fixed='',firstJs=null,kidsGone=0,capped=false;const maxPages=test?1:full?Math.max(15,Math.ceil(3000/GAR.pageSize)):15;
+ const rsm=!test&&o.full&&GAR.resume&&Date.now()-GAR.resume.at<3*864e5?GAR.resume.start:0;if(rsm){start=rsm;url=garPageUrl(start,since)} /* 지난번에 멈춘 자리부터 이어 받기 */
  while(url&&pages<maxPages){
  let {js,next}=await garGetPage(url);
  if(pages===0){ /* 첫 응답이 활동 목록인지 확인 */
@@ -2644,10 +2674,12 @@ async function garSync(o){
  if(pages===1)firstKey=key;
  acts=acts.concat(page);
  if(test)break;
- const fresh=page.filter(a=>{const i=findDup(a);return i<0||ACTS[i].srcSig!==actSig(a)}).length;
- if(next)url=fresh>0?next:null;
- else if(raw.length>=GAR.pageSize&&fresh>0){start+=raw.length;url=garPageUrl(start,since)} /* 새 기록이 없는 페이지를 만나면 더 내려가지 않음 */
+ const fresh=page.filter(a=>{const i=findDup(a);return i<0||ACTS[i].srcSig!==actSig(a)}).length,more=full||fresh>0;
+ const oldest=page.reduce((m,a)=>{const t=Date.parse(a.date);return isFinite(t)&&t<m?t:m},Infinity),past=since&&oldest<Date.parse(since+'T00:00:00')-864e5; /* 서버가 시작일을 무시해도 기간 밖으로는 내려가지 않음 */
+ if(next)url=more&&!past?next:null;
+ else if(raw.length>=GAR.pageSize&&more&&!past){start+=raw.length;url=garPageUrl(start,since)} /* 짧게 받기는 새 기록이 없는 쪽에서 멈춤 */
  else url=null;
+ if(url&&pages>=maxPages)capped=true;
  if(url)await new Promise(r=>setTimeout(r,400)); /* 서버에 부담을 주지 않도록 잠깐 쉼 */
  }
  const ms=Math.round(performance.now()-t0),at=new Date().toISOString();
@@ -2660,9 +2692,11 @@ async function garSync(o){
  GAR.lastResult={ok:true,test:true,at,msg:`연결 성공 · ${ms}ms · 활동 ${acts.length}개 인식`+(first?` (최근: ${first.name.slice(0,24)} · ${fmtDate(first.date)})`:' — 이 기간에 기록이 없어요')+fixNote};
  GAR.fail=0;garSave();garStatus('good',GAR.lastResult.msg);return {ok:true,acts}}
  const m=mergeActs(acts);
- GAR.last=at;GAR.fail=0;GAR.lastResult={ok:true,at,msg:`신규 ${m.add} · 갱신 ${m.upd} · 변동 없음 ${m.same} (${pages}쪽, ${ms}ms)`+(got?'':' · 이 기간에 받은 기록이 없어요')+fixNote,add:m.add,upd:m.upd};garSave();
+ const capNote=capped?` · 한 번에 받을 수 있는 ${pages}쪽(${got}건)에서 멈췄어요. 가장 오래된 기록: ${acts.length?fmtDate(acts.reduce((x,a)=>a.date<x?a.date:x,acts[0].date)):'—'} — ‘기간 전체 다시 가져오기’를 한 번 더 누르면 이어서 받아요`:'';
+ if(capped&&start>0)GAR.resume={start,at:Date.now()};else if(full)GAR.resume=null;
+ GAR.last=at;GAR.fail=0;GAR.lastResult={ok:true,at,msg:`신규 ${m.add} · 갱신 ${m.upd} · 변동 없음 ${m.same} (${pages}쪽, ${ms}ms)`+(got?'':' · 이 기간에 받은 기록이 없어요')+fixNote+capNote,add:m.add,upd:m.upd,capped};garSave();
  if(m.add||m.upd){if(silent){softRender();toast(`⌚ 가민 새 기록 ${m.add}개${m.upd?` · 갱신 ${m.upd}개`:''}`)}else render()}
- if(!silent)garStatus('good','동기화 완료 — '+GAR.lastResult.msg);
+ if(!silent)garStatus(capped?'warn':'good',(capped?'일부만 받았어요 — ':'동기화 완료 — ')+GAR.lastResult.msg);
  setTimeout(()=>{detAuto();healthAuto()},1500); /* 이어서: 새 활동의 시간별 기록·건강 데이터(조금씩) */
  return Object.assign({ok:true,pages},m);
  }catch(e){
@@ -4732,13 +4766,28 @@ function wxLocSheet(){
  <label class="f" for="wxQs">다른 장소 검색</label><div class="row"><input id="wxQs" placeholder="예: 춘천, 화랑대역, 미사리" autocomplete="off"><button class="btn" data-act="wxsearch" data-v="s">검색</button></div>
  <div id="wxQsOut" style="margin-top:8px"></div>
  <button class="btn ghost block" style="margin-top:10px" data-act="closesheet">닫기</button>`)}
+/* 장소 검색: ① Open-Meteo(짧은 이름은 정식 이름으로도: 서울 → 서울특별시) ② 없으면 오픈스트리트맵(Nominatim) — 구·동·역 이름까지 찾아요.
+   검색어(장소 이름)만 보내고, 위치는 어디에도 보관하지 않아요. */
+const WX_ALIAS={'서울':'서울특별시','부산':'부산광역시','대구':'대구광역시','인천':'인천광역시','광주':'광주광역시','대전':'대전광역시','울산':'울산광역시','세종':'세종특별자치시',
+ '경기':'경기도','강원':'강원특별자치도','충북':'충청북도','충남':'충청남도','전북':'전북특별자치도','전남':'전라남도','경북':'경상북도','경남':'경상남도','제주':'제주특별자치도'};
+async function wxGeoOM(q){
+ const r=await netFetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=ko&countryCode=KR&format=json`,{headers:{Accept:'application/json'}},10000);const j=await r.json();
+ return (j&&Array.isArray(j.results)?j.results:[]).filter(x=>isFinite(+x.latitude)&&isFinite(+x.longitude)).map(x=>({name:[x.name,x.admin3&&x.admin3!==x.name?x.admin3:''].filter(Boolean).join(' '),sub:[x.admin1,x.admin2].filter(Boolean).join(' '),lat:+x.latitude,lon:+x.longitude}))}
+async function wxGeoOSM(q){
+ const r=await netFetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&countrycodes=kr&accept-language=ko&format=jsonv2&limit=8&addressdetails=1`,{headers:{Accept:'application/json'}},10000);const j=await r.json();
+ return (Array.isArray(j)?j:[]).filter(x=>isFinite(+x.lat)&&isFinite(+x.lon)).map(x=>{const ad=x.address&&typeof x.address==='object'?x.address:{},parts=String(x.display_name||'').split(',').map(t=>t.trim()).filter(t=>t&&!/^\d{5}$/.test(t)&&t!=='대한민국');
+  const name=String(x.name||parts[0]||q).slice(0,40),sub=[ad.city||ad.province||ad.state,ad.borough||ad.city_district||ad.county,ad.quarter||ad.suburb||ad.neighbourhood].filter(t=>t&&t!==name).filter((t,i,arr)=>arr.indexOf(t)===i).join(' ')||parts.slice(1,4).reverse().join(' ');
+  return {name,sub:sub.slice(0,60),lat:+x.lat,lon:+x.lon}})}
 async function wxSearch(which){
  const inp=$(which==='s'?'#wxQs':'#wxQ'),out=$(which==='s'?'#wxQsOut':'#wxQOut');if(!inp||!out)return;const q=inp.value.trim();if(!q){toast('장소 이름을 입력하세요');return}
  out.innerHTML='<span class="spin"></span> 찾는 중…';
- try{const r=await netFetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=ko&countryCode=KR&format=json`,{headers:{Accept:'application/json'}},10000);const j=await r.json();
- WX_HITS=(j.results||[]).map(x=>({name:[x.name,x.admin3&&x.admin3!==x.name?x.admin3:''].filter(Boolean).join(' '),sub:[x.admin1,x.admin2].filter(Boolean).join(' '),lat:x.latitude,lon:x.longitude}));
+ const base=q.replace(/\s+/g,'').replace(/시$/,''),qs=[q];if(WX_ALIAS[base]&&WX_ALIAS[base]!==q)qs.push(WX_ALIAS[base]); /* 서울·서울시 → 서울특별시 */
+ let hits=[],errs=[];
+ for(const x of qs){try{hits=hits.concat(await wxGeoOM(x))}catch(e){errs.push(e)}if(hits.length)break}
+ if(!hits.length){try{hits=await wxGeoOSM(q)}catch(e){errs.push(e)}}
+ const seen=new Set();WX_HITS=hits.filter(h=>{const k=h.name+'|'+h.lat.toFixed(2)+','+h.lon.toFixed(2);if(seen.has(k))return false;seen.add(k);return true}).slice(0,8);
+ if(!WX_HITS.length&&errs.length&&errs.length>=qs.length+1){out.innerHTML=`<div class="small" style="color:var(--crit-tx)">검색 실패: ${esc(errs[0].message||errs[0])}</div>`;return}
  out.innerHTML=WX_HITS.length?WX_HITS.map((x,i)=>`<button class="act" data-act="wxpick" data-v="${i}"><span class="ic">📍</span><span class="grow"><b>${esc(x.name)}</b><span class="meta">${esc(x.sub)}</span></span></button>`).join(''):'<div class="small dim">찾은 장소가 없어요. 동·역·시 이름으로 다시 검색해 보세요.</div>'}
- catch(e){out.innerHTML=`<div class="small" style="color:var(--crit-tx)">검색 실패: ${esc(e.message||e)}</div>`}}
 function wxSetHTML(){
  const pl=WXC.place;
  return `<div class="card" id="wxSet"><h3>🌤️ 날씨 · 위치<span class="sub">코치 탭 날씨 카드</span></h3>
@@ -5104,6 +5153,16 @@ function drawMap(a){
  MAP=L.map(box,{zoomControl:true,attributionControl:true,tap:true,maxZoom:19}).setView([37.52,126.98],12);
  mapBaseInit(a); /* 한국 경로 + 브이월드 키 → 브이월드, 아니면 OSM. 막히거나 실패하면 다른 서버로(18. 지도 바탕) */
  if(!a.track){setTimeout(()=>MAP.invalidateSize(),60);return}
+ drawRoute(a);const tr=a.track,m=MAP;
+ MAPMARK=L.circleMarker([tr[0][0],tr[0][1]],{radius:10,color:'#0b0d10',weight:3,fillColor:'#c6f432',fillOpacity:1});
+ MAP.on('click',e=>pickNearest(a,e.latlng));
+ setTimeout(()=>{if(MAP!==m||!m._loaded)return;try{m.invalidateSize();m.fitBounds(MAPLAYER.getBounds(),{padding:[24,24]})}catch(e){}if(UI.mapIdx!=null){selectPt(a,clamp(UI.mapIdx,0,tr.length-1));UI.mapIdx=null}},80); /* 그사이 지도가 새로 만들어졌으면 건너뜀 */
+ if(hasChart())drawTrackChart(a);
+}
+/* 경로 선(색칠 방식별)만 다시 그림: 색상 버튼을 빠르게 눌러도 지도는 그대로 둡니다 */
+function drawRoute(a){
+ if(!MAP||!a||!a.track)return;
+ if(MAPLAYER){try{MAP.removeLayer(MAPLAYER)}catch(e){}}
  const tr=a.track;MAPLAYER=L.featureGroup().addTo(MAP);
  let start=0;const CO=mapColorer(a,UI.mapColor),zOf=i=>CO.idx(tr[i],i);{const lg=$('#mapLeg');if(lg)lg.innerHTML=CO.leg}
  L.polyline(tr.map(p=>[p[0],p[1]]),{color:'#000',weight:9,opacity:.28,lineCap:'round',lineJoin:'round'}).addTo(MAPLAYER);
@@ -5112,11 +5171,7 @@ function drawMap(a){
  L.circleMarker([tr[0][0],tr[0][1]],{radius:8,color:'#111519',weight:3,fillColor:'#3fb950',fillOpacity:1}).bindTooltip('시작').on('click',()=>selectPt(a,0)).addTo(MAPLAYER);
  L.circleMarker([tr[tr.length-1][0],tr[tr.length-1][1]],{radius:8,color:'#111519',weight:3,fillColor:'#f85149',fillOpacity:1}).bindTooltip('도착').on('click',()=>selectPt(a,tr.length-1)).addTo(MAPLAYER);
  if(a.legs){let acc=0;a.legs.slice(0,-1).forEach(l=>{acc+=l.duration;const k=tr.findIndex(p=>p[3]-tr[0][3]>=acc);if(k>0)L.circleMarker([tr[k][0],tr[k][1]],{radius:6,color:'#111519',weight:2,fillColor:'#e9eef2',fillOpacity:1}).bindTooltip(`${esc(l.name)} 종료`).addTo(MAPLAYER)})}
- MAPMARK=L.circleMarker([tr[0][0],tr[0][1]],{radius:10,color:'#0b0d10',weight:3,fillColor:'#c6f432',fillOpacity:1});
- MAP.on('click',e=>pickNearest(a,e.latlng));
- setTimeout(()=>{MAP.invalidateSize();MAP.fitBounds(MAPLAYER.getBounds(),{padding:[24,24]});if(UI.mapIdx!=null){selectPt(a,clamp(UI.mapIdx,0,tr.length-1));UI.mapIdx=null}},80);
- if(hasChart())drawTrackChart(a);
-}
+ if(MAPMARK&&MAP.hasLayer(MAPMARK))MAPMARK.bringToFront()}
 function pickNearest(a,ll){const tr=a.track;let best=0,bd=1e18;const pt=MAP.latLngToContainerPoint(ll);
  for(let i=0;i<tr.length;i++){const q=MAP.latLngToContainerPoint([tr[i][0],tr[i][1]]);const d=(q.x-pt.x)**2+(q.y-pt.y)**2;if(d<bd){bd=d;best=i}}
  if(bd<45*45)selectPt(a,best)}
@@ -6238,7 +6293,8 @@ document.addEventListener('click',e=>{
  if(act==='garclr'){if(!confirm('저장된 가민 키·토큰과 엔드포인트를 지울까요? (가져온 기록은 그대로 둡니다)'))return;
  GAR=Object.assign({},GAR_DEF,{mode:GAR.mode,autoSync:GAR.autoSync,syncIntervalMin:GAR.syncIntervalMin,days:GAR.days});garSave();renderManage();toast('연결 정보를 지웠어요');return}
  if(act==='serx'){UI.serX=v==='dist'?'dist':'time';saveUI();const a=ACTS.find(x=>x.id===UI.detail),c=$('#serCard');if(a&&c){c.outerHTML=seriesCardHTML(a);drawSeries(a)}return}
- if(act==='mapcolor'){UI.mapColor=v;renderMap();return}
+ if(act==='mapcolor'){if(UI.mapColor===v)return;UI.mapColor=v;const a=ACTS.find(x=>x.id===UI.mapId);
+  if(MAP&&MAP._loaded&&a&&a.track&&$('#map')&&MAP.getContainer()===$('#map')){$$('[data-act="mapcolor"]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));drawRoute(a)}else renderMap();return}
  if(act==='detre'){const a=ACTS.find(x=>x.id===id);if(a){DET_MEM.delete(a.id);DB.del('det',a.id).catch(()=>{});delete a._det;if(!Object.prototype.propertyIsEnumerable.call(a,'track'))delete a.track;delete a.det;delete a.gxm;delete a.gxl;DET_TRIED.delete(a.id);DET_ERR.delete(a.id);DET_NO='';saveActs();render()}return}
  if(act==='detget'){const a=ACTS.find(x=>x.id===id);if(a){DET_TRIED.delete(a.id);DET_ERR.delete(a.id);DET_NO='';if(a.det==='x')delete a.det;render()}return}
  if(act==='detfill'){garReadForm();DET_NO='';DET_TRIED.clear();DET_ERR.clear();detBackfill(v==='all'?{all:true,max:500}:{days:60,max:150});return}
@@ -7729,7 +7785,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 ============================================================ */
 const LS_SRC='tc2.src.v1',STV='https://www.strava.com';
 function srcLoad(){const o=store.get(LS_SRC,{})||{},s=o.strava||{},h=o.hc||{},str=(v,n,re)=>typeof v==='string'&&v.length<=n&&(!re||re.test(v))?v:'';
- const det={};if(s.det&&typeof s.det==='object')Object.keys(s.det).slice(-600).forEach(k=>{if(/^sv\d{1,20}$/.test(k))det[k]=s.det[k]===2?2:1});
+ const det={};if(s.det&&typeof s.det==='object')Object.keys(s.det).slice(-3000).forEach(k=>{if(/^sv\d{1,20}$/.test(k))det[k]=s.det[k]===3?3:s.det[k]===2?2:1});
  return {strava:{cid:str(s.cid,12,/^\d+$/),sec:str(s.sec,80,/^[A-Za-z0-9]+$/),at:str(s.at,120,/^[A-Za-z0-9]+$/),rt:str(s.rt,120,/^[A-Za-z0-9]+$/),exp:+s.exp>0?+s.exp:0,ath:str(s.ath,60),state:str(s.state,24,/^\w+$/),
   days:[30,90,180,365].includes(+s.days)?+s.days:90,last:str(s.last,30),det},
   hc:{days:[7,30,90].includes(+h.days)?+h.days:30,last:str(h.last,30),auto:h.auto===true}}}
@@ -7900,13 +7956,22 @@ async function stvApplyStreams(a,sm){
   if(segs.length>2){a.segments=segs;a.updated=Date.now();return true}}
  return gotDet}
 async function stvDetails(max){
- const st=SRC.strava,want=a=>a.source==='strava'&&st.det[a.id]!==2&&(!st.det[a.id]||!a.track),need=ACTS.filter(want).sort((x,y)=>new Date(y.date)-new Date(x.date)).slice(0,max);let got=0; /* 2 = 초 단위 상세까지 받음. 예전(1)에 심박만 받은 기록도 한 번 더 받아 그래프를 만듭니다 */
- for(const a of need){let sm;
-  try{sm=await stvGet(`/activities/${a.id.slice(2)}/streams?keys=time,latlng,altitude,heartrate,cadence,distance,velocity_smooth,watts&key_by_type=true`)}
-  catch(e){if(/HTTP 404/.test(e.message)){st.det[a.id]=2;continue}if(got){break}throw e}
-  st.det[a.id]=2;try{if(await stvApplyStreams(a,sm))got++}catch(e){}}
- if(need.length){srcSave();if(got){saveActs();CACHE.clear()}}
- return {got,left:ACTS.filter(want).length}}
+ /* 상태 값: 2 = 초 단위 흐름(streams)까지 받음, 3 = 활동 상세(칼로리 등)까지 받음.
+    활동 목록에는 칼로리가 없어서(달리기·수영 등), 활동마다 상세를 한 번 더 받아 채웁니다. 예전(1)에 심박만 받은 기록도 흐름을 다시 받아 그래프를 만듭니다. */
+ const st=SRC.strava,want=a=>a.source==='strava'&&st.det[a.id]!==3,need=ACTS.filter(want).sort((x,y)=>new Date(y.date)-new Date(x.date)).slice(0,max);let got=0,cal=0;
+ for(const a of need){const id=a.id.slice(2);
+  if(st.det[a.id]!==2){let sm;
+   try{sm=await stvGet(`/activities/${id}/streams?keys=time,latlng,altitude,heartrate,cadence,distance,velocity_smooth,watts&key_by_type=true`)}
+   catch(e){if(/HTTP 404/.test(e.message)){st.det[a.id]=3;continue}if(got||cal){break}throw e}
+   st.det[a.id]=2;try{if(await stvApplyStreams(a,sm))got++}catch(e){}}
+  let d=null;
+  try{d=await stvGet(`/activities/${id}`)}
+  catch(e){if(/HTTP 404/.test(e.message)){st.det[a.id]=3;continue}if(got||cal){break}throw e}
+  st.det[a.id]=3;
+  if(d&&typeof d==='object'){const k=+d.calories;if(k>0&&k<20000&&Math.round(k)!==a.calories){a.calories=Math.round(k);a.updated=Date.now();cal++}
+   if(!a.avgPower&&+d.average_watts>0&&a.sport==='bike')a.avgPower=Math.round(+d.average_watts)}}
+ if(need.length){srcSave();if(got||cal){saveActs();CACHE.clear()}}
+ return {got,cal,left:ACTS.filter(want).length}}
 async function stvSync(full){
  if(STV_BUSY){toast('이미 스트라바와 동기화하고 있어요');return}
  STV_BUSY=true;STV_RES={lv:'busy',t:'스트라바에서 활동 목록을 받는 중…'};srcPaint();
@@ -7916,9 +7981,9 @@ async function stvSync(full){
    if(!Array.isArray(arr))throw new Error('스트라바 활동 목록 응답 형식이 예상과 달라요');list.push(...arr);if(arr.length<100)break}
   const acts=list.map(x=>{try{return stvToAct(x)}catch(e){return null}}).filter(Boolean);
   const m=mergeActs(acts);
-  let det={got:0,left:0},dErr='';try{det=await stvDetails(20)}catch(e){dErr=e.message}
+  let det={got:0,cal:0,left:0},dErr='';try{det=await stvDetails(20)}catch(e){dErr=e.message}
   st.last=new Date().toISOString();srcSave();if(m.add||m.upd||det.got)CACHE.clear();
-  STV_RES={lv:dErr?'warn':'good',t:`스트라바 동기화 완료 · 받은 활동 ${list.length}건 → 추가 ${m.add} · 업데이트 ${m.upd} · 그대로 ${m.same}${det.got?` · 경로·심박 흐름 ${det.got}건`:''}${det.left?` (남은 상세 ${det.left}건은 ‘상세 더 받기’)`:''}${dErr?` · 상세 받기 중단: ${dErr}`:''}`}}
+  STV_RES={lv:dErr?'warn':'good',t:`스트라바 동기화 완료 · 받은 활동 ${list.length}건 → 추가 ${m.add} · 업데이트 ${m.upd} · 그대로 ${m.same}${det.got?` · 경로·심박 흐름 ${det.got}건`:''}${det.cal?` · 칼로리 ${det.cal}건`:''}${det.left?` (남은 상세 ${det.left}건은 ‘상세 더 받기’)`:''}${dErr?` · 상세 받기 중단: ${dErr}`:''}`}}
  catch(e){STV_RES={lv:e&&e.kind==='abort'?'info':'crit',t:e&&e.message||String(e)}}
  finally{STV_BUSY=false;if(UI.tab==='manage')renderManage();else render()}}
 /* 웹: 스트라바 허용 화면에서 이 앱으로 돌아온 경우(주소에 code·state) → 토큰으로 바꾸고 주소를 정리 */
@@ -8777,7 +8842,7 @@ const X17={
   renderManage()},
  stvsync:()=>{const d=$('#stvDays');if(d&&[30,90,180,365].includes(+d.value)){const ch=SRC.strava.days!==+d.value;SRC.strava.days=+d.value;srcSave();return stvSync(ch)}return stvSync(false)},
  stvdet:async()=>{if(STV_BUSY)return;STV_BUSY=true;STV_RES={lv:'busy',t:'경로·심박 흐름을 받는 중…'};srcPaint();
-  try{await stvFresh();const r=await stvDetails(30);STV_RES={lv:'good',t:`상세 ${r.got}건을 받았어요${r.left?` · 남은 ${r.left}건`:' · 남은 것 없음'}`}}catch(e){STV_RES={lv:'crit',t:e.message||String(e)}}
+  try{await stvFresh();const r=await stvDetails(30);STV_RES={lv:'good',t:`상세 ${r.got}건${r.cal?` · 칼로리 ${r.cal}건`:''}을 받았어요${r.left?` · 남은 ${r.left}건`:' · 남은 것 없음'}`}}catch(e){STV_RES={lv:'crit',t:e.message||String(e)}}
   finally{STV_BUSY=false;renderManage()}},
  stvclr:async()=>{const st=SRC.strava,at=st.at;
   if(stvLinked()&&at){try{await netFetch(STV+'/oauth/deauthorize',{method:'POST',headers:{Authorization:'Bearer '+at,Accept:'application/json'}},12000)}catch(e){}}
