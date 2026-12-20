@@ -512,6 +512,8 @@ body::after{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
 .card::before,.hero::before,.act::before,.topbar::before,.tabbar::before,.sheet .pn::before,.xdlg .pn::before,.btn::before,.iconbtn::before,.fab::before,.kpi::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
  background:linear-gradient(145deg,var(--lg-rim-a),var(--lg-rim-b) 28%,transparent 52%,var(--lg-rim-b) 76%,var(--lg-rim-c));
  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+/* 아래 시트는 안에서 스크롤돼요. 테두리 빛(::before)이 처음 보이는 높이만큼 그려진 채 내용과 함께 올라가 화면 중간에 가는 가로·세로 선으로 남지 않도록, 위쪽 가장자리에만 짧게 그리고 아래로 사라지게 합니다. */
+.sheet .pn::before{bottom:auto;height:64px;background:linear-gradient(180deg,var(--lg-rim-a),var(--lg-rim-b) 45%,transparent)}
 .kpi::before{opacity:.55}
 .kpi{background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.02));border:0;border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
 html[data-theme=light] .kpi{background:linear-gradient(160deg,rgba(255,255,255,.82),rgba(255,255,255,.45));box-shadow:inset 0 1px 0 #fff,0 6px 14px -10px rgba(15,23,42,.22)}
@@ -669,6 +671,7 @@ html[data-theme=light] .ring .trk{stroke:rgba(15,23,42,.08)}
 .att-it{display:flex;align-items:center;gap:8px;padding:6px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
 .att-it img{width:46px;height:46px;object-fit:cover;border-radius:8px;flex:none}.att-it .grow{min-width:0;display:flex;flex-direction:column}
 .att-prev{display:flex;gap:6px;overflow-x:auto;margin:6px 0}.att-prev img{height:92px;border-radius:8px;flex:none}
+.seg.sz button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15;padding:6px 2px}.seg.sz button b{font-size:15px}.seg.sz button small{font-size:11px;font-weight:500;opacity:.72}
 .ov-prev{margin:10px 0;border-radius:14px;overflow:hidden;background:#000;text-align:center}.ov-prev canvas{max-width:100%;max-height:58dvh;height:auto;display:block;margin:0 auto}
 .pose-vw{position:relative;border-radius:12px;overflow:hidden;background:#000;margin-bottom:8px}.pose-vw video{display:block;width:100%;max-height:38dvh;object-fit:contain}
 .pose-vw canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
@@ -7307,7 +7310,7 @@ function ovCtlHTML(){const a=ACTS.find(x=>x.id===OV.id);if(!a)return '';const R=
  const why=!d?'이 기록에는 가민 상세 데이터(초 단위 기록)가 없어 차트를 그릴 수 없어요.':!hasSp&&!hasHr?'이 기록의 상세 데이터에는 속도와 심박이 없어 차트를 그릴 수 없어요.':!hasSp?'이 기록의 상세 데이터에는 속도가 없어 페이스 차트는 그릴 수 없어요.':!hasHr?'이 기록의 상세 데이터에는 심박이 없어 심박 차트는 그릴 수 없어요.':'';
  if(!hasSp)OV.chPace=false;if(!hasHr)OV.chHr=false;
  return `<div class="ov-prev"><canvas id="ovCv" width="1080" height="1350"></canvas></div>
- <label class="f">크기</label><div class="seg" style="margin-bottom:6px"><button class="${OV.size==='4x5'?'on':''}" data-act="ovset" data-k="size" data-v="4x5">1080×1350 (4:5)</button><button class="${OV.size==='9x16'?'on':''}" data-act="ovset" data-k="size" data-v="9x16">1080×1920 (9:16)</button></div>
+ <label class="f">크기</label><div class="seg sz" style="margin-bottom:6px">${[['1x1','1:1','1080×1080'],['4x5','4:5','1080×1350'],['9x16','9:16','1080×1920']].map(([v,r,px])=>`<button class="${OV.size===v?'on':''}" data-act="ovset" data-k="size" data-v="${v}" aria-label="${px} (${r})"><b>${r}</b><small>${px}</small></button>`).join('')}</div>
  <label class="f">올릴 항목</label><div class="row wrap" style="gap:6px">${OV_ITEMS.map(([k,l])=>{const ok=!!V[k];return `<button class="chip sm${OV.on.has(k)&&ok?' on':''}" data-act="ovtog" data-v="${k}" ${ok?'':'disabled aria-disabled="true" title="이 기록에는 값이 없어요"'} aria-pressed="${OV.on.has(k)&&ok}">${l}</button>`}).join('')}</div>
  <label class="f">차트 <span class="dim" style="font-weight:400">(해당 항목 아래 작게)</span></label><div class="row wrap" style="gap:6px"><button class="chip sm${OV.chPace?' on':''}" data-act="ovset" data-k="chPace" ${hasSp?'':'disabled aria-disabled="true"'}>페이스 차트</button><button class="chip sm${OV.chHr?' on':''}" data-act="ovset" data-k="chHr" ${hasHr?'':'disabled aria-disabled="true"'}>심박 차트</button></div>
  ${why?`<div class="small dim" style="margin-top:4px">${why}</div>`:''}
@@ -7325,7 +7328,7 @@ function ovSeries(d,k,n){const v=d&&d[k];if(!v||!v.length)return null;const step
  /* 튀는 값 다듬기(이동평균 5) */
  return out.map((x,i)=>{let s=0,c=0;for(let j=i-2;j<=i+2;j++){const y=out[j];if(y!=null){s+=y;c++}}return c?s/c:null})}
 function ovDraw(){const cv=$('#ovCv');if(!cv)return;const a=ACTS.find(x=>x.id===OV.id);if(!a)return;const R=A(a),V=ovVals(a,R);
- const W=1080,H=OV.size==='9x16'?1920:1350;cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const W=1080,H=OV.size==='9x16'?1920:OV.size==='1x1'?1080:1350;cv.width=W;cv.height=H;const x=cv.getContext('2d');
  x.fillStyle='#1b1f24';x.fillRect(0,0,W,H);
  const b=OV.bmp;if(b){const bw=b.width||b.naturalWidth,bh=b.height||b.naturalHeight,s=Math.max(W/bw,H/bh),dw=bw*s,dh=bh*s;x.drawImage(b,(W-dw)/2,(H-dh)/2,dw,dh)}
  const fg=OV.color==='w'?'#ffffff':'#0b0d10',shade=OV.color==='w'?'0,0,0':'255,255,255',top=OV.pos==='top';
@@ -8004,7 +8007,7 @@ function notiMsg(off){
  if(ses&&ses.k==='race')return {title:'🏁 대회 날이에요',body:cut(`${ses.t.replace('🏁 ','')} — ${(ses.steps||[])[0]||'준비한 만큼 달리세요'}`,220)};
  if(off===0){let C=null;try{C=coachToday()}catch(e){}
   if(C&&C.lv!=='info'){const why=(C.why||[]).find(w=>/HRV|수면|안정시|급증|부하|고강도|컨디션|바디/.test(w))||'';
-   return {title:`${C.lv==='crit'?'🔴':C.lv==='warn'?'🟠':'🟢'} ${cut(C.say,40)}`,body:cut([why,C.rx].filter(Boolean).join(' → '),240)}}}
+   return {title:`${C.lv==='crit'?'🔴':C.lv==='warn'?'🟠':'🟢'} ${cut(C.say,40)}`,body:cut([why,C.rx].filter(Boolean).join(' → '),400)}}}
  const low=ht&&ht.state==='low',tail=dd!=null&&dd>0&&dd<=60?` (${planDD(dd)})`:'';
  if(ses){const hard=!!ses.hard;
   return low&&hard?{title:`🟠 HRV 낮음 → ${ses.sp==='run'?'회복 러닝':'저강도'} 권장`,body:cut(`HRV 7일 평균 ${Math.round(ht.m7)}ms가 개인 기준(${Math.round(ht.lo)}~${Math.round(ht.hi)}ms) 아래예요. 오늘 계획(${ses.t})은 강도를 낮추거나 미루세요. 앱에서 오늘 컨디션을 확인해요.`,240)}
@@ -8012,8 +8015,9 @@ function notiMsg(off){
  if(PLAN&&dd!=null&&dd>=0)return {title:`😴 오늘은 계획상 쉬는 날이에요${tail}`,body:low?'HRV 추세도 낮아요. 잠과 식사가 오늘의 훈련이에요.':'푹 쉬거나 가벼운 스트레칭·산책 정도로만 움직이세요.'};
  if(low)return {title:'🟠 HRV 낮음 → 오늘은 회복 위주로',body:cut(`HRV 7일 평균 ${Math.round(ht.m7)}ms가 개인 기준(${Math.round(ht.lo)}~${Math.round(ht.hi)}ms) 아래예요. 저강도(심박 ${easyCap()}bpm 이하)나 휴식을 권해요.`,240)};
  return {title:'🌅 오늘의 컨디션을 확인해요',body:'앱을 열어 수면·HRV를 동기화하면 오늘 어떤 강도로 운동할지 알려 드려요.'}}
+/* 안드로이드 알림은 기본 두 줄에서 잘려요. largeBody(펼친 알림의 긴 글)에 같은 내용을 넣어 펼치면 끝까지 보이게 합니다. */
 async function notiShow(msg){
- if(notiNative()){await capCall('LocalNotifications','schedule',{notifications:[{id:7100,title:msg.title,body:msg.body,channelId:NOTI_CH,schedule:{at:new Date(Date.now()+1500),allowWhileIdle:true}}]});return true}
+ if(notiNative()){await capCall('LocalNotifications','schedule',{notifications:[{id:7100,title:msg.title,body:msg.body,largeBody:msg.body,channelId:NOTI_CH,schedule:{at:new Date(Date.now()+1500),allowWhileIdle:true}}]});return true}
  if(!notiWeb()||Notification.permission!=='granted')return false;
  const opt={body:msg.body,tag:'coach-morning',lang:'ko'};try{opt.icon=drawIcon(192)}catch(e){}
  try{if(navigator.serviceWorker){const reg=await Promise.race([navigator.serviceWorker.getRegistration(),new Promise(r=>setTimeout(()=>r(null),1500))]);if(reg&&reg.showNotification){await reg.showNotification(msg.title,opt);return true}}}catch(e){}
@@ -8031,7 +8035,7 @@ async function notiSchedule(force){
     try{await capCall('LocalNotifications','createChannel',{id:NOTI_CH,name:'아침 코치 브리핑',description:'오늘의 컨디션과 훈련 안내',importance:3,visibility:1})}catch(e){}
     const list=[];
     for(let off=0;off<8&&list.length<7;off++){const at=notiAt(off);if(at.getTime()<=Date.now()+30000)continue;const m=notiMsg(off);
-     list.push({id:NOTI_IDS[list.length],title:m.title,body:m.body,channelId:NOTI_CH,schedule:{at,allowWhileIdle:true}})}
+     list.push({id:NOTI_IDS[list.length],title:m.title,body:m.body,largeBody:m.body,channelId:NOTI_CH,schedule:{at,allowWhileIdle:true}})}
     if(list.length){await capCall('LocalNotifications','schedule',{notifications:list});NOTI.n=list.length;NOTI.first=list[0].schedule.at.toISOString()}}}
   else if(notiWeb()){
    NOTI.n=0;NOTI.first='';
