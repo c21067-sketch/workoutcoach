@@ -676,6 +676,13 @@ html[data-theme=light] .ring .trk{stroke:rgba(15,23,42,.08)}
 .djmp{scroll-margin-top:calc(var(--sat,0px) + 86px)}
 .dfold{margin-bottom:14px}.dfold>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:50px;padding:10px 16px;border-radius:18px;background:var(--card2);border:1px solid var(--line);cursor:pointer;font-weight:700;color:var(--tx)}.dfold>summary::-webkit-details-marker{display:none}.dfold>summary span{flex:1}.dfold>summary em{font-style:normal;font-size:12px;font-weight:600;color:var(--tx3)}.dfold>summary::after{content:"▾";color:var(--tx3);transition:transform .15s}.dfold[open]>summary::after{transform:rotate(180deg)}.dfold[open]>summary{margin-bottom:8px}
 .coach3 ul.clean li{font-size:15px;line-height:1.5}
+.c3-say{margin:-2px 0 10px;font-size:15.5px;font-weight:750;line-height:1.45;letter-spacing:-.3px;word-break:keep-all;overflow-wrap:anywhere}
+.c3-say.good{color:var(--good-tx)}.c3-say.warn{color:var(--warn-tx)}.c3-say.crit{color:var(--crit-tx)}
+.c3-chk{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+.c3-chk span{max-width:100%;padding:4px 9px;border-radius:999px;border:1px solid var(--line2);background:var(--card2);color:var(--tx2);font-size:12px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.c3-chk span.y{color:var(--good-tx);border-color:rgba(63,185,80,.4);background:rgba(63,185,80,.1)}
+.c3-chk span.m{color:var(--tx);border-color:var(--line2)}
+.c3-chk span.n{color:var(--warn-tx);border-color:rgba(227,160,8,.45);background:rgba(227,160,8,.1)}
 .splt{width:100%;font-size:13px}.splt th,.splt td{padding:6px 4px;white-space:nowrap}.splt td small{font-size:11px}
 .rpe-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.rpe-grid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 2px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--tx)}.rpe-grid b{font-size:20px}.rpe-grid small{font-size:10.5px;color:var(--tx3);text-align:center;line-height:1.2}.rpe-grid button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,transparent)}
 .post-card{border:1px solid color-mix(in srgb,var(--good) 45%,transparent)}
@@ -756,6 +763,10 @@ html.calm[data-theme=dark]{--tx2:#c3ccd4;--tx3:#9aa6b2}html.calm[data-theme=ligh
 .act-bar input{flex:1;min-width:0;min-height:42px;padding:8px 12px;font-size:14px}
 .act-bar .iconbtn{min-height:42px;min-width:42px;padding:0 11px;font-size:13px;flex:none}
 .flt-box{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:10px}
+.chip svg.ico{width:16px;height:16px;flex:none}
+.flt-btn{position:relative;flex:none}
+.flt-n{font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:var(--acc-ink);font-size:11px;font-weight:800;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}
+.act-bar .chip{flex:none;white-space:nowrap}
 .pr-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .pr-tile{display:flex;flex-direction:column;gap:2px;padding:10px 11px;border-radius:14px;background:var(--card2);border:1px solid var(--line);text-align:left;width:100%}
 .pr-tile b{font-family:"CoachNum",system-ui,sans-serif;font-size:21px;line-height:1.1;color:var(--tx)}
@@ -769,20 +780,157 @@ html.calm[data-theme=dark]{--tx2:#c3ccd4;--tx3:#9aa6b2}html.calm[data-theme=ligh
 .streak-card.info{background:var(--card2);border-color:var(--line)}
 .bp-wrap{margin:8px 0;border-radius:14px;overflow:hidden;background:rgba(0,0,0,.35);border:1px solid var(--line);padding:8px;text-align:center}
 .bp-wrap canvas{max-width:100%;height:auto;display:block;margin:0 auto;border-radius:10px}
-.pose-live-hud{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
-.pose-live-pill{padding:6px 12px;border-radius:14px;background:rgba(7,9,11,.76);color:#eef3f6;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:12.5px;font-weight:750;border:1px solid rgba(255,255,255,.16);line-height:1.35}
-.pose-live-pill b{font-family:"CoachNum",system-ui,sans-serif;font-size:26px;color:#c6f432;margin-right:4px;vertical-align:-2px}
+.plv{position:relative;margin:10px 0 0;min-width:0}
+.plv-stage{position:relative;width:100%;aspect-ratio:4/3;max-height:56dvh;border-radius:16px;overflow:hidden;background:#000;display:grid;place-items:center}
+.plv-stage video,.plv-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.plv-stage canvas{pointer-events:none}
+.plv-stage.mir video{transform:scaleX(-1)}
+.plv-idle{position:relative;z-index:1;max-width:26em;padding:16px 18px;text-align:center;color:#c9d2da;font-size:13px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.plv-idle .big{font-size:34px;line-height:1;margin-bottom:8px}
+.plv-idle b{color:#eef3f6;font-weight:650}
+.plv-tl,.plv-tr{position:absolute;top:8px;z-index:2;display:flex;flex-direction:column;gap:1px;max-width:calc(50% - 12px);padding:6px 10px 7px;border-radius:14px;background:rgba(6,8,11,.66);border:1px solid rgba(255,255,255,.16);color:#eef3f6;pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.plv-tl{left:8px;align-items:flex-start}
+.plv-tr{right:8px;align-items:flex-end;text-align:right}
+.plv-tl b{font-family:"CoachNum",system-ui,sans-serif;font-weight:600;font-size:46px;line-height:.92;color:#c6f432;letter-spacing:0}
+.plv-tl span,.plv-tr .ph{max-width:100%;font-size:11.5px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plv-tr .ph{font-size:12.5px;font-weight:800}
+.plv-tr .ph.work{color:#c6f432}.plv-tr .ph.rest{color:#7dd3fc}.plv-tr .ph.ready{color:#b9f27a}
+.plv-tr .tm{font-family:"CoachNum",system-ui,sans-serif;font-weight:600;font-size:22px;line-height:1}
+.plv-tr .tm:empty{display:none}
+.plv-foot{min-width:0}
+.plv-cue{margin-top:8px;min-height:42px;display:flex;align-items:center;justify-content:center;padding:8px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line2);color:var(--tx);font-size:14px;font-weight:700;line-height:1.4;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.plv-cue.ok{border-color:var(--acc-line);color:var(--acc);background:var(--acc-soft)}
+.plv-cue.fix{border-color:rgba(227,160,8,.55);color:var(--warn-tx);background:rgba(227,160,8,.1)}
+.plv-cue.warn{border-color:rgba(248,81,73,.5);color:var(--crit-tx);background:rgba(248,81,73,.1)}
+.plv-chk{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.plv-chk i{font-style:normal;font-size:12px;font-weight:750;padding:4px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--tx3);white-space:nowrap}
+.plv-chk i.y{color:var(--good-tx);border-color:rgba(63,185,80,.45);background:rgba(63,185,80,.1)}
+.plv-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.plv-st{min-width:0;padding:8px 4px 7px;border-radius:13px;background:var(--card2);border:1px solid var(--line);text-align:center}
+.plv-st span{display:block;font-size:10.5px;font-weight:650;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plv-st b{display:block;margin-top:1px;font-family:"CoachNum",system-ui,sans-serif;font-weight:600;font-size:21px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plv-st b.sm{font-size:16px;line-height:1.5;letter-spacing:-.2px}
+.plv-ctl{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 48px;gap:8px;margin-top:8px}
+.plv-ctl .btn{min-width:0;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plv-ctl .plv-ico{padding:0}.plv-ico svg{width:20px;height:20px;flex:none}
+.plv-ell{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.plv-last{margin-top:8px;overflow-wrap:anywhere}
+.plv-sets{margin-top:10px;border-radius:14px;border:1px solid var(--line);background:var(--card2);overflow:hidden}
+.plv-setrow{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(2,minmax(0,.8fr)) minmax(0,1.3fr);gap:6px;align-items:center;padding:9px 12px;font-size:13px;border-top:1px solid var(--line)}
+.plv-setrow:first-child{border-top:0}
+.plv-setrow>*{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plv-setrow span{text-align:right}
+.plv-opt .grid2{align-items:end}
+.plv-opt select{min-width:0;text-overflow:ellipsis}
+.plv-sum .kpi b{font-size:clamp(18px,5.6vw,24px)}
+.plv-sum .pose-m b{font-size:18px;overflow-wrap:anywhere;line-height:1.25}
+.plv-sum .pose-keys figcaption{overflow-wrap:anywhere;margin-top:3px}
+.pose-m span{overflow-wrap:anywhere}
+.pose-rep span{min-width:0;overflow:hidden}
+/* 크게 보기: 화면 전체(세로면 영상 아래에, 가로면 영상 옆에 숫자와 단추) */
+.plv.full{position:fixed;inset:0;z-index:90;margin:0;display:flex;flex-direction:column;gap:0;padding:calc(var(--sat) + 8px) calc(var(--sar) + 10px) calc(var(--sab) + 10px) calc(var(--sal) + 10px);background:var(--bg)}
+.plv.full .plv-stage{flex:1 1 auto;min-height:0;max-height:none;aspect-ratio:auto!important}
+.plv.full .plv-foot{flex:none}
+.plv.full .plv-tl b{font-size:76px}
+.plv.full .plv-tl span,.plv.full .plv-tr .ph{font-size:14px}
+.plv.full .plv-tr .tm{font-size:30px}
+.plv.full .plv-cue{font-size:18px;min-height:56px}
+@media (orientation:landscape){
+ .plv.full{flex-direction:row;gap:10px}
+ .plv.full .plv-foot{width:min(40vw,300px);display:flex;flex-direction:column;justify-content:flex-end}
+ .plv.full .plv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .plv.full .plv-cue{margin-top:0;flex:1 1 auto}
+}
 .pose-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .pose-cmp figure{margin:0;background:var(--card2);border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:6px}
 .pose-cmp img{width:100%;border-radius:8px;display:block}
 .pose-cmp figcaption{font-size:11px;color:var(--tx2);margin-top:4px;text-align:center}
 .ai-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+/* 연결된 AI 모델 표시 띠: 서비스 · 모델 표시 이름 · 정확한 id · 확인 여부. 길어도 줄을 바꿔 칸 안에 머물러요 */
+.llm-badge{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"prov st" "name name";align-items:center;gap:4px 8px;margin:-6px 0 12px;padding:8px 10px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:12px;line-height:1.35;min-width:0}
+.llm-badge .lb-prov{grid-area:prov;min-width:0;font-weight:750;color:var(--tx2);overflow-wrap:anywhere}
+.llm-badge .lb-name{grid-area:name;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.llm-badge .lb-name b{font-weight:750;font-size:13.5px;color:var(--tx);overflow-wrap:anywhere;min-width:0}
+.llm-badge code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--tx3);overflow-wrap:anywhere;min-width:0}
+.llm-badge .lb-st{grid-area:st;white-space:nowrap;font-size:11px;font-weight:750;padding:2px 7px;border-radius:999px;background:var(--card3);color:var(--tx3)}
+.llm-badge .lb-st.ok{background:rgba(63,185,80,.18);color:var(--good-tx)}
+.llm-now{margin-top:8px;padding:9px 11px;border-radius:12px;background:var(--card2);border:1px dashed var(--line2);line-height:1.6;overflow-wrap:anywhere;min-width:0}
+.llm-now b{font-size:13.5px}
+.ai-head{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;min-width:0}
+.ai-head b{font-size:13px;overflow-wrap:anywhere}
+.ai-head span{overflow-wrap:anywhere}
+.wx-ai-m{min-width:0;text-align:right;overflow-wrap:anywhere;font-weight:550}
+.mchip{max-width:100%}
+.chip .ell{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pyr-row{display:grid;grid-template-columns:46px 1fr 64px;gap:8px;align-items:center;margin:5px 0;font-size:12.5px}
 .pyr-bar{height:12px;border-radius:6px;background:var(--card3);overflow:hidden;display:flex}
 .pyr-bar i{display:block;height:100%}
 .mech-cmp{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
 
 .gsteps{margin:8px 0 0;padding-left:22px;font-size:14px;line-height:1.55}.gsteps li{margin:0 0 8px}.gsteps li::marker{font-weight:700}details.guide>summary{font-weight:600}
+
+/* ============================================================
+   글자 넘침 방지 (2차 점검)
+   320·360·390px 폭과 큰 글씨에서 실제로 그려 보고 찾은 칸들을 고쳤어요.
+============================================================ */
+/* 두 칸·세 칸 입력 줄: 긴 내용(날짜·시각 입력 등)이 옆 칸을 밀어 찌그러뜨리지 않게 칸 폭을 고정 */
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid2>*,.grid3>*{min-width:0}
+.grid2.g21{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+.grid2>div:has(>label.f),.grid3>div:has(>label.f){display:flex;flex-direction:column;justify-content:flex-end}
+input,select,textarea{min-width:0;max-width:100%}
+.grid2>div:only-child{grid-column:1/-1}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select{text-overflow:ellipsis}
+/* 짧은 문구(단추·칩·제목·라벨)는 낱말 가운데서 줄을 바꾸지 않기 */
+.btn,.chip,.tag,.lvl,.seg button,label.f,.card h3,.sheet h2,.sheet h4,.card h4,.kpi>span,.kpi>em,.hero-say{word-break:keep-all;overflow-wrap:break-word}
+/* 두 단추 줄 */
+.btns{grid-template-columns:repeat(2,minmax(0,1fr))}
+.btn{text-align:center}
+.btns>.btn{min-width:0;padding-left:12px;padding-right:12px;line-height:1.25}
+.btns.b21{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+@media (max-width:340px){.btns>.btn{font-size:14px;padding-left:9px;padding-right:9px}}
+/* 칩: 칸보다 길면 칸 안에서 줄바꿈 */
+.chip{max-width:100%;line-height:1.25}
+.row.wrap>.chip{padding-top:4px;padding-bottom:4px;text-align:left}
+/* 카드 제목 오른쪽 단추가 눌려서 글자가 삐져나오지 않게 */
+.card h3 .sub .chip,.card h3 .sub .btn,.card h3 .sub .iconbtn{white-space:nowrap;flex:none}
+.streak-card .row>b{min-width:0}.streak-card .lvl{flex:none;white-space:nowrap}
+/* 목록 앞 번호·아이콘 칸: 큰 글씨에서도 잘리지 않게 */
+ul.clean li .k{width:auto;min-width:max(22px,1.45em)}
+/* 이번 주 요일 동그라미 */
+.wdots{grid-template-columns:repeat(7,minmax(0,1fr))}
+.wd{min-width:0}
+@media (max-width:345px){.wd i{width:100%;max-width:34px;height:auto;aspect-ratio:1/1}}
+/* 컨디션 1~5 */
+#rCond .chip{min-width:0;padding:0 4px}
+/* PR 명예의 전당 */
+.pr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pr-tile{min-width:0;overflow:hidden}
+.pr-tile span,.pr-tile b{max-width:100%;overflow-wrap:anywhere}
+.pr-tile em{display:block;max-width:100%}
+.pr-tile em.nm{color:var(--tx2);white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;word-break:keep-all;line-height:1.3}
+/* 막대 그래프 왼쪽 이름(운동 이름 등): 한 줄에서 자르지 않고 두 줄까지 */
+.hbar .hb-l{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;word-break:keep-all;line-height:1.25}
+/* 계산 근거 목록: 큰 글씨에서 제목이 한 글자씩 쪼개지지 않게, 자리가 모자라면 꼬리표를 아래 줄로 */
+.ref>.row{flex-wrap:wrap}.ref>.row>b.grow{flex:1 1 9em}
+/* 활동 상세 머리: 좁은 화면에서는 단추 줄 아래에 제목을 온전히(두 줄까지) */
+.dhd{flex-wrap:wrap;row-gap:8px;margin-bottom:10px}
+.dhd>.iconbtn:first-child{margin-right:auto}
+.dhd-t{order:9;flex:1 0 100%;min-width:0}
+.dhd-t b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:17px;line-height:1.3;overflow-wrap:anywhere;word-break:keep-all}
+.dhd-t span{display:block;margin-top:2px}
+@media (min-width:480px){.dhd{flex-wrap:nowrap}.dhd>.iconbtn:first-child{margin-right:0}.dhd-t{order:0;flex:1 1 0}}
+/* 활동 목록 이름: 한 줄에서 자르지 않고 두 줄까지 */
+.act .grow>b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;word-break:keep-all;line-height:1.3}
+/* 지표 칸 머리(아이콘+이름): 세 칸 배열에서는 이름이 한두 글자씩 쪼개지므로 아이콘 아래에 이름을 둠 */
+@media (max-width:520px){.kpis:not(.k2) .kpi.kx .kh{flex-direction:column;gap:5px}}
+@media (max-width:420px){.kpis.k4 .kpi.kx .kh{flex-direction:row;gap:6px}}
+/* 라이브 코칭 요약 · 템포 칸 */
+.plv-sum .tw{margin:0;padding:0}
+.plv-st b.sm{font-size:clamp(12.5px,4.1vw,16px)}
+/* AI 연결 설정: 방식·모델 이름은 한 줄씩 넓게 */
+.llm-pm>div+div{margin-top:0}
 </style>
 </head>
 <body>
@@ -973,7 +1121,7 @@ const asArr=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[];
  1. 저장소 / 설정
 ============================================================ */
 /* 저장 키는 ‘tc2.’로 시작합니다. 기존 ‘운동 코치’(tc.)와 같은 주소에 올려도 기록이 서로 섞이지 않습니다. */
-const LS={acts:'tc2.acts.v1',rec:'tc2.rec.v1',set:'tc2.set.v1',gar:'tc2.garmin.v1',sim:'tc2.sim.v1',ui:'tc2.ui.v1',llm:'tc2.llm.v1',health:'tc2.health.v1',healthAi:'tc2.health.ai.v1',llmUse:'tc2.llm.use.v1',llmCache:'tc2.llm.cache.v1'};
+const LS={acts:'tc2.acts.v1',rec:'tc2.rec.v1',set:'tc2.set.v1',gar:'tc2.garmin.v1',sim:'tc2.sim.v1',ui:'tc2.ui.v1',llm:'tc2.llm.v1',health:'tc2.health.v1',healthAi:'tc2.health.ai.v1',llmUse:'tc2.llm.use.v1',llmCache:'tc2.llm.cache.v1',llmMeta:'tc2.llm.meta.v1'};
 /* 저장소: localStorage를 쓸 수 없는 환경(쿠키·저장 차단, 일부 인앱 브라우저)이나 용량이 찬 경우에도 앱이 멈추지 않도록
  메모리 사본(MEM)으로 대신하고, 상태를 STORE_STATE에 남겨 화면에서 알려 줍니다. */
 const rejectedRows=[];let wipePending=false;
@@ -1831,6 +1979,233 @@ function wtRowHTML(a,W){if(!W||!W.auto&&!W.man)return '';
  return `<div class="wtrow"><div class="row" style="gap:8px;align-items:baseline"><span class="small mute">운동 유형</span><span class="small dim grow">${W.man?`직접 고름${auto&&auto!==W.man?` · 자동 분류는 ${WTYPE[auto].n}`:''}`:`자동 분류 · ${esc(wtWhy(W))} 기준`}</span>${W.man?`<button class="chip sm" data-act="wtype" data-id="${a.id}" data-v="auto">자동으로</button>`:''}</div>
  <div class="chips" style="margin:6px 0 0">${WT_ORDER.map(k=>`<button class="chip sm ${W.k===k?'on':''}" data-act="wtype" data-id="${a.id}" data-v="${k}" title="${esc(WTYPE[k].d)}">${WTYPE[k].i} ${wtN(k,a.sport)}</button>`).join('')}</div></div>`}
 
+/* ── 자동 피드백 v2 ─────────────────────────────────────────────────────────
+ 예전: 규칙에 걸린 문장을 나온 순서대로 늘어놓고, 위험도만으로 세 줄을 골랐습니다.
+ 지금: ‘근거 → 판정 → 처방’을 한 단계씩 더합니다. 계산한 수치가 있을 때만 문장이 나옵니다(없는 값은 만들지 않음).
+ ① 목적 체크   운동 유형(조깅·장거리·템포·인터벌·기록 측정)마다 그 운동의 목적을 숫자 기준 몇 개로 확인 → 한 줄 총평
+ ② 내 기록 비교 같은 종목·같은 유형·비슷한 거리의 최근 90일 세션(3회 이상) 중앙값 대비 효율지수·페이스, 최근 60일 안에서의 부하 순위
+ ③ 페이스 배분 km(100m·5km) 스플릿의 변동계수, 가장 빠른·느린 구간, ‘처지기 시작한 지점’, 출발 과속, 경사 보정 페이스(GAP)
+ ④ 심박 반응   디커플링이 ‘심박이 오른 쪽’인지 ‘속도가 떨어진 쪽’인지, 설정한 최대심박을 넘겼는지(존·부하 계산이 틀어짐)
+ ⑤ 러닝 역학   후반 1/3의 케이던스·접지 시간 변화(페이스가 같을 때의 피로 신호)
+ ⑥ 계획 대비   훈련 계획이 있는 날이면 계획한 거리·시간·강도와 실제를 비교
+ ⑦ 근력       운동별 추정 1RM(Epley)·볼륨의 지난 세션 대비 변화
+ ⑧ 우선순위   심각도 + 주제의 무게(목적·계획·부상 위험 > 효율·페이스 > 참고)로 점수를 매겨 ‘핵심 3가지’를 고르고 같은 주제는 하나만
+ ⑨ 처방       다음 강도 훈련의 목표 페이스·파워·심박을 내 역치 값으로 숫자로 제시 */
+const FB_LVW={crit:100,warn:70,good:42,info:20};
+const FB_CATW={purpose:26,plan:18,load:14,eff:12,pace:10,base:9,hr:8,str:8,form:6,tri:6,pr:5,zone:0,etc:0,sum:-12,data:-14,meta:-99};
+/* 문장의 주제. 새 분석은 cat을 달고 나오고, 예전 규칙의 문장은 내용으로 가려냅니다 */
+function fbCat(d){if(d.cat)return d.cat;const t=String(d.t||'');
+ if(/^운동 유형/.test(t))return 'meta';
+ if(/디커플링은 계산하지 않았어요/.test(t))return 'data';
+ if(/^케이던스 \d+(\.\d+)?spm · 보폭/.test(t))return 'sum'; /* 수치만 알리는 줄 */
+ if(/최고 강도 \d+%1RM|^총 볼륨|실패 지점 가까이/.test(t))return 'str';
+ if(/디커플링|심박 표류/.test(t))return 'eff';
+ if(/급증|권장 상한|30일 최장/.test(t))return 'load';
+ if(/^인터벌|반복끼리|마지막 반복|반복 중 평균 심박|VT1|저강도 비율|역치 이상 강도|고강도\(VT2 위\)/.test(t))return 'purpose';
+ if(/페이스 배분|후반 페이스|스플릿|랩마다/.test(t))return 'pace';
+ if(/케이던스|보폭|SWOLF/.test(t))return 'form';
+ if(/^T1 |^T2 |종목 비중|브릭|바이크 IF|^총 \d/.test(t))return 'tri';
+ if(/환산|VDOT/.test(t))return 'pr';
+ if(/^강도 분포/.test(t))return 'zone';
+ if(/^평균 강도|훈련 효과|^사이클 평균|^완등|세션 RPE 부하/.test(t))return 'sum';
+ return 'etc'}
+/* ‘문제 없음’을 알리는 문장(급증 아님 · 지구력 종목이 아닌 운동의 심박 표류 양호)은 핵심에서 뒤로 */
+const fbScore=d=>{const c=fbCat(d),t=String(d.t||'');return (FB_LVW[d.lv]||0)+(FB_CATW[c]||0)+(d.w||0)-(d.lv==='good'&&c==='load'?26:0)-(d.lv==='good'&&/^심박 표류/.test(t)?32:0)};
+/* 핵심 n가지: 점수 순. 같은 주제가 또 뽑힐 때마다 25점씩 깎아 주제가 고루 섞이게 합니다(인터벌처럼 한 주제에 볼 것이 여럿이면 둘까지 나올 수 있어요) */
+function fbTop(D,n){
+ const L=D.filter(d=>fbCat(d)!=='meta').map(d=>({d,s:fbScore(d),c:fbCat(d)})),out=[],cnt={};
+ while(out.length<n&&L.length){let bi=0,bs=-1e9;L.forEach((x,i)=>{const v=x.s-25*(cnt[x.c]||0);if(v>bs){bs=v;bi=i}});
+  const x=L.splice(bi,1)[0];cnt[x.c]=(cnt[x.c]||0)+1;out.push(x.d)}
+ return out}
+/* 본 운동 랩(워밍업·쿨다운 표시가 있으면 빼고, 없고 랩이 5개 이상이면 첫·끝 랩을 뺌) */
+function fbMainLaps(R){
+ let L=(R.sg||[]).filter(s=>s.distance>0&&s.duration>=30);if(L.length<3)return [];
+ const lab=L.filter(s=>!WU_RE.test(s.label||'')&&!CD_RE.test(s.label||''));
+ if(lab.length<L.length)L=lab;else if(L.length>=5)L=L.slice(1,-1);
+ return L}
+/* ① 목적 체크: 항목마다 ok(기준 충족) · s(짧은 말) · t(기준까지 적은 말) */
+function fbPurpose(a,R,W){
+ const k=W&&W.k;if(!k||R.err)return null;
+ const C=[],ck=(ok,s,t,fix,lv,near)=>C.push({ok:!!ok,near:!ok&&!!near,s,t,fix:ok?'':(fix||''),lv:lv||'info'}),pz=i=>Math.round(R.tiz[i]/R.tT*100),name=wtN(k,a.sport),vt=R.vt||vtHr();
+ const dc=R.drift?R.drift.pct:null,pa=!!(R.drift&&R.drift.type==='pa'),dn=pa?'디커플링':'심박 표류';
+ if(k==='easy'||k==='recovery'){const lim=k==='recovery'?5:15,cap=k==='recovery'?3:5;
+  if(R.hsT){const lo=pz(0);ck(100-lo<=lim,`저강도 ${lo}%`,`VT1 아래 강도 ${lo}% (기준 ${100-lim}% 이상)`,'','',100-lo<=lim+7)}
+  if(dc!=null)ck(dc<(pa?5:6),`${dn} ${dc}%`,`${dn} ${dc}% (기준 ${pa?5:6}% 미만)`,'','',dc<(pa?6.5:8));
+  if(R.rpe!=null)ck(R.rpe<=cap,`RPE ${R.rpe}`,`느낀 힘듦 RPE ${R.rpe} (기준 ${cap} 이하)`,`${name}인데 느낀 힘듦이 RPE ${R.rpe}였어요 — 심박은 낮아도 몸이 힘들게 느꼈다면 피로·수면 부족·더위가 겹쳤을 수 있어요. 다음 강한 훈련 전에 하루 더 쉬어 가세요`);
+  if(k==='recovery')ck(R.dur<=3000,`${Math.round(R.dur/60)}분`,`운동 시간 ${Math.round(R.dur/60)}분 (회복은 50분 안쪽)`,`회복 운동이 ${Math.round(R.dur/60)}분으로 길었어요 — 회복이 목적이면 20~40분이면 충분해요. 길어지면 그 자체가 부하가 돼요`)}
+ else if(k==='long'){
+  if(R.hsT){const lo=pz(0);ck(lo>=80,`저강도 ${lo}%`,`저강도 비율 ${lo}% (기준 80% 이상)`,'','',lo>=72)}
+  const hs=halfSplit(a,R);if(hs){const p=(hs.t2-hs.t1)/hs.t1*100;ck(p<=3,`후반 ${p>0?'+':''}${r1(p)}%`,`후반 시간 변화 ${p>0?'+':''}${r1(p)}% (기준 +3% 이내)`,'','',p<=5)}
+  if(dc!=null&&pa)ck(dc<5,`디커플링 ${dc}%`,`디커플링 ${dc}% (기준 5% 미만)`,'','',dc<6.5)}
+ else if(k==='tempo'){
+  if(R.hsT){const th=pz(1)+pz(2),min=Math.round((R.tiz[1]+R.tiz[2])/60);
+   ck(th>=40||min>=20,`역치 이상 ${min}분`,`역치 이상 강도 ${min}분 · ${th}% (기준 20분 또는 40% 이상)`,'','',th>=32||min>=15);
+   ck(pz(2)<=30,`고강도 ${pz(2)}%`,`고강도(VT2 위) ${pz(2)}% (기준 30% 이하 — 넘으면 인터벌에 가까워요)`,`템포인데 고강도(VT2 위)가 ${pz(2)}%였어요 — 템포는 역치 바로 아래의 ‘편하게 힘든’ 강도를 길게 이어 가는 훈련이에요. 심박 ${Math.round(vt.vt2*0.95)}~${vt.vt2}bpm에 머물게 페이스를 조금 낮추면 같은 자극을 더 적은 피로로 얻어요`,pz(2)>38?'warn':'info',pz(2)<=38)}
+  const L=fbMainLaps(R);if(L.length>=3){const v=L.map(s=>s.distance/s.duration),m=sum(v)/v.length,cv=Math.sqrt(sum(v,x=>(x-m)*(x-m))/v.length)/m*100;
+   ck(cv<=6,`본 운동 편차 ${r1(cv)}%`,`본 운동 랩 속도 변동 ${r1(cv)}% (기준 6% 이내)`,'','',cv<=8)}}
+ else if(k==='interval'&&!R.legs){
+  const st=W.auto&&W.auto.reps?W.auto:wtStruct(a,R);
+  if(st&&st.reps&&st.reps.length>=2){const v=st.reps.map(r=>r.d/r.t).filter(x=>x>0),m=v.length?sum(v)/v.length:0;
+   if(m>0){const cv=Math.sqrt(sum(v,x=>(x-m)*(x-m))/v.length)/m*100,fade=(v[0]-v[v.length-1])/v[0]*100;
+    ck(cv<=6,`반복 편차 ${r1(cv)}%`,`반복끼리 속도 차이 ${r1(cv)}% (기준 6% 이내)`,'','',cv<=8);
+    ck(fade<4,fade>=4?`마지막 −${r1(fade)}%`:'끝까지 유지',`마지막 반복이 첫 반복보다 ${fade>0?r1(fade)+'% 느림':r1(-fade)+'% 빠름'} (기준 4% 미만 감속)`,'','',fade<6)}
+   const hw=st.reps.filter(r=>r.hr>0),hr=(st.rest||[]).filter(r=>r.hr>0);
+   if(hw.length&&hr.length){const dd=sum(hw,r=>r.hr)/hw.length-sum(hr,r=>r.hr)/hr.length;ck(dd>=15,`회복 −${Math.round(dd)}bpm`,`쉬는 구간 심박 회복 ${Math.round(dd)}bpm (기준 15bpm 이상)`,'','',dd>=11)}}
+  if(R.hsT){const hi=Math.round(R.tiz[2]/60);ck(hi>=8,`고강도 ${hi}분`,`고강도(VT2 위) 누적 ${hi}분 (기준 8분 이상)`,`고강도(VT2 위) 누적이 ${hi}분으로 짧았어요 — 최대산소섭취량 자극에는 10~30분이 흔히 쓰여요(Seiler 2013). 반복을 늘리거나 반복 길이를 2~4분으로 늘려 보세요`,'info',hi>=6)}}
+ else if(k==='race'){
+  const hs=halfSplit(a,R);if(hs){const p=(hs.t2-hs.t1)/hs.t1*100;ck(p<=2,`후반 ${p>0?'+':''}${r1(p)}%`,`전반 대비 후반 시간 ${p>0?'+':''}${r1(p)}% (기준 +2% 이내)`,'','',p<=4)}
+  if(R.hsT&&R.dur>=600&&(a.sport==='run'||a.sport==='bike'))ck(R.pctMax>=0.82,`HRmax ${Math.round(R.pctMax*100)}%`,`평균 심박 HRmax의 ${Math.round(R.pctMax*100)}% (전력이라면 82% 이상)`,'','',R.pctMax>=0.79); /* 수영은 물속 심박이 낮고 손목 측정이 불안정해 보지 않아요 */
+  if(a.sport==='run'&&R.dist>=3000&&S.pr10k){const d10=riegel(R.dur,R.dist,10000)-S.pr10k;ck(d10<=0,d10<=0?'PR 페이스':`PR ${fmtSigned(d10)}`,`10K 환산 기록이 PR 대비 ${fmtSigned(d10)}`,'','',d10<=S.pr10k*0.03)}}
+ if(!C.length)return null;
+ const ok=C.filter(c=>c.ok).length,near=C.filter(c=>c.near).length,fr=(ok+near*0.5)/C.length;
+ return {k,name,C,ok,near,n:C.length,fr,lv:ok===C.length?'good':fr>=0.6?'info':'warn'}}
+/* 한 줄 총평 */
+function fbVerdict(a,R,W,P,D){
+ const sp=SP(a.sport).n;
+ if(P&&P.n>=2){const bad=P.C.filter(c=>!c.ok),good=P.C.filter(c=>c.ok),miss=bad.filter(c=>!c.near);
+  if(!bad.length)return {lv:'good',t:`${P.name} 목적에 맞게 잘 마쳤어요 — ${good.slice(0,2).map(c=>c.s).join(' · ')}`};
+  if(!miss.length)return {lv:'info',t:`${P.name} 목적을 거의 채웠어요 — ${bad.slice(0,2).map(c=>c.s).join(' · ')}만 기준에 조금 못 미쳤어요`};
+  if(P.fr>=0.6)return {lv:'info',t:`${P.name} 목적은 대체로 채웠어요. 다만 ${miss[0].s} — 이 한 가지만 다듬으면 돼요`};
+  return {lv:'warn',t:`${P.name}의 목적과 차이가 있었어요 — ${miss.slice(0,2).map(c=>c.s).join(' · ')}`}}
+ const crit=D.some(d=>d.lv==='crit'),warn=D.filter(d=>d.lv==='warn'&&fbCat(d)!=='meta').length,good=D.filter(d=>d.lv==='good').length;
+ if(crit)return {lv:'crit',t:'꼭 살펴볼 신호가 있어요 — 아래 첫 항목부터 확인하세요'};
+ if(warn>=2)return {lv:'warn',t:`살펴볼 점이 ${warn}가지 있었어요`};
+ if(warn===1)return {lv:'info',t:'무난하게 마쳤고, 살펴볼 점이 하나 있어요'};
+ if(!R.load&&!R.dur)return null;
+ return {lv:good?'good':'info',t:good?`좋은 흐름의 ${sp} 세션이었어요`:`무리 없이 마친 ${sp} 세션이에요`}}
+/* ② 비교할 내 기록: 같은 종목·실내외·같은 유형(저강도 계열은 서로 통함)·거리 0.5~2배, 이 세션 이전 90일, 최근 8개 */
+function fbPeers(a,R,W){
+ const t0=Date.parse(a.date);if(!isFinite(t0)||(a.legs&&a.legs.length))return [];
+ const lowK=['easy','recovery','long'],pw=a.sport==='bike'&&R.avgPower>0;
+ const cand=ACTS.filter(x=>x.id!==a.id&&x.sport===a.sport&&!!x.sampleKey===!!a.sampleKey&&!!x.indoor===!!a.indoor&&!(x.legs&&x.legs.length))
+  .map(x=>({x,t:Date.parse(x.date)})).filter(o=>o.t<t0&&t0-o.t<=90*864e5).sort((p,q)=>q.t-p.t).slice(0,30);
+ const out=[];
+ for(const o of cand){if(out.length>=8)break;let r,w;try{r=A(o.x);w=wtOf(o.x,r)}catch(e){continue}
+  if(r.err||r.dur<600)continue;
+  if(W.k&&w.k&&w.k!==W.k&&!(lowK.includes(W.k)&&lowK.includes(w.k)))continue;
+  if(R.dist&&r.dist&&(r.dist<R.dist*0.5||r.dist>R.dist*2))continue;
+  if(a.sport==='bike'&&pw!==(r.avgPower>0))continue; /* 효율지수의 기준(파워÷심박 / 속도÷심박)이 같은 기록끼리만 */
+  out.push({x:o.x,R:r,W:w,t:o.t})}
+ return out}
+function fbBaseline(a,R,W){
+ const out=[],t0=Date.parse(a.date);if(R.err||!isFinite(t0))return out;
+ const P=fbPeers(a,R,W),nm=W.k?wtN(W.k,a.sport):SP(a.sport).n,steady=!W.k||['easy','recovery','long','tempo'].includes(W.k);
+ if(P.length>=3){
+  if(steady&&R.ei){const v=P.map(p=>p.R.ei).filter(x=>x>0);
+   if(v.length>=3){const m=median(v),pct=(R.ei/m-1)*100,pwr=a.sport==='bike'&&R.avgPower>0;
+    /* 언덕이 많았다면 그 말도 함께(속도÷심박은 오르막에서 낮게 나와요) */
+    const ek=R.dist>0?R.elev/(R.dist/1000):0,pk=median(P.filter(p=>p.R.dist>0).map(p=>p.R.elev/(p.R.dist/1000)))||0,hill=!pwr&&ek-pk>=8;
+    out.push({cat:'base',lv:pct>=3?'good':pct<=-5&&!hill?'warn':'info',w:pct<=-5||pct>=3?4:0,
+     t:`효율지수(${pwr?'파워':'속도'}÷심박) ${R.ei} — 최근 ${nm} ${v.length}회 중앙값 ${r2(m)}보다 ${pct>=0?'+':''}${r1(pct)}%${pct>=3?' · 같은 심박에서 더 빨라졌어요':pct<=-5?(hill?` · 이번 코스는 km당 상승이 ${Math.round(ek-pk)}m 더 많아 낮게 나올 수 있어요`:' · 같은 심박에서 느려졌어요 — 더위·피로·수면 부족이 있었는지 살펴보세요'):' · 평소와 비슷해요'}`})}}
+  else if(!steady&&R.dist>0&&R.dur>0){const u=actPaceUnit(a.sport),v=P.filter(p=>p.R.dist>0&&p.R.dur>0).map(p=>p.R.dist/p.R.dur);
+   if(u&&v.length>=3){const m=median(v),me=R.dist/R.dur,pct=(me/m-1)*100,un=u==='swim'?'/100m':u==='run'?'/km':'km/h';
+    out.push({cat:'base',lv:pct>=2?'good':pct<=-4?'info':'info',w:pct>=2?4:0,t:`평균 ${u==='spd'?'속도':'페이스'} ${actPaceStr(R.dist,R.dur,u)}${un} — 최근 ${nm} ${v.length}회 중앙값 ${actPaceStr(m*1000,1000,u)}${un}보다 ${Math.abs(pct)<1?'비슷해요':`${r1(Math.abs(pct))}% ${pct>0?'빨랐어요':'느렸어요'}`}`})}}}
+ /* 최근 60일 같은 종목 안에서의 부하 순위 */
+ if(R.load>0){const ld=ACTS.filter(x=>x.id!==a.id&&x.sport===a.sport&&!!x.sampleKey===!!a.sampleKey).filter(x=>{const t=Date.parse(x.date);return t<t0&&t0-t<=60*864e5}).map(x=>{try{return A(x).load}catch(e){return 0}}).filter(v=>v>0);
+  if(ld.length>=5){const below=ld.filter(v=>v<R.load).length/ld.length;
+   if(below>=0.9)out.push({cat:'load',lv:'info',w:8,t:`훈련 부하 ${R.load} — 최근 60일 ${SP(a.sport).n} ${ld.length}회 가운데 ${below>=1?'가장 높아요':`상위 ${Math.max(1,Math.round((1-below)*100))}%예요`}. 평소보다 하루 더 여유를 두고 회복하세요`})}}
+ return out}
+/* ③ 페이스 배분 */
+function fbPacing(a,R,W){
+ const out=[];if(R.err||W.k==='interval'||(a.legs&&a.legs.length)||!SPLIT_U[a.sport]||!(R.dist>0))return out;
+ let sp=null,unit=SPLIT_U[a.sport];
+ try{const x=detX(a);if(x&&x.spl&&x.spl.length>=4)sp=x.spl}catch(e){}
+ if(!sp){const lp=(R.sg||[]).filter(s=>s.distance>0&&s.duration>0);
+  if(lp.length>=4){const md=median(lp.map(s=>s.distance));
+   if(md>=unit*0.5&&lp.filter(s=>Math.abs(s.distance-md)<=md*0.15).length>=lp.length-1){sp=lp.map(s=>({d:s.distance,t:s.duration,eg:s.elev>0?s.elev:0}));unit=md}}}
+ if(!sp)return out;
+ let L=sp.filter(s=>s.d>0&&s.t>0);if(L.length&&L[L.length-1].d<unit*0.6)L=L.slice(0,-1); /* 끝의 자투리 구간은 뺌 */
+ const n=L.length;if(n<4)return out;
+ const v=L.map(s=>s.d/s.t),m=sum(v)/n,cv=Math.sqrt(sum(v,x=>(x-m)*(x-m))/n)/m*100;
+ const per=a.sport==='swim'?100:1000,bike=a.sport==='bike',pf=x=>bike?`${r1(x*3.6)}km/h`:fmtPace(per/x),ul=unit>=1000?`${r1(unit/1000)}km`:`${Math.round(unit)}m`;
+ const iF=v.indexOf(Math.max(...v)),iS=v.indexOf(Math.min(...v)),gain=sum(L,s=>s.eg||0),gk=gain/(R.dist/1000),hilly=gk>=12;
+ /* 처지기 시작한 지점: 그 구간부터 끝까지 내내 전반 평균보다 4% 넘게 느림 */
+ const h=Math.floor(n/2),m1=sum(v.slice(0,h))/h,easy=W.k==='easy'||W.k==='recovery';let fadeAt=-1;for(let j=n-1;j>=2;j--){if(v[j]<m1*0.96)fadeAt=j;else break}
+ if(easy||n-fadeAt<2)fadeAt=-1; /* 조깅·회복은 페이스가 목표가 아니고, 마지막 한 구간만 느린 것은 마무리 감속일 수 있어요 */
+ const fast0=v[0]>m*1.05,kick=n>=5&&v[n-1]>m*1.03&&fadeAt<0;
+ let lv=cv<=3?'good':cv<=6?'info':'warn';if((hilly||easy)&&lv==='warn')lv='info';
+ out.push({cat:'pace',lv,t:`${ul} 스플릿 ${n}구간의 변동 ${r1(cv)}% — ${cv<=3?'아주 고른 페이스였어요':cv<=6?'대체로 고른 페이스였어요':'구간마다 차이가 컸어요'} (가장 빠른 ${iF+1}번째 ${pf(v[iF])} · 가장 느린 ${iS+1}번째 ${pf(v[iS])})${hilly?` · 오르막이 km당 ${Math.round(gk)}m라 편차가 커질 수 있어요`:''}`});
+ if(fadeAt>0){const drop=(1-sum(v.slice(fadeAt))/(n-fadeAt)/m1)*100,at=sum(L.slice(0,fadeAt),s=>s.d);
+  out.push({cat:'pace',lv:drop>=8&&!hilly?'warn':'info',w:5,t:`${fadeAt+1}번째 구간(${at>=1000?km(at)+'km':Math.round(at)+'m'} 지점)부터 끝까지 전반 평균보다 ${r1(drop)}% 느려졌어요${fast0?` — 첫 구간이 평균보다 ${r1((v[0]/m-1)*100)}% 빨랐어요. 출발을 그만큼 늦추면 뒤가 편해져요`:' — 그 지점 앞에서 보급을 하거나 초반 강도를 조금 낮춰 보세요'}`})}
+ else if(kick)out.push({cat:'pace',lv:'good',t:`마지막 구간이 평균보다 ${r1((v[n-1]/m-1)*100)}% 빨랐어요 — 힘을 남겨 두고 마무리했어요`});
+ /* 경사 보정 페이스(GAP): 언덕 코스의 평지 환산 */
+ try{const d=a._det;if(a.sport==='run'&&d&&chHas(d,'gas')&&R.dur>0){const g=chAvg(d,'gas'),me=R.dist/R.dur;
+  if(g>0.8&&g<8&&Math.abs(g/me-1)>=0.03)out.push({cat:'pace',lv:'info',w:-4,t:`경사 보정 페이스(GAP) ${fmtPace(1000/g)}/km — 실제 ${fmtPace(1000/me)}/km를 평지로 환산하면 km당 ${Math.round(Math.abs(1000/g-1000/me))}초 ${g>me?'빨라요':'느려요'}(오르내림 반영)`})}}catch(e){}
+ return out}
+/* ④ 심박 반응 */
+function fbHr(a,R,W){
+ const out=[],d=R.drift;
+ if(d&&d.type==='pa'&&d.pct>=5&&d.sp1>0&&d.sp2>0&&d.hr1>0){const ds=(d.sp2/d.sp1-1)*100,dh=(d.hr2/d.hr1-1)*100;
+  if(Math.abs(ds)<1.5&&dh>=3)out.push({cat:'eff',lv:'info',w:9,t:`디커플링의 모양: 속도는 지켰는데(${ds>=0?'+':''}${r1(ds)}%) 심박이 ${d.hr1}→${d.hr2}bpm으로 올랐어요 — 더위·수분 부족·누적 피로에서 흔한 모양이에요. 수분·전해질과 출발 강도를 먼저 살펴보세요`});
+  else if(ds<=-3&&dh<2)out.push({cat:'eff',lv:'info',w:9,t:`디커플링의 모양: 심박은 비슷한데(${d.hr1}→${d.hr2}bpm) 속도가 ${r1(-ds)}% 떨어졌어요 — 근지구력이나 연료(탄수화물)가 먼저 바닥나는 모양이에요. 장거리 빈도와 보급 간격을 살펴보세요`})}
+ /* 설정한 최대심박을 넘김 → 존·부하가 실제보다 높게 계산됨. 시간별 심박이 있으면 20초 넘게 넘겼을 때만(잠깐 튄 값 제외), 없으면 5bpm 넘게 높을 때 참고로 */
+ if(R.maxHr>EF.hrMax+2&&(R.hsT||R.hsF)){const why=EF.est&&EF.est.hrMax?(EF.est.hrMax==='age'?' (지금 값은 나이로 추정한 값이에요)':' (지금 값은 기본값이에요)'):'';
+  let over=0;if(R.hsT&&!R.hrEstimated){try{hrSamples(a).forEach(([dt,hr])=>{if(hr>EF.hrMax)over+=dt})}catch(e){}}
+  if(over>=20)out.push({cat:'data',lv:'warn',w:34,t:`최대 심박 ${R.maxHr}bpm이 설정한 최대심박 ${EF.hrMax}bpm보다 높아요(${Math.round(over)}초 동안) — 지금 설정으로는 존과 부하가 실제보다 높게 계산돼요. 설정에서 최대심박을 ${R.maxHr}bpm 이상으로 올려 주세요${why}`});
+  else if((!R.hsT||R.hrEstimated)&&R.maxHr>=EF.hrMax+5)out.push({cat:'data',lv:'info',w:26,t:`최대 심박이 ${R.maxHr}bpm으로 기록됐어요 — 설정한 최대심박 ${EF.hrMax}bpm보다 높아요. 센서가 잠깐 튄 값이 아니라면 설정의 최대심박을 올려야 존과 부하가 맞게 계산돼요${why}`})}
+ return out}
+/* ⑤ 러닝 역학의 피로 신호: 워밍업 5분을 뺀 뒤 앞 1/3과 뒤 1/3을 비교 */
+function fbRunForm(a,R,W){
+ const out=[],d=a._det;if(a.sport!=='run'||!d||!chHas(d,'cd')||W.k==='interval'||d.n*d.step<1500)return out;
+ const n=d.n,i0=Math.round(300/d.step),w=Math.floor((n-i0)/3);if(w<5)return out;
+ const avg=(arr,x,y)=>{let s=0,c=0;for(let i=x;i<y;i++){const v=arr[i];if(v>0&&!isNaN(v)){s+=v;c++}}return c>=5?s/c:null};
+ const cd1=avg(d.cd,i0,i0+w),cd2=avg(d.cd,n-w,n);if(cd1==null||cd2==null)return out;
+ const s1=chHas(d,'sp')?avg(d.sp,i0,i0+w):null,s2=chHas(d,'sp')?avg(d.sp,n-w,n):null,dsp=s1&&s2?(s2/s1-1)*100:null,held=dsp!=null&&Math.abs(dsp)<3;
+ const g1=chHas(d,'gct')?avg(d.gct,i0,i0+w):null,g2=chHas(d,'gct')?avg(d.gct,n-w,n):null,dg=g1!=null&&g2!=null?g2-g1:null,dcd=cd2-cd1;
+ if(dcd<=-3&&(held||dsp==null))out.push({cat:'form',lv:'info',w:6,t:`후반 1/3에서 케이던스가 ${r1(-dcd)}spm 줄었어요(${Math.round(cd1)}→${Math.round(cd2)}spm${held?' · 페이스는 유지':''})${dg!=null&&dg>=8?` · 접지 시간 +${Math.round(dg)}ms`:''} — 피로가 쌓이면 보폭이 길어지고 발이 지면에 오래 머물러요. 후반에 ‘짧고 빠른 발걸음’을 의식해 보세요`});
+ else if(dg!=null&&dg>=12&&held)out.push({cat:'form',lv:'info',w:5,t:`후반 1/3에서 접지 시간이 ${Math.round(dg)}ms 늘었어요(${Math.round(g1)}→${Math.round(g2)}ms · 페이스는 유지) — 다리 피로가 쌓였다는 신호일 수 있어요`});
+ else if(Math.abs(dcd)<2&&held&&n*d.step>=2700)out.push({cat:'form',lv:'good',t:`후반까지 케이던스가 유지됐어요(${Math.round(cd1)}→${Math.round(cd2)}spm) — 긴 시간에도 리듬이 무너지지 않았어요`});
+ return out}
+/* ⑥ 계획 대비 실행 */
+function fbPlan(a,R,W){
+ const out=[];
+ try{if(typeof planOn!=='function'||a.sampleKey||R.err)return out;
+  const L=planOn(ymd(new Date(a.date)));if(!L||!L.length)return out;
+  const s=L.find(x=>x.sp===a.sport&&x.k!=='rest');if(!s)return out;
+  const bits=[],notes=[];let lv='good';
+  if(s.km>0&&R.dist>0){const p=R.dist/1000/s.km*100;bits.push(`거리 ${r1(R.dist/1000)}km / 계획 ${s.km}km(${Math.round(p)}%)`);
+   if(p>115){lv='warn';notes.push('계획보다 길었어요. 늘어난 만큼 다음 날을 가볍게 하세요')}else if(p<80){lv='info';notes.push('계획보다 짧게 마쳤어요')}}
+  else if(s.min>0&&R.dur>0){const p=R.dur/60/s.min*100;bits.push(`시간 ${Math.round(R.dur/60)}분 / 계획 ${s.min}분(${Math.round(p)}%)`);
+   if(p>120){lv='warn';notes.push('계획보다 길었어요')}else if(p<75){lv='info';notes.push('계획보다 짧게 마쳤어요')}}
+  const hardA=!!R.hard||R.kind==='hit'||R.kind==='thr';
+  if(!s.hard&&hardA&&s.k!=='race'){lv='warn';notes.push(`계획은 ${jo((PLAN_KIND[s.k]||['','쉬운 날'])[1],'이었','였')}는데 실제 강도는 ‘${KIND[R.kind]||'고강도'}’ 수준이었어요. 쉬운 날이 쉬워야 다음 강한 훈련을 제대로 할 수 있어요`)}
+  else if(s.hard&&(R.kind==='lit'||R.kind==='rec')){if(lv==='good')lv='info';notes.push('계획한 강한 훈련 대신 저강도로 마쳤어요. 컨디션 때문이었다면 잘한 선택이고, 이 훈련은 48시간 안에 다시 넣을 수 있어요')}
+  else if(!s.hard&&s.hr&&s.hr[1]&&R.avgHr>s.hr[1]+3){if(lv==='good')lv='info';notes.push(`평균 심박 ${R.avgHr}bpm이 계획 상한 ${s.hr[1]}bpm보다 높았어요`)}
+  if(!bits.length&&!notes.length)return out;
+  out.push({cat:'plan',lv,t:`계획 대비: ‘${s.t}’ → ${bits.length?bits.join(' · '):'같은 종목으로 실행'}${notes.length?' — '+notes.join('. '):' — 계획대로 마쳤어요'}`})}catch(e){}
+ return out}
+/* ⑦ 근력: 볼륨이 큰 운동 두 가지의 추정 1RM·볼륨을 지난 세션(120일 안)과 비교 */
+function fbStrength(a,R){
+ const out=[],s=R.str;if(!s||!s.ex||!s.ex.length)return out;
+ const t0=Date.parse(a.date),norm=x=>String(x||'').replace(/\s+/g,'').toLowerCase();
+ const prev=ACTS.filter(x=>x.sport==='strength'&&x.id!==a.id&&!!x.sampleKey===!!a.sampleKey).map(x=>({x,t:Date.parse(x.date)})).filter(o=>o.t<t0&&t0-o.t<=120*864e5).sort((p,q)=>q.t-p.t).slice(0,12);
+ if(!prev.length)return out;
+ let n=0;
+ for(const e of s.ex.slice().sort((p,q)=>q.vol-p.vol)){if(n>=2)break;if(!(e.e1>0))continue;const key=norm(e.ex);let pe=null,pt=0;
+  for(const o of prev){let ps=null;try{ps=A(o.x).str}catch(_){}const m=ps&&ps.ex.find(z=>norm(z.ex)===key&&z.e1>0);if(m){pe=m;pt=o.t;break}}
+  if(!pe)continue;n++;
+  const d1=e.e1-pe.e1,dp=d1/pe.e1*100,dv=pe.vol>0?(e.vol/pe.vol-1)*100:null,days=Math.max(1,Math.round((t0-pt)/864e5));
+  out.push({cat:'str',lv:dp>=1?'good':'info',w:dp>=1?6:dp<=-5?4:0,t:`${e.ex}: 추정 1RM ${Math.round(e.e1)}kg — ${days}일 전 세션보다 ${d1>=0?'+':'−'}${r1(Math.abs(d1))}kg(${dp>=0?'+':''}${r1(dp)}%)${dv!=null?` · 볼륨 ${nf(Math.round(e.vol))}kg(${dv>=0?'+':''}${Math.round(dv)}%)`:''}${dp>=1?' — 점진적 과부하가 이어지고 있어요':dp<=-5?' — 평소보다 낮았어요. 피로·수면·식사를 살펴보세요':''} (최고 세트 기준 Epley 추정)`})}
+ return out}
+/* 분석에 쓴 자료와 신뢰도(리포트 끝에 한 줄) */
+function fbQuality(a,R){
+ const hr=R.hsT&&!R.hrEstimated?'시간별 심박':R.hsT?'구간 평균 심박(추정)':R.hsF?(a.avgHr?'평균 심박 하나':'RPE만'):'심박 없음';
+ const lap=(R.sg||[]).length>1?`구간 ${R.sg.length}개`:'',lvl=R.hsT&&!R.hrEstimated&&(a._det||lap)?'높음':(R.hsT||(R.hsF&&lap))?'보통':'낮음';
+ return {lvl,t:`분석 신뢰도 ${lvl} · 근거: ${[hr,a._det?'초 단위 상세 기록':'',a.track&&a.track.length>10?'GPS 경로':'',lap].filter(Boolean).join(' · ')}${lvl==='낮음'?' — 원본(FIT) 파일이나 워치 연동으로 시간별 심박을 받으면 존 분포·디커플링까지 분석돼요':''}`}}
+/* 새 분석을 모두 모음(하나가 실패해도 나머지는 그대로) */
+function fbExtra(a,R,W){
+ const out=[];
+ try{const P=fbPurpose(a,R,W);if(P)P.C.forEach(c=>{if(!c.ok&&c.fix)out.push({cat:'purpose',lv:c.lv,w:2,t:c.fix})})}catch(e){}
+ for(const f of [fbPlan,fbBaseline,fbPacing,fbHr,fbRunForm,fbStrength]){try{f(a,R,W).forEach(x=>out.push(x))}catch(e){try{console.error(e)}catch(_){}}}
+ return out}
+/* ⑨ 다음 강도 훈련의 숫자 목표(내 역치 값 기준) */
+function rxTargets(a,R,W){
+ const out=[],vt=R.vt||vtHr(),low=['easy','recovery','long'].includes(W.k)&&!R.hard;
+ if(a.sport==='run'&&low){const tp=effTpPace();if(tp&&tp.v)out.push(`다음 강도 훈련의 기준: 템포는 ${fmtPace(tp.v)}/km 안팎(역치 페이스${tp.src==='vdot'?' · VDOT 추정':''}) · 심박 ${Math.round(vt.vt2*0.95)}~${vt.vt2}bpm로 20~30분`)}
+ if(a.sport==='bike'&&low&&S.ftp)out.push(`다음 강도 훈련의 기준: 스위트 스팟 ${Math.round(S.ftp*0.88)}~${Math.round(S.ftp*0.93)}W(FTP의 88~93%)로 15~20분 × 2회`);
+ if(a.sport==='swim'){const css=effSwimCss();if(css&&css.v)out.push(`역치 세트의 기준 페이스: ${fmtPace(css.v)}/100m(CSS${css.src==='est'?' · 최근 기록으로 추정':''})`)}
+ return out}
+
 /* --- 진단 / 리포트 --- */
 function swolfBase(a,pool){
  const prev=ACTS.filter(x=>!!x.sampleKey===!!a.sampleKey&&x.id!==a.id&&x.sport==='swim'&&new Date(x.date)<new Date(a.date)).map(x=>A(x).swim).filter(s=>s&&s.swolf&&s.pool===pool).slice(0,5);
@@ -1878,12 +2253,18 @@ function diagnose(a,R){
  if(pm){add('info',`평균 강도 여유심박(HRR)의 ${Math.round(R.hrr*100)}% (HRmax의 ${Math.round(pm)}%) · 훈련 부하 TRIMP ${R.load}${R.srpe!=null?` · sRPE ${R.srpe}`:''}`)}
  if(R.dev&&(R.dev.aerTE!=null||R.dev.anTE!=null))add('info',`${R.devN||'가민'} 훈련 효과: 유산소 ${R.dev.aerTE??'—'} · 무산소 ${R.dev.anTE??'—'}${R.dev.load!=null?` · ${R.devN||'가민'} 부하 ${Math.round(R.dev.load)}`:''} (기기 기록값)`);
  if(['strength','crossfit','climb'].includes(a.sport)&&R.rpe==null)add('info','근력·간헐 운동은 심박 기반 부하(TRIMP)가 실제보다 낮게 나와요. 위에서 RPE를 누르면 세션 RPE 부하(RPE × 분, Foster 2001)를 함께 보여 드려요.');
- return D;
+ /* 자동 피드백 v2: 계획 대비 · 내 기록 비교 · 페이스 배분 · 심박 반응 · 러닝 역학 · 근력 진행을 보태고, 중요한 것부터 보이게 정렬(운동 유형 줄은 맨 위) */
+ fbExtra(a,R,W).forEach(x=>D.push(x));
+ return D.map((d,i)=>({d,i,s:fbCat(d)==='meta'?1e6:fbScore(d)})).sort((x,y)=>y.s-x.s||x.i-y.i).map(x=>x.d);
 }
 function nextRx(a,R){
  const out=[],low=`VT1 아래, 심박 ${easyCap(R.vt)}bpm 이하`,W=wtOf(a,R);
  if(W.k==='race')out.push('기록 측정 뒤에는 며칠 가볍게 — 5K·10K는 3~5일, 하프는 1~2주, 풀코스는 2~3주쯤 강도 훈련을 쉬는 게 흔한 현장 관행이에요. 그동안은 Z1~Z2 저강도로 회복하세요.');
- if(W.k==='interval')out.push('이번 반복이 고르게 끝났다면 다음 인터벌에서는 반복을 1회 늘리거나 목표 페이스를 1~2% 올려 보세요. 끝으로 갈수록 느려졌다면 쉬는 시간을 늘리는 게 먼저예요.');
+ if(W.k==='interval'){let q='';
+  try{const st=!R.legs&&(W.auto&&W.auto.reps?W.auto:wtStruct(a,R));
+   if(st&&st.reps&&st.reps.length>=2){const sp=a.sport,per=sp==='swim'?100:1000,v=st.reps.map(r=>r.d/r.t).filter(x=>x>0),m=v.length?sum(v)/v.length:0,fade=m?(v[0]-v[v.length-1])/v[0]*100:0,pf=x=>sp==='bike'?`${r1(x*3.6)}km/h`:`${fmtPace(per/x)}/${sp==='swim'?'100m':'km'}`;
+    if(m>0)q=fade>=4?`다음 인터벌은 ${pf(m*0.98)}로 시작해 보세요 — 이번 평균(${pf(m)})보다 2% 느리게 출발해 마지막 반복까지 같은 속도로. 그래도 처지면 쉬는 시간을 늘리는 게 먼저예요.`:`다음 인터벌은 반복을 1회 늘리거나 목표를 ${pf(m*1.01)}로(이번 평균 ${pf(m)}보다 1% 빠르게) — 한 번에 하나만 바꾸세요.`}}catch(e){}
+  out.push(q||'이번 반복이 고르게 끝났다면 다음 인터벌에서는 반복을 1회 늘리거나 목표 페이스를 1~2% 올려 보세요. 끝으로 갈수록 느려졌다면 쉬는 시간을 늘리는 게 먼저예요.')}
  if(W.k==='long')out.push(`장거리 다음 날은 쉬거나 30분 안쪽의 ${jo(wtN('recovery',a.sport),'이','가')} 좋아요.`);
  if((a.sport==='run'||a.sport==='tri')&&daysAgo(a.date)<=14){try{const sp=runSpike();if(sp&&sp.cap!=null&&sp.longest>=SPIKE_MIN_KM)out.push(`다음 러닝은 ${r1(sp.cap)}km 이하로 — 최근 30일 최장(${r1(sp.longest)}km)의 110%를 넘지 않으면 단일 세션 급증을 피할 수 있어요(Frandsen 2025). 더 길게 가려면 10%씩 여러 번에 나눠 늘리세요.`)}catch(e){}}
  if((W.k==='easy'||W.k==='recovery')&&R.hsT&&R.tiz[0]/R.tT<0.85)out.push(`다음 ${jo(wtN(W.k,a.sport),'은','는')} 심박 ${W.k==='recovery'?`${zoneLo(1)-1}bpm(Z1)`:`${easyCap(R.vt)}bpm(VT1 아래)`}을 넘지 않게 — 숨이 차지 않고 대화가 되는 속도면 충분해요.`);
@@ -1895,13 +2276,21 @@ function nextRx(a,R){
  if(a.sport==='swim')out.push('수영: 100m × 10(역치 페이스, 15초 휴식) + 야외 수영에 대비해 6스트로크마다 고개를 들어 방향 확인.');
  if(a.sport==='strength'||a.sport==='crossfit')out.push('같은 근육군의 고중량은 48시간 이상 간격을 두세요(ACSM 2011). 하체 고부하 다음 날 고강도 러닝은 피하세요.');
  if(a.sport==='climb')out.push('손가락·전완 회복: 다음 수영은 드릴 위주로, 손가락 고부하 훈련은 48시간 뒤에.');
+ try{rxTargets(a,R,W).forEach(x=>out.push(x))}catch(e){}
  return out;
 }
 function makeReport(a,R){
- const L=[];
+ const L=[],W=wtOf(a,R),D=diagnose(a,R),ic=d=>d.lv==='good'?'✅':d.lv==='warn'?'⚠️':d.lv==='crit'?'⛔':'•';
+ let P=null,V=null;try{P=fbPurpose(a,R,W);V=fbVerdict(a,R,W,P,D)}catch(e){}
+ const top=fbTop(D,3);
  L.push(`[운동 코치 리포트] ${a.name}`);
- L.push(`${fmtDate(a.date,true)} · ${SP(a.sport).n}${a.indoor?' · 실내':''}${(()=>{const W=wtOf(a,R);return W.k?` · ${wtN(W.k,a.sport)}${W.man?'':'(자동 분류)'}`:''})()}`);
+ L.push(`${fmtDate(a.date,true)} · ${SP(a.sport).n}${a.indoor?' · 실내':''}${W.k?` · ${wtN(W.k,a.sport)}${W.man?'':'(자동 분류)'}`:''}`);
  L.push('');
+ if(V||P){L.push('■ 총평');
+  if(V)L.push(V.t);
+  if(P){L.push(`목적 체크 ${P.ok}/${P.n} (${P.name})`);P.C.forEach(c=>L.push(`${c.ok?'✔':c.near?'△':'✘'} ${c.t}${c.near?' — 기준에 근접':''}`))}
+  L.push('')}
+ if(top.length){L.push('■ 핵심 3가지');top.forEach((d,i)=>L.push(`${i+1}. ${ic(d)} ${d.t}`));L.push('')}
  L.push(`■ 요약 (체중 ${kgBasis()})`);
  L.push(`거리 ${R.dist?km(R.dist)+'km':'—'} · 시간 ${fmtDur(R.dur)} · 심박 평균 ${R.avgHr||'—'} / 최대 ${R.maxHr||'—'}bpm`);
  L.push(`칼로리 ${nf(R.kcal)}kcal${a.calories?'':' (추정)'} · 훈련 부하 TRIMP (${R.hrBasis}) ${R.hsT?R.load:R.hsF?R.load+' (추정)':'미산출'}${R.srpe!=null?` · sRPE ${R.srpe}`:''}${R.rpe!=null?` · RPE ${R.rpe}`:''}${R.kind?` · ${KIND[R.kind]}`:''}`);
@@ -1912,19 +2301,18 @@ function makeReport(a,R){
  if(R.drift)L.push(`전반 ${R.drift.hr1} → 후반 ${R.drift.hr2}bpm · ${R.drift.type==='pa'?'디커플링':'표류'} ${R.drift.pct}% (${R.drift.st})`);
  if(!R.flat)L.push('존 분포 '+R.zones.map((z,i)=>`Z${i+1} ${Math.round(z/R.zT*100)}%`).join(' · ')+` (${zoneBasis()})`);
  if(R.hsT)L.push(`3존 분포 저강도 ${Math.round(R.tiz[0]/R.tT*100)}% · 역치 ${Math.round(R.tiz[1]/R.tT*100)}% · 고강도 ${Math.round(R.tiz[2]/R.tT*100)}%`);
+ if(!R.avgHr&&!R.hsT)L.push('심박 기록이 없어요 — RPE를 넣으면 강도를 추정해 드려요');
  L.push('');
- L.push('■ 종목 세부');
- specLines(a,R).forEach(x=>L.push('- '+x));
- L.push('');
- L.push('■ 퍼포먼스 진단');
- diagnose(a,R).forEach(d=>L.push(`${d.lv==='good'?'✅':d.lv==='warn'?'⚠️':d.lv==='crit'?'⛔':'•'} ${d.t}`));
- L.push('');
- L.push('■ 다음 세션');
- nextRx(a,R).forEach(x=>L.push('→ '+x));
+ const sl=specLines(a,R);
+ if(sl.length){L.push('■ 종목 세부');sl.forEach(x=>L.push('- '+x));L.push('')}
+ const rest=D.filter(d=>!top.includes(d));
+ if(rest.length){L.push(top.length?'■ 그 밖의 진단':'■ 퍼포먼스 진단');rest.forEach(d=>L.push(`${ic(d)} ${d.t}`));L.push('')}
+ const rx=nextRx(a,R);
+ if(rx.length){L.push('■ 다음 세션');rx.forEach(x=>L.push('→ '+x));L.push('')}
  const F=fatigue();
- L.push('');
  L.push(`■ 부하·회복 상태: ${F.label}`);
  F.f.filter(x=>x.lv!=='info').slice(0,4).forEach(x=>L.push('· '+x.t));
+ try{L.push('');L.push('■ '+fbQuality(a,R).t)}catch(e){}
  return L.join('\n');
 }
 function specLines(a,R){
@@ -4580,7 +4968,7 @@ function renderHealthView(){
  let date=/^\d{4}-\d{2}-\d{2}$/.test(UI.hDate||'')&&UI.hDate<=today?UI.hDate:today;UI.hDate=date===today?null:date;
  const have=Object.keys(HEALTH.days).length,d=HD(date),y=HD(dayAdd(date,-1)),per=[14,30,90].includes(+UI.hPer)?+UI.hPer:30,conn=garReady()||crsLinked();
  const head=`<div class="card" style="padding:12px"><div class="row" style="gap:8px"><button class="iconbtn" data-act="hday" data-v="-1" aria-label="전날">‹</button><div class="grow" style="text-align:center"><b>${fmtDate(date+'T12:00:00')}</b>${date===today?' <span class="tag out">오늘</span>':''}${d.smp?' <span class="tag">샘플</span>':''}</div><button class="iconbtn" data-act="hday" data-v="1" aria-label="다음 날" ${date>=today?'disabled':''}>›</button></div>
- <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="hsync" ${conn?'':'disabled'}>⌚ 건강 데이터 받기</button><button class="btn" data-act="hsyncmore">기간 선택</button></div>
+ <div class="btns b21" style="margin-top:10px"><button class="btn pri" data-act="hsync" ${conn?'':'disabled'}>⌚ 건강 데이터 받기</button><button class="btn" data-act="hsyncmore">기간 선택</button></div>
  <div id="hStat" style="margin-top:10px" role="status" aria-live="polite">${hStatHTML()}</div></div>`;
  if(!have){el.innerHTML=`${head}<div class="card empty"><div class="big">💤💓🔋</div><b>아직 건강 데이터가 없어요</b>
  <p class="small">${conn?'위의 ‘건강 데이터 받기’를 누르면 가민에서 수면·HRV·안정시 심박·스트레스·바디 배터리·걸음·체중·VO₂max를 가져와 분석해요.':'가민을 연결하면 수면·HRV·안정시 심박·스트레스·바디 배터리·걸음·체중·VO₂max를 가져와 분석해요.'}</p>
@@ -4776,10 +5164,11 @@ function hAiOutHTML(date){
  return h+(other?`<details class="more"><summary>지난 분석 보기 (${esc(a.date.slice(5).replace('-','/'))} · ${esc(H_FOCUS[a.focus][0])})</summary>${body}</details>`:head+body)}
 function hAiCardHTML(date){
  const f=hFocus(),ok=llmReady();
- return `<div class="card" id="hAi"><h3>🤖 AI 건강 분석<span class="sub">${ok?esc(llmModel()||'프록시'):'AI 연결 안 됨'}</span></h3>
+ return `<div class="card" id="hAi"><h3>🤖 AI 건강 분석<span class="sub">${ok?'외부 AI':'AI 연결 안 됨'}</span></h3>
+ ${ok?llmBadgeHTML():''}
  <div class="row" role="group" aria-label="분석 주제" style="gap:6px;flex-wrap:wrap">${Object.keys(H_FOCUS).map(k=>`<button class="chip ${f===k?'on':''}" style="min-height:38px;padding:0 12px" data-act="haifocus" data-v="${k}" aria-pressed="${f===k}">${H_FOCUS[k][0]}</button>`).join('')}</div>
  <div class="small mute" style="margin-top:8px">${H_FOCUS[f][1]}</div>
- <input id="hAiQ" type="text" maxlength="200" style="margin-top:8px" placeholder="질문(선택) · 예: 요즘 왜 이렇게 피곤하지?" aria-label="AI에게 물을 내용" value="${esc(UI.hQ||'')}">
+ <input id="hAiQ" type="text" maxlength="200" style="margin-top:8px" placeholder="예: 요즘 왜 피곤하지? (선택)" aria-label="AI에게 물을 내용 (선택)" value="${esc(UI.hQ||'')}">
  <button class="btn pri block" style="margin-top:8px" data-act="hai">🤖 AI 분석 받기</button>
  <div id="hAiOut" style="margin-top:10px" aria-live="polite">${hAiOutHTML(date)}</div>
  <details class="more" style="margin-top:8px"><summary>AI에게 보내는 내용</summary><div class="small mute">워치 건강 지표만 보내요: 고른 주제에 필요한 열만 골라 최근 14일 표(CSV)와 그 이전 6주의 주간 평균, 평소 기준선, HRV 추세, 컨디션 지수(건강 지표만으로 계산), 체중·VO₂max, 나이를 숫자로 보내요. 운동 세션(페이스·구간 심박·훈련 부하)은 넣지 않아요 — 그건 활동 탭의 AI 코치 피드백에서 분석해요. 이름·위치·경로·가민/AI 키는 보내지 않아요. 같은 내용으로 다시 물으면 저장해 둔 답을 보여 줘서 토큰을 쓰지 않아요.</div><button class="btn ghost block" style="margin-top:8px" data-act="haipeek">보낼 내용 미리 보기</button></details></div>`}
@@ -4804,8 +5193,8 @@ async function runLLMHealth(o){
  if(follow){H_AI.fu.push({q:fq,a:hit.t,meta});H_AI.fu=H_AI.fu.slice(-6);if(fuEl)fuEl.value=''}else H_AI={date,focus,q:UI.hQ||'',text:hit.t,meta,at:Date.now(),fu:[]};
  hAiSave();H_AI_ST=null;hAiPaint(o.scroll);return}
  LLM_BUSY=true;LLM_CTL={ctl:null};H_AI_ST={busy:follow?'AI 코치가 답을 쓰고 있어요…':'AI 코치가 건강 지표를 읽고 있어요…'};const t0=performance.now();hAiPaint(o.scroll);
- try{const r=await callLLM(llmSysHealth(focus,chars),user,{chars:follow?Math.min(500,chars):chars}),text=r.text+(r.cut?'\n\n(답변이 길이 제한으로 잘렸어요. 설정에서 답변 길이를 늘릴 수 있어요.)':''),meta=`${llmModel()||'프록시'} · ${r1((performance.now()-t0)/1000)}초${r.usage?' · '+tokLine(r.usage):''}`;
- pcPut(ck,text,tokLine(r.usage));
+ try{const r=await callLLM(llmSysHealth(focus,chars),user,{chars:follow?Math.min(500,chars):chars}),text=r.text+(r.cut?'\n\n(답변이 길이 제한으로 잘렸어요. 설정에서 답변 길이를 늘릴 수 있어요.)':''),meta=`${r.label||llmModelLabel()} · ${r1((performance.now()-t0)/1000)}초${r.usage?' · '+tokLine(r.usage):''}`;
+ pcPut(ck,text,[r.label,tokLine(r.usage)].filter(Boolean).join(' · '));
  if(follow){H_AI.fu.push({q:fq,a:text,meta});H_AI.fu=H_AI.fu.slice(-6);const f=$('#hAiFu');if(f)f.value=''}
  else H_AI={date,focus,q:UI.hQ||'',text,meta,at:Date.now(),fu:[]};
  hAiSave();H_AI_ST=null
@@ -5282,7 +5671,7 @@ function wxCardHTML(){
  const age=Math.round((Date.now()-m.at)/60e3);
  const locNote=m.loc.how==='fallback'?`<div class="note small" style="margin:10px 0 0"><span class="grow">📍 ${esc(m.loc.why||'위치를 확인하지 못해')} — 육군사관학교 기준으로 보여 드려요.</span><button class="chip sm" data-act="wxloc">위치 설정</button></div>`:'';
  const kNote=m.kmaErr?`<div class="note small" style="margin:10px 0 0"><span class="grow">⚠️ 기상청: ${esc(m.kmaErr)} — 지금은 Open-Meteo로 보여 드려요.</span></div>`:(m.src!=='kma'&&inKorea(m.loc.lat,m.loc.lon)?`<div class="wx-tip small dim">기상청 인증키를 넣으면 한국 동네예보(5km 격자)로 더 정확하게 보여 드려요. <button class="linkbtn" data-act="gowxset">기상청 연결</button></div>`:'');
- const ai=m.ai&&m.ai.text?`<div class="wx-ai"><div class="wx-ai-h">✨ AI 날씨 코칭<span class="dim small">${esc(llmModel()||'')}</span></div><div class="wx-ai-b">${esc(m.ai.text).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}</div></div>`:'';
+ const ai=m.ai&&m.ai.text?`<div class="wx-ai"><div class="wx-ai-h">✨ AI 날씨 코칭<span class="dim small wx-ai-m">${esc(m.ai.model||'')}</span></div><div class="wx-ai-b">${esc(m.ai.text).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}</div></div>`:'';
  return `<section class="card wx ${A.lv}" id="wxCard" aria-label="날씨 브리핑">${head}
  <div class="wx-loc small mute">📍 ${esc(m.loc.name||'—')} · ${age<1?'방금':age+'분 전'} 업데이트</div>
  <div class="wx-top">
@@ -5323,13 +5712,13 @@ function wxPrompt(m){
  return L.join('\n')}
 async function runWxAI(){
  if(!WX){toast('날씨를 먼저 불러오세요');return}
- if(!llmReady()){toast('AI 코치 설정에서 Gemini 키를 먼저 넣어 주세요',3200);dGo('llm');return}
+ if(!llmReady()){toast('AI 코치 설정에서 AI 키를 먼저 연결해 주세요',3200);dGo('llm');return}
  if(LLM_BUSY||WX_AI_BUSY){toast('AI가 다른 답을 쓰고 있어요');return}
  const sys='너는 대한민국에서 활동하는 운동·건강 코치다. 아래 날씨 자료만 근거로, 오늘 야외 운동을 해도 되는지, 가장 좋은 시간대, 러닝·사이클·수영·하이킹 등 야외 운동 복장과 주의점을 한국어로 짧게 코칭한다. 규칙: 6~8줄, 각 줄은 “• ”로 시작, 숫자는 자료에 있는 값만 쓰고 지어내지 않는다, 건강·수면·훈련 기록 이야기는 하지 않는다, 표와 제목은 쓰지 않는다, 마지막 줄은 한 문장 요약.';
  const user=wxPrompt(WX),k='wx:'+WX.at+':'+(llmModel()||'');
- const hit=pcGet(k);if(hit){WX.ai={text:hit.t,at:hit.at};wxSave();wxPaint();return}
+ const hit=pcGet(k);if(hit){WX.ai={text:hit.t,at:hit.at,model:hit.m&&hit.m!=='날씨 코칭'?hit.m:''};wxSave();wxPaint();return}
  WX_AI_BUSY=true;LLM_BUSY=true;LLM_CTL={ctl:null};wxPaint();
- try{const r=await callLLM(sys,user,{chars:520});WX.ai={text:r.text.trim(),at:Date.now()};pcPut(k,WX.ai.text,'날씨 코칭');wxSave()}
+ try{const r=await callLLM(sys,user,{chars:520});WX.ai={text:r.text.trim(),at:Date.now(),model:r.label||llmModelLabel()};pcPut(k,WX.ai.text,WX.ai.model);wxSave()}
  catch(e){toast('AI 날씨 코칭 실패: '+String(e&&e.message||e).slice(0,90),4200)}
  finally{WX_AI_BUSY=false;LLM_BUSY=false;LLM_CTL=null;wxPaint()}}
 /* 위치 고르기 */
@@ -5367,7 +5756,7 @@ function wxSetHTML(){
  const pl=WXC.place;
  return `<div class="card" id="wxSet"><h3>🌤️ 날씨 · 위치<span class="sub">코치 탭 날씨 카드</span></h3>
  <label class="f" for="wxLocSel">날씨 기준 위치</label><select id="wxLocSel"><option value="gps" ${WXC.loc==='gps'?'selected':''}>현재 위치(GPS)</option><option value="kma" ${WXC.loc==='kma'?'selected':''}>육군사관학교 (노원구 공릉동)</option>${pl?`<option value="place" ${WXC.loc==='place'?'selected':''}>${esc(pl.name)}</option>`:''}</select>
- <label class="f" for="wxQ">장소 검색으로 지정</label><div class="row"><input id="wxQ" placeholder="예: 공릉동, 춘천, 미사리" autocomplete="off"><button class="btn" data-act="wxsearch" data-v="m">검색</button></div><div id="wxQOut" style="margin-top:8px"></div>
+ <label class="f" for="wxQ">장소 검색으로 지정</label><div class="row"><input id="wxQ" placeholder="예: 공릉동, 춘천" autocomplete="off"><button class="btn" data-act="wxsearch" data-v="m">검색</button></div><div id="wxQOut" style="margin-top:8px"></div>
  <div class="small dim" style="margin-top:8px">위치는 날씨를 조회할 때만 쓰고 어디에도 보관하지 않아요. 기상청 인증키는 ‘회복·관리 → 데이터’에서 넣어요. <button class="linkbtn" data-act="gowxset">기상청 연결로 가기</button></div></div>`}
 /* 기상청 인증키(‘데이터’ 탭) — 키가 있으면 코치 탭 날씨가 자동으로 기상청 예보로 바뀝니다(한국 안, 기상청이 응답할 때) */
 function kmaSetHTML(){
@@ -5532,6 +5921,8 @@ function prCard(){
 /* ============================================================
  8. 활동 목록 / 상세
 ============================================================ */
+/* 필터 단추 아이콘: 깔때기(위가 넓고 아래로 좁아지는 모양) — 목록을 조건으로 ‘거른다’는 뜻이 한눈에 보이는 표준 기호 */
+const ICO_FILTER='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.2V18l-4 2v-6.8z"/></svg>';
 let actPage=0,activeFilter='';
 function pageActivities(list){
  if(UI.filter!==activeFilter){actPage=0;activeFilter=UI.filter}
@@ -5553,9 +5944,9 @@ function renderActs(){
   <div class="grid3"><div><label class="f">최소 km</label><input id="fltMin" type="number" step="0.5" min="0" value="${esc(UI.actMinKm??'')}" placeholder="0"></div>
   <div><label class="f">최대 km</label><input id="fltMax" type="number" step="0.5" min="0" value="${esc(UI.actMaxKm??'')}" placeholder="무제한"></div>
   <div><label class="f">정렬</label><select id="fltSort"><option value="date" ${UI.actSort==='date'?'selected':''}>최신순</option><option value="dist" ${UI.actSort==='dist'?'selected':''}>거리순</option><option value="dur" ${UI.actSort==='dur'?'selected':''}>시간순</option><option value="load" ${UI.actSort==='load'?'selected':''}>부하순</option></select></div></div>
-  <div class="row sp" style="margin-top:10px"><span class="small dim" id="actMatchCnt"></span><button class="chip sm" data-act="actfltclr">필터 초기화</button></div>
+  <div class="row sp" style="margin-top:10px"><span class="small dim grow" id="actMatchCnt"></span><button class="chip sm" data-act="actfltclr"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span>초기화</span></button></div>
  </div>`:'';
- el.innerHTML=`<div class="act-bar"><input id="actSearch" type="search" autocomplete="off" placeholder="활동명·메모·태그·장비 검색…" value="${esc(UI.actQ||'')}"><button class="chip sm${UI.actFltOpen||fltN?' on':''}" data-act="actflttog" style="min-height:44px">🎛 필터${fltN?` (${fltN})`:''}</button><button class="chip sm" data-act="prhall" style="min-height:44px">🏆 PR</button></div>
+ el.innerHTML=`<div class="act-bar"><input id="actSearch" type="search" autocomplete="off" placeholder="활동 검색" aria-label="활동명·메모·태그·장비로 검색" title="활동명·메모·태그·장비로 검색" value="${esc(UI.actQ||'')}"><button class="chip sm flt-btn${UI.actFltOpen||fltN?' on':''}" data-act="actflttog" style="min-height:44px" aria-expanded="${UI.actFltOpen?'true':'false'}" aria-label="필터${fltN?` · 조건 ${fltN}개 적용 중`:''}">${ICO_FILTER}<span>필터</span>${fltN?`<i class="flt-n" aria-hidden="true">${fltN}</i>`:''}</button><button class="chip sm" data-act="prhall" style="min-height:44px">🏆 PR</button></div>
  ${fltBox}
  <div class="chips">${F.map(([k,l])=>`<button class="chip ${UI.filter===k?'on':''}" data-act="filter" data-v="${k}">${l}</button>`).join('')}</div>
  <div id="actListWrap"></div>`;
@@ -5573,7 +5964,7 @@ function renderDetail(a,el){
   <div class="split">${[['저강도','#5b7fa6','#fff'],['역치','#c9a227','#0b0d10'],['고강도','#e0662b','#0b0d10']].map((z,i)=>{const p=mt.tiz[i]/mt.tT*100;return `<i style="width:${p}%;background:${z[1]};color:${z[2]}">${p>=14?`${z[0]} ${Math.round(p)}%`:''}</i>`}).join('')}</div>
   <div class="small dim" style="margin-top:6px">저강도 ${fmtDur(mt.tiz[0])} · 역치 ${fmtDur(mt.tiz[1])} · 고강도 ${fmtDur(mt.tiz[2])}${isInt?' — 짧은 인터벌은 심박 반응이 늦어(cardiac lag) 페이스·파워 분포가 실제 자극에 더 가까워요.':''}</div></div>`})();
  el.innerHTML=`
- <div class="row" style="margin-bottom:10px"><button class="iconbtn" data-act="back" aria-label="뒤로">←</button><div class="grow"><b style="font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.name)}</b><span class="small mute">${s.i} ${s.n}${a.sub&&SUB_N[a.sub]?' · '+SUB_N[a.sub]:''} · ${fmtDate(a.date,true)}</span></div>
+ <div class="row dhd"><button class="iconbtn" data-act="back" aria-label="뒤로">←</button><div class="grow dhd-t"><b>${esc(a.name)}</b><span class="small mute">${s.i} ${s.n}${a.sub&&SUB_N[a.sub]?' · '+SUB_N[a.sub]:''} · ${fmtDate(a.date,true)}</span></div>
  <button class="iconbtn" data-act="ovopen" data-id="${a.id}" aria-label="공유 (사진에 기록 올리기)" title="공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button><button class="iconbtn" data-act="editname" data-id="${a.id}" aria-label="이름 수정">✎</button><button class="iconbtn" data-act="del" data-id="${a.id}" aria-label="삭제">🗑</button></div>
  <div class="row wrap" style="margin-bottom:10px;gap:6px"><span class="tag ${a.indoor?'in':'out'}">${a.indoor?'실내':'야외'}</span>${a.source==='nrc'?'<span class="tag out">👟 NRC</span>':''}${srcTagHTML(a)}${a.track?`<span class="tag out">📍 GPS${a.trackSample?' (샘플)':''}</span>`:a.gps?'<span class="tag out">📍 GPS</span>':'<span class="tag">GPS 없음</span>'}${(a.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${a.notes?`<span class="small dim">${esc(a.notes)}</span>`:''}</div>
  ${detJumpHTML(a,R)}
@@ -5888,15 +6279,18 @@ function detJumpHTML(a,R){const has=k=>k==='dSplit'?!!splitCardHTML(a):true;
  const L=[['dCoach','코칭'],['dSplit','스플릿'],['dSeg',segTitle(a).replace(/ 상세$/,'')],['dHr','심박'],['dMap','지도'],['dRep','리포트'],['llmCard','AI']].filter(([k])=>k!=='dMap'||a.track||a.gps).filter(([k])=>has(k));
  return `<nav class="djump" aria-label="섹션 바로가기">${L.map(([k,l])=>`<button class="chip sm" data-act="djump" data-v="${k}">${l}</button>`).join('')}</nav>`}
 function coach3HTML(a,R,D){
- const rank={crit:0,warn:1,good:2,info:3},pick=D.filter(d=>d.lv!=='info'||!/^운동 유형/.test(d.t)).slice().sort((x,y)=>rank[x.lv]-rank[y.lv]);
- const top=[];for(const d of pick){if(top.length>=3)break;if(!top.some(x=>x.t===d.t))top.push(d)}
+ /* 자동 피드백 v2: 한 줄 총평 · 목적 체크 · 주제가 겹치지 않는 핵심 3가지 */
+ let P=null,V=null;try{const W=wtOf(a,R);P=fbPurpose(a,R,W);V=fbVerdict(a,R,W,P,D)}catch(e){}
+ const top=fbTop(D,3);
  /* 진단할 거리가 적은 기록(심박 없는 GPS 기록 등)은 기본 수치로 채워요 */
  if(top.length<3&&R.dist&&R.dur&&!top.some(x=>/페이스|속도/.test(x.t))){const u=actPaceUnit(a.sport);if(u)top.push({lv:'info',t:`${km(R.dist)}km를 ${u==='spd'?'평균 '+actPaceStr(R.dist,R.dur,u)+'km/h로':'평균 페이스 '+actPaceStr(R.dist,R.dur,u)+(u==='swim'?'/100m':'/km')+'로'} ${fmtDur(R.dur)} 동안 움직였어요`})}
  if(top.length<3&&a.rpe){const rp=+a.rpe;top.push({lv:rp>=8?'warn':'good',t:`느낀 힘듦 ${rp}/10 — ${rp<=3?'가벼운 회복 세션이었어요':rp<=6?'적당한 강도였어요. 내일도 무리 없이 이어 갈 수 있어요':'힘든 세션이었어요. 내일은 쉬거나 가볍게 움직여요'}`})}
  if(top.length<3&&R.load)top.push({lv:'info',t:`훈련 부하 ${R.load} — 이번 주 진행은 코치 탭에서 볼 수 있어요`});
  if(!top.length)top.push({lv:'info',t:'심박이나 느낀 힘듦(RPE)을 넣으면 이번 운동을 더 자세히 판단해요.'});
- const cut=t=>{t=String(t);const k=t.search(/ — |\(|\. /);return k>18&&k<90?t.slice(0,k):t.length>110?t.slice(0,108)+'…':t};
+ const cut=t=>{t=String(t);const re=/ — |\(|\. /g;let m;while((m=re.exec(t))){if(m.index>12&&m.index<96)return t.slice(0,m.index)}return t.length>110?t.slice(0,108)+'…':t};
  return `<div class="card djmp coach3" id="dCoach"><h3>🗣 이번 운동은<span class="sub"><button class="chip sm" data-act="djump" data-v="dDiag">자세히</button></span></h3>
+ ${V?`<div class="c3-say ${V.lv}">${esc(V.t)}</div>`:''}
+ ${P?`<div class="c3-chk" role="list" aria-label="${esc(P.name)} 목적 체크 ${P.ok}/${P.n}">${P.C.map(c=>`<span role="listitem" class="${c.ok?'y':c.near?'m':'n'}" title="${esc(c.t)}">${c.ok?'✓':c.near?'△':'✗'} ${esc(c.s)}</span>`).join('')}</div>`:''}
  <ul class="clean">${top.map(d=>`<li><span class="k">${{good:'✅',warn:'⚠️',crit:'⛔',info:'•'}[d.lv]}</span><span>${esc(cut(d.t))}</span></li>`).join('')}</ul>
  ${llmReady()?`<button class="btn block" style="margin-top:8px" data-act="djump" data-v="llmCard">✨ AI 코치 피드백 보기</button>`:''}</div>`}
 function dFold(k,html){if(!html)return '';const m=/<h3>([\s\S]*?)(?:<span class="sub"|<\/h3>)/.exec(html);const t=m?m[1].replace(/<[^>]+>/g,'').trim():'자세히';
@@ -5922,7 +6316,7 @@ function specCard(a,R){
  if(bk)h+=`<h4>🚴 사이클</h4><div class="kpis">${kpi(`${bk.avg?r1(bk.avg):'—'}<small>km/h</small>`,'평균 속도')}${kpi(`${bk.max?r1(bk.max):'—'}<small>km/h</small>`,'최고 속도')}${kpi(bk.cad??'—','평균 케이던스','rpm')}${kpi(bk.power?Math.round(bk.power):'—','평균 파워','W')}${kpi(bk.np?Math.round(bk.np):'—','정규화 파워 NP','W')}${kpi(bk.IF?r2(bk.IF):'—','강도계수 IF',S.ftp?`FTP ${S.ftp}W`:'FTP 미입력')}</div>`;
  if(rn)h+=`<h4>🏃 러닝</h4><div class="kpis">${kpi(fmtPace(rn.pace),'평균 페이스','/km')}${kpi(fmtPace(rn.best),'최고 페이스','/km')}${kpi(rn.stride?r2(rn.stride):'—','평균 보폭','m')}${kpi(rn.cad??'—','평균 케이던스','spm')}${kpi(rn.maxCad??'—','최대 케이던스','spm')}${kpi(R.elev?R.elev:'—','상승','m')}</div>`;
  if(R.str){const s=R.str;h+=`<div class="kpis">${kpi(`${nf(s.vol)}<small>kg</small>`,'총 볼륨')}${kpi(`${s.sets}/${s.reps}`,'세트/반복')}${kpi(s.rir!=null?r1(s.rir):'—','평균 RIR',s.rpe?`RPE ${r1(s.rpe)}`:'')}</div>
- <h4>주요 1RM / 강도</h4>${s.ex.map(e=>`<div class="hbar" style="grid-template-columns:96px 1fr 92px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.ex)}</span><span class="t"><i style="width:${clamp(e.int||0,0,100)}%;background:${SP('strength').c}"></i></span><span class="v">${e.int?Math.round(e.int)+'%':'—'} · ${d1(e.orm)}kg</span></div>`).join('')}
+ <h4>주요 1RM / 강도</h4>${s.ex.map(e=>`<div class="hbar" style="grid-template-columns:96px 1fr 92px"><span class="hb-l">${esc(e.ex)}</span><span class="t"><i style="width:${clamp(e.int||0,0,100)}%;background:${SP('strength').c}"></i></span><span class="v">${e.int?Math.round(e.int)+'%':'—'} · ${d1(e.orm)}kg</span></div>`).join('')}
  <div class="small dim">1RM: 입력값 우선, 없으면 Epley 추정 (중량 × (1 + 반복/30))</div>`}
  if(R.cf){const c=R.cf;h+=`<div class="kpis">${kpi(esc(c.format),'WOD 포맷',c.cap?`${Math.round(c.cap/60)}분`:'')}${kpi(c.rounds!=null?`${c.rounds}${c.extra?`<small>+${c.extra}</small>`:''}`:'—','라운드')}${kpi(nf(c.reps),'총 반복')}${kpi(R.spikes??'—','Z5 도달 횟수')}${kpi(R.hsT?`${r1(c.hiMin)}<small>분</small>`:'—','Z4~Z5 시간')}${kpi(R.load,'훈련 부하','TRIMP')}</div>
  ${c.movements.length?`<div class="small mute" style="margin-top:8px">동작: ${c.movements.map(esc).join(' · ')}</div>`:''}`}
@@ -6267,7 +6661,7 @@ function recHTML(){
  <div class="grid2"><div><label class="f">날짜</label><input type="date" id="rDate" value="${ld}"></div><div><label class="f">수면 시간 (h)</label><input id="rSleep" inputmode="decimal" placeholder="7.5"></div></div>
  <label class="f">컨디션</label><div class="row" style="gap:6px" id="rCond">${[1,2,3,4,5].map(n=>`<button class="chip" style="flex:1;justify-content:center" data-act="cond" data-v="${n}">${['😫','😕','😐','🙂','💪'][n-1]} ${n}</button>`).join('')}</div>
  <label class="f">오늘 쓴 장비</label><div class="row wrap" style="gap:6px" id="rGear">${gearList().map(g=>`<button class="chip" data-act="gear" data-v="${esc(g)}">${esc(g)}</button>`).join('')}</div>
- <input id="rGearNote" placeholder="장비 메모 (예: 러닝화 누적 420km, 초크 볼 교체)" style="margin-top:8px">
+ <input id="rGearNote" aria-label="장비 메모 (예: 러닝화 누적 420km, 초크 볼 교체)" placeholder="장비 메모 (예: 러닝화 교체)" style="margin-top:8px">
   <label class="f">컨디션 메모</label><textarea id="rMemo" placeholder="근육통 부위, 식사, 스트레스, 그 밖의 특이 사항…"></textarea>
  <button class="btn pri block" style="margin-top:10px" data-act="recsave">기록 저장</button></div>
  <div class="card"><h3>📚 지난 기록<span class="sub">${hist.length}건</span></h3>${hist.length?hist.map(r=>`<div class="hist"><div class="row sp"><b>${fmtDate(r.date)}</b><button class="iconbtn" style="min-height:40px" data-act="recdel" data-id="${r.id}" aria-label="삭제">🗑</button></div>
@@ -6355,7 +6749,7 @@ function setHTML(){
  else if(e.hrRest==='gap')warn.push(`안정시 심박이 최대 심박과 너무 가까워 <b>${EF.hrRest}bpm</b>으로 낮춰 계산하고 있어요. 두 값을 확인해 주세요.`);
  if(e.sex)warn.push('성별이 비어 있어 훈련 부하를 남성 계수로 계산하고 있어요. 아래에서 골라 주세요.');
  return sportsSetHTML()+readCardHTML()+themeCardHTML()+notiCardSafe()+wxSetHTML()+`<div class="card"><h3>🧍 프로필<span class="sub">비워 둔 칸은 기본값으로 계산</span></h3>
- <label class="f" for="set_name" style="margin-top:0">이름 (선택)</label><input id="set_name" maxlength="30" autocomplete="off" value="${esc(S.name||'')}" placeholder="코치 브리핑과 공유 사진에 표시돼요">
+ <label class="f" for="set_name" style="margin-top:0">이름 (선택)</label><input id="set_name" maxlength="30" autocomplete="off" value="${esc(S.name||'')}" placeholder="브리핑·공유 사진에 표시돼요">
  <label class="f">성별 <span class="dim">(훈련 부하 계수에 쓰여요)</span></label>
  <div class="seg" id="sexSeg" role="group" aria-label="성별" style="margin-bottom:0"><button class="${S.sex==='m'?'on':''}" data-act="sexset" data-v="m" aria-pressed="${S.sex==='m'}">남성</button><button class="${S.sex==='f'?'on':''}" data-act="sexset" data-v="f" aria-pressed="${S.sex==='f'}">여성</button></div>
  <div class="grid2">${f('age','나이','세','numeric')}${f('weight','체중','kg')}${f('hrMax','최대 심박','bpm','numeric')}${f('hrRest','안정시 심박','bpm','numeric')}${f('lthr','젖산역치 심박','bpm','numeric')}${f('vo2max','VO₂max','ml/kg/min')}${f('ftp','FTP','W','numeric')}${f('poolLen','기본 풀 길이','m','numeric')}${d('tpPace','러닝 역치 페이스 (/km)',tp?`자동 ${fmtPace(tp.v)}`:'예: 4:30')}${d('swimCss','수영 CSS (/100m)',css?`자동 ${fmtPace(css.v)}`:'예: 1:55')}${f('riegelExp','Riegel 지수','1.01~1.18')}<div></div></div>
@@ -6521,6 +6915,80 @@ function llmUrl(kind){
  return kind==='models'?base+'/models':base+'/chat/completions'}
  if(!ep)throw new AppErr('cfg',P.t==='azure'?'Azure 배포의 chat/completions 전체 주소를 입력하세요':'프록시 엔드포인트 주소를 입력하세요');
  return safeUrl(ep,'엔드포인트').href}
+/* ── 연결된 모델 이름을 정확히 불러와 보여 주기 ─────────────────────────────
+ 지금까지 화면에 보이던 이름은 ‘설정에 적은 값(비어 있으면 기본값)’이라 실제로 답한 모델과 다를 수 있었습니다
+ (별칭 → 날짜가 붙은 정식 이름, Azure 배포가 정한 모델, 프록시·라우터가 대신 고른 모델 등).
+ ① 응답 본문이 알려 주는 실제 모델 id — Gemini modelVersion · OpenAI 호환/Anthropic/Azure model
+ ② 모델 정보 조회(GET …/models/{id}) · 모델 목록의 표시 이름 — displayName · display_name · name
+ 을 방식·주소·설정 모델별로 기기에 저장해 두고, 화면에는 ‘표시 이름 + 정확한 id’로 보여 줍니다.
+ 정보 조회는 본문 생성이 아니라서 토큰이 들지 않습니다. 저장하는 것은 모델 이름뿐입니다(키·본문은 넣지 않음). */
+let LLM_META=(()=>{const o=store.get(LS.llmMeta,null),ok=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ return {seen:ok(o)&&ok(o.seen)?o.seen:{},names:ok(o)&&ok(o.names)?o.names:{}}})();
+const llmCleanId=v=>{v=typeof v==='string'?v.trim().replace(/^models\//,''):'';return v&&v.length<=120&&!/[\u0000-\u001f<>"]/.test(v)?v:''};
+const llmMetaKey=()=>LLM.provider+'|'+hashStr(String(llmCur().endpoint||'').trim())+'|'+llmModel();
+/* 응답 본문이 알려 준 실제 모델 id(없으면 빈 문자열) */
+function llmRespModel(d){if(!d||typeof d!=='object')return '';
+ return llmCleanId(d.modelVersion)||llmCleanId(d.model)||llmCleanId(d.model_name)||llmCleanId(d.meta&&d.meta.model)||llmCleanId(d.response&&d.response.model)||''}
+function llmMetaSave(){const ks=Object.keys(LLM_META.seen);
+ if(ks.length>40)ks.sort((a,b)=>(LLM_META.seen[a].at||0)-(LLM_META.seen[b].at||0)).slice(0,ks.length-40).forEach(k=>delete LLM_META.seen[k]);
+ store.set(LS.llmMeta,LLM_META)}
+const llmNameOf=id=>{const n=id&&(LLM_META.names[LLM.provider]||{})[id];return typeof n==='string'?n:''};
+function llmNamePut(id,name,keep){id=llmCleanId(id);name=String(name||'').replace(/\s+/g,' ').trim().slice(0,80);if(!id||!name||name.toLowerCase()===id.toLowerCase())return false;
+ const m=LLM_META.names[LLM.provider]||(LLM_META.names[LLM.provider]={});if(m[id]===name)return false;
+ const ks=Object.keys(m);if(ks.length>=400)delete m[ks[0]];m[id]=name;if(!keep)llmMetaSave();return true}
+/* 실제 모델 id를 기록(응답 · 정보 조회). 바뀌었으면 화면의 모델 표시를 다시 그립니다 */
+function llmSeen(id,src){id=llmCleanId(id);if(!id)return false;const k=llmMetaKey(),o=LLM_META.seen[k],ch=!o||o.id!==id;
+ LLM_META.seen[k]={id,at:Date.now(),src:src||'resp'};llmMetaSave();if(ch)llmPaintModel();return ch}
+/* 지금 설정의 모델 정보: cfg = 설정에 적은 이름 · id = 실제 모델 id(확인 전에는 cfg) · name = 표시 이름 · verified = 서비스가 알려 준 값인지 */
+function llmModelInfo(){const P=LLM_PROV[LLM.provider],cfg=llmModel(),m=LLM_META.seen[llmMetaKey()]||null,id=(m&&m.id)||cfg,name=llmNameOf(id)||llmNameOf(cfg)||'';
+ return {prov:P.n.split(' (')[0],t:P.t,cfg,id,name:name&&name.toLowerCase()!==String(id).toLowerCase()?name:'',verified:!!m,at:m?m.at:0,src:m?m.src:''}}
+/* 한 줄 이름. o.id = 그 응답이 알려 준 모델(있으면 그것을 우선) · o.short = 표시 이름만 */
+function llmModelLabel(o){o=o||{};const i=llmModelInfo(),id=llmCleanId(o.id)||i.id;
+ if(!id)return i.t==='proxy'?'프록시가 고른 모델':i.t==='azure'?'Azure 배포 모델':'모델 미지정';
+ const nm=llmNameOf(id)||(!o.id||o.id===i.id?i.name:'');return nm?(o.short?nm:`${nm} (${id})`):id}
+/* 카드 제목 아래에 붙는 모델 표시 띠 */
+function llmBadgeHTML(){if(!llmReady())return '';const i=llmModelInfo();
+ const main=i.name||i.id||(i.t==='proxy'?'프록시가 고르는 모델':i.t==='azure'?'배포에 연결된 모델':'모델 미지정'),sub=i.name&&i.id?i.id:'';
+ const st=i.verified?'✓ 확인됨':i.id?'설정값':'응답 전',tip=i.verified?`${i.src==='resp'?'AI 응답':'모델 정보 조회'}으로 확인한 실제 모델이에요`:'아직 서비스에서 확인하지 못한 이름이에요. 연결 테스트를 하거나 첫 답을 받으면 실제 모델 이름으로 바뀌어요';
+ return `<div class="llm-badge" data-llm-badge title="${esc(tip)}"><span class="lb-prov">${esc(i.prov)}</span><span class="lb-name"><b>${esc(main)}</b>${sub?`<code>${esc(sub)}</code>`:''}</span><span class="lb-st ${i.verified?'ok':''}">${st}</span></div>`}
+function llmPaintModel(){try{document.querySelectorAll('[data-llm-badge]').forEach(el=>{el.outerHTML=llmBadgeHTML()});const n=$('#llmModelNow');if(n)n.innerHTML=llmModelNowHTML();
+ const tm=$('#llmTestModel');if(tm)tm.textContent=llmModelLabel({id:tm.dataset.id||''})}catch(e){}} /* 연결 테스트 결과 줄의 모델 이름도 함께 갱신 */
+/* 설정 카드: 지금 연결된 모델을 자세히 */
+function llmModelNowHTML(){if(!llmReady())return '<span class="dim">키를 넣고 저장하면 연결된 모델의 정확한 이름을 불러와요.</span>';
+ const i=llmModelInfo(),rows=[];
+ if(!i.id)return `<span class="dim">${i.t==='proxy'?'프록시가 모델을 정해요. 연결 테스트를 하면 응답에 담긴 모델 이름을 보여 드려요.':i.t==='azure'?'배포가 모델을 정해요. 연결 테스트를 하면 실제 모델 이름을 보여 드려요.':'모델 이름을 입력하거나 ‘모델 목록’에서 고르세요.'}</span>`;
+ rows.push(`<b>${esc(i.name||i.id)}</b>`);
+ if(i.name)rows.push(`<code class="k">${esc(i.id)}</code>`);
+ if(i.verified&&i.cfg&&i.cfg!==i.id)rows.push(`<span class="dim">설정에 적은 이름 <code class="k">${esc(i.cfg)}</code> → 실제로 답하는 모델</span>`);
+ rows.push(i.verified?`<span class="lvl good">✓ ${i.src==='resp'?'AI 응답으로 확인':'모델 정보로 확인'}</span> <span class="dim">${ago(new Date(i.at).toISOString())}</span>`:'<span class="lvl info">아직 확인 전</span> <span class="dim">‘연결 테스트’를 누르면 실제 모델 이름을 불러와요</span>');
+ return rows.join('<br>')}
+/* 모델 한 개의 정보 조회(표시 이름 · 정식 id). 실패해도 조용히 넘어갑니다 — 표시용 부가 정보라서요 */
+let LLM_INFO_BUSY='',LLM_INFO_P=null;const LLM_INFO_TRIED=new Set();
+function llmFetchModelInfo(force){
+ if(!llmReady())return Promise.resolve(null);const P=LLM_PROV[LLM.provider],key=(llmCur().apiKey||'').trim(),model=llmModel(),mk=llmMetaKey();
+ if(!model||P.t==='proxy'||P.t==='azure'||P.noList)return Promise.resolve(null);
+ if(!key&&!P.nokey)return Promise.resolve(null);
+ if(LLM_INFO_BUSY===mk&&LLM_INFO_P)return LLM_INFO_P; /* 같은 조회가 진행 중이면 그 결과를 함께 기다림(중복 요청 없음) */
+ const had0=LLM_META.seen[mk];
+ if(!force&&(LLM_INFO_TRIED.has(mk)||(had0&&llmNameOf(had0.id))))return Promise.resolve(had0||null); /* 같은 설정은 한 번만 조회(표시 이름을 주지 않는 서비스도 있어요) */
+ LLM_INFO_BUSY=mk;LLM_INFO_TRIED.add(mk);
+ const p=(async()=>{try{
+  /* 이름에 ‘/’가 든 모델(라우터·호스팅 서비스)은 한 개 조회 주소가 서비스마다 달라 목록에서 찾습니다 */
+  if(P.t==='openai'&&model.includes('/')){const ids=await llmListModels().catch(()=>[]);if(llmMetaKey()!==mk)return null;
+   const had=LLM_META.seen[mk];if(ids.includes(model)&&!(had&&had.src==='resp'))llmSeen(model,'info');llmPaintModel();return LLM_META.seen[mk]||null}
+  const res=await netFetch(llmUrl('models').replace(/\?.*$/,'')+'/'+encodeURIComponent(model),{headers:llmHead(key)},15000);let d=null;try{d=await res.json()}catch(e){}
+  if(llmMetaKey()!==mk)return null; /* 그사이 설정이 바뀌었으면 버림 */
+  if(!res.ok||!d||typeof d!=='object')return null;
+  const o=d.data&&typeof d.data==='object'&&!Array.isArray(d.data)?d.data:d;
+  const id=llmCleanId(P.t==='gemini'?o.name:o.id)||model,nm=o.displayName||o.display_name||(P.t!=='gemini'&&typeof o.name==='string'&&o.name!==o.id?o.name:'');
+  llmNamePut(id,nm,true);if(id!==model)llmNamePut(model,nm,true);
+  /* 기다리는 사이 AI 응답이 먼저 와서 더 구체적인 이름을 알게 됐을 수 있어요 — 그 id는 그대로 두고 표시 이름만 보탭니다 */
+  const had=LLM_META.seen[mk];
+  if(had&&had.src==='resp'){if(nm&&!llmNameOf(had.id))llmNamePut(had.id,nm,true);llmMetaSave();llmPaintModel()}
+  else if(!llmSeen(id,'info')){llmMetaSave();llmPaintModel()}
+  return LLM_META.seen[mk]||null}
+ catch(e){return null}finally{if(LLM_INFO_BUSY===mk){LLM_INFO_BUSY='';LLM_INFO_P=null}}})();
+ LLM_INFO_P=p;return p}
 /* 여러 서비스의 응답 모양에서 본문 글자를 꺼냅니다 */
 function llmText(d){
  if(typeof d==='string')return d;
@@ -6567,7 +7035,7 @@ async function callLLM(sys,user,opt){
  const once=async()=>{
  if(pt==='proxy'){
  const d=await llmPost(llmUrl('chat'),key?{Authorization:/^[A-Za-z]+\s+\S/.test(key)?key:'Bearer '+key}:{},{system:sys,prompt:user,messages:[{role:'system',content:sys},{role:'user',content:user}],model:model||undefined,temperature:0.4,max_tokens:vis},key);
- const t=llmText(d).trim();if(!t)throw new AppErr('format','프록시 응답에서 본문을 찾지 못했어요 ({"text":"…"} 형식을 권장)');return {text:t,usage:llmUsage(d)}}
+ const t=llmText(d).trim();if(!t)throw new AppErr('format','프록시 응답에서 본문을 찾지 못했어요 ({"text":"…"} 형식을 권장)');return {text:t,usage:llmUsage(d),model:llmRespModel(d)}}
  if(!key&&!P.nokey)throw new AppErr('cfg','API 키를 입력하세요');
  if(!model&&pt!=='azure')throw new AppErr('cfg','모델 이름을 입력하거나 ‘모델 목록’에서 고르세요');
  if(pt==='anthropic'){
@@ -6575,7 +7043,7 @@ async function callLLM(sys,user,opt){
  let d;try{d=await llmPost(llmUrl('chat'),llmHead(key),body,key)}
  catch(e){if(e.status===400&&/temperature/i.test(e.message)){delete body.temperature;d=await llmPost(llmUrl('chat'),llmHead(key),body,key)}else throw e}
  const tx=llmText(d).trim();if(!tx)throw new AppErr('format',d&&d.stop_reason==='refusal'?'모델이 답변을 거절했어요':'응답이 비어 있어요',{usage:llmUsage(d)});
- return {text:tx,cut:d.stop_reason==='max_tokens',usage:llmUsage(d)}}
+ return {text:tx,cut:d.stop_reason==='max_tokens',usage:llmUsage(d),model:llmRespModel(d)}}
  if(pt==='gemini'){
  /* 출력 한도(maxOutputTokens)에는 생각 토큰이 포함됩니다. 한도 = 보이는 글 + 생각 허용량으로 묶어, 생각이 길어져도 정해 둔 만큼만 씁니다. */
  const g4=/gemini-(?:[4-9]|\d\d)|hydrogen|neon|carbon|argon/i.test(model);
@@ -6594,7 +7062,7 @@ async function callLLM(sys,user,opt){
  if(!t){
  if(fr==='MAX_TOKENS')throw new AppErr('budget',`모델이 ‘생각’에 출력 한도를 다 써서 답이 비었어요${usage&&usage.think?` (생각 ${nf(usage.think)}토큰)`:''}. 비용이 더 늘지 않게 자동으로 다시 보내지 않았어요. 설정 → AI 코치에서 절약 모델(gemini-3.5-flash-lite)로 바꾸면 해결돼요.`,{usage});
  throw new AppErr('format',fr&&fr!=='STOP'?`응답이 비어 있어요 (종료 사유: ${fr})`:'응답이 비어 있어요',{usage})}
- return {text:t,cut:fr==='MAX_TOKENS'||fr==='CONTINUATION',usage,level:tk?(tk.thinkingLevel||'off'):''}}
+ return {text:t,cut:fr==='MAX_TOKENS'||fr==='CONTINUATION',usage,level:tk?(tk.thinkingLevel||'off'):'',model:llmRespModel(d)}}
  /* OpenAI 호환(Azure 포함) */
  const body={messages:[{role:'system',content:sys},{role:'user',content:IMG.length?[{type:'text',text:user},...IMG.map(i=>({type:'image_url',image_url:{url:`data:${i.mime};base64,${i.data}`}}))]:user}],temperature:0.4};if(model)body.model=model;
  let d;
@@ -6602,12 +7070,15 @@ async function callLLM(sys,user,opt){
  catch(e){if(e.status===400&&/temperature|unsupported|not support/i.test(e.message)){delete body.temperature;d=await llmPost(llmUrl('chat'),llmHead(key),body,key)}else throw e} /* temperature를 받지 않는 모델 */
  const ch=d.choices&&d.choices[0],t=llmText(d).trim();
  if(!t){const rf=ch&&ch.message&&ch.message.refusal;throw new AppErr(rf?'blocked':'format',rf?'모델이 답변을 거절했어요: '+String(rf).slice(0,120):'응답이 비어 있어요')}
- return {text:t,cut:!!(ch&&ch.finish_reason==='length'),usage:llmUsage(d)}};
+ return {text:t,cut:!!(ch&&ch.finish_reason==='length'),usage:llmUsage(d),model:llmRespModel(d)}};
  const run=async()=>{try{return await once()}
  catch(e){if(e instanceof AppErr&&e.kind==='http'&&(e.status===503||e.status===529)){await new Promise(r=>setTimeout(r,1500));return once()}
   if(e instanceof AppErr&&imgErr(e)){IMG=[];VID=null;noImg=true;return once()} /* 이미지를 못 받는 모델: 지표 글만 다시 보내요 */
   throw e}}; /* 일시 과부하는 한 번만 재시도 */
- try{const r=await run();llmTally(r.usage,chars);if(noImg)r.noImg=true;return r}
+ try{const r=await run();llmTally(r.usage,chars);if(noImg)r.noImg=true;
+  if(r.model)llmSeen(r.model,'resp');r.label=llmModelLabel({id:r.model}); /* 이 답을 쓴 실제 모델 이름 */
+  if(!llmNameOf(r.model||llmModel()))llmFetchModelInfo().catch(()=>{}); /* 표시 이름을 아직 모르면 뒤에서 한 번 조회(토큰 0) */
+  return r}
  catch(e){if(e&&e.usage)llmTally(e.usage,chars);throw e} /* 답이 비어도 쓴 토큰은 집계 */
 }
 /* 쓸 수 있는 모델 이름 목록 (입력 칸의 자동 완성에 채움) */
@@ -6619,8 +7090,10 @@ async function llmListModels(){
  let d=null;try{d=await res.json()}catch(e){}
  if(!res.ok)throw llmHttpErr(res.status,d,key);
  let ids=[];
- if(P.t==='gemini')ids=asArr(d&&d.models).filter(m=>!m.supportedGenerationMethods||m.supportedGenerationMethods.includes('generateContent')).map(m=>String(m.name||'').replace(/^models\//,''));
- else ids=asArr(d&&d.data).map(m=>String(m.id||''));
+ if(P.t==='gemini'){const L=asArr(d&&d.models).filter(m=>!m.supportedGenerationMethods||m.supportedGenerationMethods.includes('generateContent'));
+  ids=L.map(m=>String(m.name||'').replace(/^models\//,''));L.forEach(m=>llmNamePut(m.name,m.displayName,true))}
+ else{const L=asArr(d&&(d.data||d.models));ids=L.map(m=>String(m.id||m.name||''));L.forEach(m=>llmNamePut(m.id||m.name,m.display_name||m.displayName||(m.id&&typeof m.name==='string'?m.name:''),true))}
+ llmMetaSave(); /* 목록에 딸려 온 표시 이름(예: “Claude Haiku …”, “Gemini … Flash”)을 저장해 두고 화면에 씁니다 */
  ids=ids.filter(x=>x&&x.length<80&&!/embed|tts|whisper|audio|image|imagen|veo|moderation|transcri|realtime|dall|aqa/i.test(x)).sort();
  return ids}
 
@@ -6715,10 +7188,11 @@ function buildLocalCoachReview(a,R,question){
  const ldLbl=ls.acwr!=null?(ls.acwr>1.5?'최근 부하 급증':ls.acwr>1.3?'부하 높음':ls.acwr<0.8?'부하 낮음':'부하 적정'):'부하 비교 기록 부족(28일 미만)',
   ldTxt=`${ldLbl} — 7일 부하 ${Math.round(ls.last7)}(지난주 ${Math.round(ls.prev7)})${ls.acwr!=null?`, 단기·장기 부하 비율 ${r2(ls.acwr)}`:''}${ls.hardH!=null?`, 마지막 고강도 뒤 ${Math.round(ls.hardH)}시간`:''}`;
  lines.push(question?`[질문 답변 · 내장 분석 기반] "${question}"`:`[코치 브리핑 · ${SP(a.sport).n}] ${a.name}`);
+ try{const W=wtOf(a,R),P=fbPurpose(a,R,W),V=fbVerdict(a,R,W,P,diags);if(V)lines.push('총평: '+V.t);if(P)lines.push(`목적 체크 ${P.ok}/${P.n}: `+P.C.map(c=>`${c.ok?'✔':c.near?'△':'✘'} ${c.s}`).join(' · '))}catch(e){}
  lines.push('');
  lines.push(`1. 세션 요약: 거리 ${R.dist?km(R.dist)+'km':'—'}, 시간 ${fmtDur(R.dur)}, 평균/최대 심박 ${R.avgHr||'—'}/${R.maxHr||'—'}bpm (여유심박의 ${Math.round(R.hrr*100)}%), 훈련 부하 TRIMP ${R.load}${R.kind?`, ${KIND[R.kind]} 세션`:''}.`);
  if(R.drift)lines.push(`2. 후반 효율/심박: ${R.drift.type==='pa'?'페이스:심박 디커플링':'심박 표류'} ${R.drift.pct}% (${R.drift.hr1}→${R.drift.hr2}bpm) — ${R.drift.st}.`);
- if(diags.length){lines.push('3. 핵심 포인트:');diags.filter(d=>d.lv!=='info').concat(diags.filter(d=>d.lv==='info')).slice(0,4).forEach(d=>lines.push(` - ${d.t}`))}
+ if(diags.length){lines.push('3. 핵심 포인트:');fbTop(diags,4).forEach(d=>lines.push(` - ${d.t}`))}
  if(rx.length){lines.push('4. 다음 조정:');rx.slice(0,3).forEach(x=>lines.push(` - ${x}`))}
  lines.push(`5. 훈련 부하(운동 기록 기준): ${ldTxt}.`);
  if(question){
@@ -6731,7 +7205,8 @@ function buildLocalCoachReview(a,R,question){
 }
 function llmCardHTML(){
  const ready=llmReady();
- return `<div class="card" id="llmCard"><h3>✨ AI 코치 피드백<span class="sub">${ready?esc(LLM_PROV[LLM.provider].n.split(' (')[0])+(llmModel()?' · '+esc(llmModel()):''):'내장 분석'}</span></h3>
+ return `<div class="card" id="llmCard"><h3>✨ AI 코치 피드백<span class="sub">${ready?'외부 AI':'내장 분석'}</span></h3>
+ ${llmBadgeHTML()}
  <div class="small mute">${ready?'버튼을 누를 때만 이 세션의 요약 수치를 외부 AI에 보내요. 같은 질문은 저장해 둔 답을 다시 보여 줘서 토큰을 쓰지 않아요.':'외부 AI를 연결하지 않아도 내장 코치 분석이 바로 동작해요. 설정에서 키를 연결하면 더 자세한 코멘트와 자유 질문을 쓸 수 있어요.'}</div>
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="llmcoach">✨ 피드백 받기</button><button class="btn" data-act="llmask">💬 질문하기</button></div>
  <div id="llmCoachOut" style="margin-top:10px" role="status" aria-live="polite"></div>
@@ -6746,16 +7221,17 @@ function llmSetCardHTML(){
  const p=LLM.provider,c=llmCur(),P=LLM_PROV[p],heavy=P.t==='gemini'&&GEM_NO_MIN.test(llmModel()),ln=llmLen();
  return `<div class="card" id="llmSet"><h3>✨ AI 코치 (외부 LLM 연동)</h3>
  <div class="small dim" style="margin-bottom:8px">Gemini·OpenAI·Claude를 비롯해 OpenAI 호환 방식을 쓰는 AI 서비스와 내 컴퓨터의 모델(Ollama·LM Studio)을 쓸 수 있어요. 버튼을 누를 때만 요약 수치를 보내고, GPS 좌표는 보내지 않아요. 키는 ‘이 기기에 키 저장’을 켰을 때만 기기에 남습니다. 브라우저에서 직접 부르면 키가 이 기기에 있게 되므로, 사용 한도를 낮게 건 전용 키를 쓰세요.</div>
- <div class="grid2">
+ <div class="llm-pm">
  <div><label class="f" for="llmProv">방식</label><select id="llmProv">${LLM_GRP.map(([g,gl])=>`<optgroup label="${gl}">${Object.keys(LLM_PROV).filter(k=>LLM_PROV[k].g===g).map(k=>`<option value="${k}" ${p===k?'selected':''}>${esc(LLM_PROV[k].n)}</option>`).join('')}</optgroup>`).join('')}</select></div>
- <div><label class="f" for="llmModel">모델 이름</label><input id="llmModel" list="llmModels" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.model)}" placeholder="${P.model?esc(P.model):P.t==='proxy'?'프록시가 정함(선택)':P.t==='azure'?'배포가 정함(비워 두기)':'‘모델 목록’에서 선택'}"><datalist id="llmModels"></datalist></div>
+ <div><label class="f" for="llmModel">모델 이름 (id)</label><input id="llmModel" list="llmModels" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.model)}" placeholder="${P.model?esc(P.model):P.t==='proxy'?'프록시가 정함(선택)':P.t==='azure'?'배포가 정함(비워 두기)':'‘모델 목록’에서 선택'}"><datalist id="llmModels"></datalist></div>
  </div>
+ <div class="llm-now small" id="llmModelNow" role="status" aria-live="polite">${llmModelNowHTML()}</div>
  ${P.hint?`<div class="small dim" style="margin-top:6px">ℹ️ ${esc(P.hint)}</div>`:''}
  ${P.picks?`<div class="row wrap" style="gap:6px;margin-top:8px" role="group" aria-label="모델 빠른 선택">${P.picks.map(([m,l])=>`<button class="chip ${llmModel()===m?'on':''}" style="min-height:36px;font-size:12.5px;padding:0 11px" data-act="llmpick" data-v="${m}">${l}</button>`).join('')}</div>`:''}
  ${P.t==='gemini'?`<div class="row wrap" style="gap:6px;margin-top:8px" role="group" aria-label="모델 빠른 선택">${[['gemini-3.5-flash-lite','절약 (권장)'],['gemini-3.1-flash-lite','최저가'],['gemini-3.6-flash','균형'],['gemini-4-hydrogen','고품질']].map(([m,l])=>`<button class="chip ${llmModel()===m?'on':''}" style="min-height:36px;font-size:12.5px;padding:0 11px" data-act="llmpick" data-v="${m}">${l}</button>`).join('')}</div>
  ${heavy?`<div class="note" role="status" style="margin:8px 0 0"><span class="grow">⚠️ <b>${esc(llmModel())}</b>은 생각을 ‘최소’로 내릴 수 없는 모델이에요. 요청마다 생각 토큰이 수천 개 더 들 수 있어요.</span><button class="chip" style="min-height:36px" data-act="llmsaver">절약 모델로</button></div>`:''}`:''}
  <label class="f" for="llmEp">엔드포인트 URL</label><input id="llmEp" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.endpoint)}" placeholder="${esc(P.ep)}">
- <label class="f" for="llmKey">${P.t==='proxy'?'프록시 토큰':P.nokey?'API 키 (선택)':'API 키'}</label><input id="llmKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${c.apiKey?'입력돼 있음 — 바꾸려면 새 값을 붙여넣기':esc(P.key)}">${P.t==='gemini'?guideHTML('gemini',!c.apiKey):''}
+ <label class="f" for="llmKey">${P.t==='proxy'?'프록시 토큰':P.nokey?'API 키 (선택)':'API 키'}</label><input id="llmKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${c.apiKey?'저장됨 · 바꾸려면 새 값 붙여넣기':esc(P.key)}">${P.t==='gemini'?guideHTML('gemini',!c.apiKey):''}
  <div class="grid2">
  ${P.t==='gemini'?`<div><label class="f" for="llmThink">생각(추론) 수준</label><select id="llmThink">${[['min','최소 (권장)'],['low','낮음'],['medium','보통'],['high','높음'],['auto','모델 기본값']].map(([v,l])=>`<option value="${v}" ${(LLM.think||'min')===v?'selected':''}>${l}</option>`).join('')}</select></div>`:''}
  <div><label class="f" for="llmLen">답변 길이</label><select id="llmLen">${Object.keys(LLM_LEN).map(k=>`<option value="${k}" ${(LLM.len||'m')===k?'selected':''}>${LLM_LEN[k][2]} (${LLM_LEN[k][0]}~${LLM_LEN[k][1]}자)</option>`).join('')}</select></div>
@@ -6765,7 +7241,7 @@ function llmSetCardHTML(){
  <select id="llmConfirm"><option value="media" ${(LLM.confirmMode||'media')==='media'?'selected':''}>사진·영상 첨부 시에만 확인 (권장)</option><option value="always" ${LLM.confirmMode==='always'?'selected':''}>매번 확인 팝업 띄우기</option><option value="never" ${LLM.confirmMode==='never'?'selected':''}>확인 팝업 끄기</option></select>
  <label class="check"><input type="checkbox" id="llmSaveKey" ${LLM.saveKey?'checked':''}> <span>이 기기에 키 저장 <span class="dim small">(끄면 앱을 닫을 때 지워져요)</span></span></label>
  <label class="check"><input type="checkbox" id="llmSendName" ${LLM.sendName?'checked':''}> <span>세션 이름도 함께 보내기</span></label>
- <label class="f" for="llmFocus">기본 코칭 초점 (선택)</label><input id="llmFocus" maxlength="200" value="${esc(LLM.focus)}" placeholder="예: 올림픽 코스 첫 완주, 후반 러닝 페이스 유지">
+ <label class="f" for="llmFocus">기본 코칭 초점 (선택)</label><input id="llmFocus" maxlength="200" value="${esc(LLM.focus)}" placeholder="예: 후반 러닝 페이스 유지">
  <label class="f" for="llmMem">🧠 장기 코칭 메모리 (활동·건강 AI에 공통 반영, 200자)</label><textarea id="llmMem" maxlength="200" style="min-height:66px" placeholder="예: 좌측 무릎 외측 통증 이력, 주 4회 훈련, 10월 서울마라톤 Sub-4 목표">${esc(LLM.memory||'')}</textarea>
  <div class="btns" style="margin-top:12px"><button class="btn pri" data-act="llmsave">저장</button><button class="btn" data-act="llmtest">연결 테스트</button></div>
  <div class="btns" style="margin-top:8px"><button class="btn ghost" data-act="llmmodels" ${P.t==='proxy'||P.t==='azure'||P.noList?'disabled':''}>모델 목록</button><button class="btn ghost danger" data-act="llmkeyclr">키 지우기</button></div>
@@ -6777,7 +7253,7 @@ function llmReadForm(){
  if(!$('#llmSet'))return;
  const c=llmCur(),k=$('#llmKey').value.trim();
  c.model=$('#llmModel').value.trim().slice(0,80);c.endpoint=$('#llmEp').value.trim();
- if(k){c.apiKey=k;$('#llmKey').value='';$('#llmKey').placeholder='입력돼 있음 — 바꾸려면 새 값을 붙여넣기'}
+ if(k){c.apiKey=k;$('#llmKey').value='';$('#llmKey').placeholder='저장됨 · 바꾸려면 새 값 붙여넣기'}
  {const th=$('#llmThink');if(th)LLM.think=th.value}
  {const ln=$('#llmLen');if(ln&&LLM_LEN[ln.value])LLM.len=ln.value}
  {const cm=$('#llmConfirm');if(cm&&['media','always','never'].includes(cm.value))LLM.confirmMode=cm.value}
@@ -6787,7 +7263,7 @@ function llmReadForm(){
 function llmShow(box,title,text,meta,lv,extra){
  if(!box)return;
  box.innerHTML=`<div class="card" style="margin:0;background:var(--card2)">
- <div class="row" style="justify-content:space-between;margin-bottom:6px;gap:8px"><b style="font-size:13px;min-width:0;overflow-wrap:anywhere">${esc(title)}</b><span class="small mute" style="flex:none;text-align:right">${esc(meta||'')}</span></div>
+ <div class="ai-head"><b>${esc(title)}</b>${meta?`<span class="small mute">${esc(meta)}</span>`:''}</div>
  ${lv?`<div style="margin-bottom:8px"><span class="lvl ${lv.c}">${esc(lv.t)}</span></div>`:''}
  <pre class="rep" style="font-size:13px;line-height:1.6;margin:0;background:transparent;padding:0" id="llmTxt">${esc(text)}</pre>
  ${extra&&extra.use?`<div class="small dim" style="margin-top:6px">${esc(extra.use)}</div>`:''}
@@ -6811,8 +7287,8 @@ async function runLLMFeedback(actId,question,fresh,att){
  const {sys,user}=buildLLMPrompt(a,R,question,att);
  const r=await callLLM(sys,user,{chars:llmLen()[0],images:att?att.images:null,video:att?att.video:null,noVision:noVis});
  const txt=(r.noImg?'(지금 모델은 이미지를 받지 못해 사진·프레임은 빼고 지표 표만 보냈어요.)\n\n':'')+r.text+(r.cut?'\n\n(답변이 길이 제한으로 잘렸어요. 설정에서 답변 길이를 늘릴 수 있어요.)':'');
- pcPut(ck,txt,tokLine(r.usage));
- if(UI.detail===actId)llmShow($('#llmCoachOut'),title,txt,`${llmModel()||'프록시'} · ${r1((performance.now()-t0)/1000)}초`,null,{use:tokLine(r.usage)});
+ pcPut(ck,txt,[r.label,tokLine(r.usage)].filter(Boolean).join(' · '));
+ if(UI.detail===actId)llmShow($('#llmCoachOut'),title,txt,`${r.label||llmModelLabel()} · ${r1((performance.now()-t0)/1000)}초`,null,{use:tokLine(r.usage)});
  }catch(e){
  const err=e instanceof AppErr?e:new AppErr('bug',String(e&&e.message||e));
  if(UI.detail!==actId)return;
@@ -6835,10 +7311,10 @@ function llmAskSheet(){
 function addForm(initialSport){
  const now=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
  openSheet(`<h2>✍️ 새 운동 기록</h2>
- <label class="f">종목</label><select id="fSport">${['tri','swim','bike','run','hike','walk','soccer','strength','crossfit','climb','other'].map(k=>`<option value="${k}">${SP(k).i} ${SP(k).n}</option>`).join('')}</select>
+ <div class="grid2 g21"><div><label class="f">종목</label><select id="fSport">${['tri','swim','bike','run','hike','walk','soccer','strength','crossfit','climb','other'].map(k=>`<option value="${k}">${SP(k).i} ${SP(k).n}</option>`).join('')}</select></div><div><label class="f">장소</label><select id="fIndoor"><option value="0">야외</option><option value="1">실내</option></select></div></div>
  <label class="f">이름</label><input id="fName" placeholder="예: 화요일 인터벌 · NRC 러닝">
- <div class="grid2"><div><label class="f">일시</label><input id="fDate" type="datetime-local" value="${now}"></div><div><label class="f">장소</label><select id="fIndoor"><option value="0">야외</option><option value="1">실내</option></select></div>
- <div><label class="f">거리 (km)</label><input id="fDist" inputmode="decimal" placeholder="10"></div><div><label class="f">운동 시간 (필수)</label><input id="fDur" inputmode="text" placeholder="47:30 또는 4730"></div>
+ <label class="f">일시</label><input id="fDate" type="datetime-local" value="${now}">
+ <div class="grid2"><div><label class="f">거리 (km)</label><input id="fDist" inputmode="decimal" placeholder="10"></div><div><label class="f">운동 시간 (필수)</label><input id="fDur" inputmode="text" placeholder="47:30"></div>
  <div><label class="f">평균 심박</label><input id="fAvg" inputmode="numeric" placeholder="155"></div><div><label class="f">최대 심박</label><input id="fMax" inputmode="numeric" placeholder="178"></div>
  <div><label class="f">칼로리 (선택)</label><input id="fKcal" inputmode="numeric" placeholder="자동 추정"></div><div><label class="f">RPE (1~10)</label><input id="fRpe" inputmode="numeric" placeholder="7"></div>
  <div><label class="f">유산소 TE (기기 값·참고용)</label><input id="fAte" inputmode="decimal"></div><div><label class="f">무산소 TE (기기 값·참고용)</label><input id="fNte" inputmode="decimal"></div></div>
@@ -7200,23 +7676,26 @@ document.addEventListener('click',e=>{
  if(act==='llmstop'){if(LLM_CTL&&LLM_CTL.ctl)LLM_CTL.ctl.abort();return}
  if(act==='llmcopy'){const x=$('#llmTxt');if(x)copyText(x.textContent).then(ok=>toast(ok?'📋 복사했어요':'복사 실패'));return}
  if(act==='gollm'){dGo('llm');return}
- if(act==='llmsave'){llmReadForm();renderManage();toast(LLM.saveKey?'AI 설정과 키를 이 기기에 저장했어요':'AI 설정을 적용했어요 (키는 기기에 저장하지 않음)');return}
+ if(act==='llmsave'){llmReadForm();renderManage();toast(LLM.saveKey?'AI 설정과 키를 이 기기에 저장했어요':'AI 설정을 적용했어요 (키는 기기에 저장하지 않음)');
+  if(llmReady())llmFetchModelInfo(true).then(m=>{if(m&&m.id&&UI.tab==='manage')toast(`연결된 모델: ${llmModelLabel()}`,3600)}).catch(()=>{}); /* 연결한 모델의 정확한 이름을 불러와 표시 */
+  return}
  if(act==='llmtest'){
  llmReadForm();if(LLM_BUSY){toast('이미 요청하고 있어요');return}
  LLM_BUSY=true;LLM_CTL={ctl:null};const t0=performance.now(),put=h=>{const o=$('#llmTestOut');if(o)o.innerHTML=h};
  put('<span class="spin"></span> 연결을 확인하는 중…');
  callLLM('연결 확인용 요청입니다. 다른 말 없이 OK 한 단어만 답하세요.','OK',{chars:20})
- .then(r=>{put(`<span class="lvl good">✅ 연결 성공</span> ${esc(llmModel()||LLM_PROV[LLM.provider].n)} · ${r1((performance.now()-t0)/1000)}초 · 응답 “${esc(r.text.slice(0,40))}”${r.usage?` · ${esc(tokLine(r.usage))}`:''}${r.usage&&r.usage.think>200?' <span class="lvl warn">⚠️ 한 단어 답에도 생각 토큰이 많이 들었어요. 절약 모델을 권해요.</span>':''}`);const ub=$('#llmUseBox .grow');if(ub)ub.innerHTML=llmUseHTML()})
+ .then(r=>{llmFetchModelInfo(true).then(()=>{const e=$('#llmTestModel');if(e)e.textContent=llmModelLabel({id:r.model})}).catch(()=>{});
+ put(`<span class="lvl good">✅ 연결 성공</span> <b id="llmTestModel" data-id="${esc(r.model||'')}">${esc(r.label||llmModelLabel())}</b>${r.model?'':' <span class="dim">(응답에 모델 이름이 없어 설정값으로 표시)</span>'} · ${r1((performance.now()-t0)/1000)}초 · 응답 “${esc(r.text.slice(0,40))}”${r.usage?` · ${esc(tokLine(r.usage))}`:''}${r.usage&&r.usage.think>200?' <span class="lvl warn">⚠️ 한 단어 답에도 생각 토큰이 많이 들었어요. 절약 모델을 권해요.</span>':''}`);const ub=$('#llmUseBox .grow');if(ub)ub.innerHTML=llmUseHTML()})
  .catch(err=>put(`<span class="lvl crit">⛔ 실패</span> ${esc(err.kind==='net'?(NATIVE?'서버에 닿지 못했어요. 주소와 인터넷 연결을 확인해 주세요.':'서버에 닿지 못했거나 브라우저의 교차 출처(CORS) 규칙에 막혔어요. 주소를 확인하거나 개인 프록시를 쓰세요.'):err.message)}`))
  .finally(()=>{LLM_BUSY=false;LLM_CTL=null});
  return}
  if(act==='llmmodels'){
  llmReadForm();const put=h=>{const o=$('#llmTestOut');if(o)o.innerHTML=h};put('<span class="spin"></span> 모델 목록을 불러오는 중…');
- llmListModels().then(ids=>{const dl=$('#llmModels');if(dl)dl.innerHTML=ids.map(x=>`<option value="${esc(x)}">`).join('');
- put(ids.length?`<span class="lvl good">✅ 모델 ${ids.length}개</span> 아래에서 고르거나 모델 이름 칸에 직접 입력하세요.<div class="row wrap" style="gap:6px;margin-top:8px">${ids.slice(0,14).map(x=>`<button class="chip" style="min-height:34px;font-size:12.5px" data-act="llmpick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:'<span class="lvl warn">⚠️ 쓸 수 있는 모델을 찾지 못했어요</span>')})
+ llmListModels().then(ids=>{const dl=$('#llmModels');if(dl)dl.innerHTML=ids.map(x=>`<option value="${esc(x)}"${llmNameOf(x)?` label="${esc(llmNameOf(x))}"`:''}>`).join('');llmPaintModel();
+ put(ids.length?`<span class="lvl good">✅ 모델 ${ids.length}개</span> 아래에서 고르거나 모델 이름 칸에 직접 입력하세요.<div class="row wrap" style="gap:6px;margin-top:8px">${ids.slice(0,14).map(x=>`<button class="chip mchip" style="min-height:34px;font-size:12.5px" data-act="llmpick" data-v="${esc(x)}" title="${esc(llmNameOf(x)||x)}"><span class="ell">${esc(llmNameOf(x)||x)}</span></button>`).join('')}</div>${ids.length>14?`<div class="small dim" style="margin-top:6px">나머지 ${ids.length-14}개는 모델 이름 칸에 글자를 넣으면 자동 완성으로 나와요.</div>`:''}`:'<span class="lvl warn">⚠️ 쓸 수 있는 모델을 찾지 못했어요</span>')})
  .catch(err=>put(`<span class="lvl crit">⛔ 실패</span> ${esc(err.kind==='net'?(NATIVE?'서버에 닿지 못했어요. 인터넷 연결과 키를 확인해 주세요.':'서버에 닿지 못했거나 브라우저의 교차 출처(CORS) 규칙에 막혔어요.'):err.message)}`));
  return}
- if(act==='llmpick'){const m=$('#llmModel');if(m){m.value=v;llmReadForm();renderManage();toast(`모델: ${v}`)}return}
+ if(act==='llmpick'){const m=$('#llmModel');if(m){m.value=v;llmReadForm();renderManage();toast(`모델: ${llmModelLabel()}`);if(llmReady())llmFetchModelInfo().catch(()=>{})}return}
  if(act==='llmsaver'){llmReadForm();if(LLM.provider==='gemini'){llmCur().model='gemini-3.5-flash-lite';LLM.think='min';llmSave();renderManage();toast('절약 모델(gemini-3.5-flash-lite) · 생각 최소로 바꿨어요',3000)}return}
  if(act==='llmpcclr'){LLM_PC=[];store.del(LS.llmCache);renderManage();toast('저장해 둔 AI 답을 지웠어요');return}
  if(act==='llmkeyclr'){llmCur().apiKey='';llmSave();LLM_CACHE.clear();renderManage();toast('이 방식의 키를 지웠어요');return}
@@ -7748,16 +8227,24 @@ function lpFit(ov){
    평소 크기에서 들어가는 칸은 그대로 두고, 강도 막대(.split) 라벨은 안 들어가면 숨겨요.
 ============================================================ */
 const FIT_SEL='.kpi b,.lp-st b';
+/* scrollWidth·clientWidth는 정수로 반올림돼서, 글자가 칸보다 0.x px만 길어도 ‘같다’고 나오고 화면에는 ‘…’이 남아요.
+   그래서 글자 폭과 칸 안쪽 폭을 소수점까지 재서(Range · getBoundingClientRect) 비교해요. [글자 폭, 칸 안쪽 폭] */
+function fitMeasure(el){
+ const b=el.getBoundingClientRect();if(!b.width)return [0,0];
+ const cs=getComputedStyle(el),bw=b.width-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0)-(parseFloat(cs.borderLeftWidth)||0)-(parseFloat(cs.borderRightWidth)||0);
+ let tw=0;try{const rg=document.createRange();rg.selectNodeContents(el);tw=rg.getBoundingClientRect().width}catch(e){tw=el.scrollWidth}
+ return [tw,bw]}
+const FIT_GAP=.4; /* 글자와 칸 끝 사이에 남길 최소 여유(px) */
 function fitOne(el){
  /* 움직임 줄이기 설정의 짧은 전환 효과가 끼면 줄인 크기를 바로 못 읽어서, 맞추는 칸은 전환 효과를 꺼 둬요. */
  const kids=[el,...el.querySelectorAll('small,b')];kids.forEach(x=>{x.style.setProperty('transition','none','important');x.style.fontSize=''});
- const w=el.clientWidth;if(!w)return;let sw=el.scrollWidth;if(sw<=w+.5)return;
+ let [tw,bw]=fitMeasure(el);if(!bw||tw<=bw-FIT_GAP)return;
  const base=kids.map(x=>parseFloat(getComputedStyle(x).fontSize)||0);let r=1;
- for(let i=0;i<6&&sw>w+.5&&r>.6;i++){r=Math.max(.6,r*Math.min(.97,w/sw));kids.forEach((x,j)=>{x.style.fontSize=(base[j]*r).toFixed(2)+'px'});sw=el.scrollWidth}}
+ for(let i=0;i<7&&tw>bw-FIT_GAP&&r>.6;i++){r=Math.max(.6,r*Math.min(.97,(bw-FIT_GAP-.3)/tw));kids.forEach((x,j)=>{x.style.fontSize=(base[j]*r).toFixed(2)+'px'});tw=fitMeasure(el)[0]}}
 function fitTxt(){
  /* 먼저 읽기만 해서 넘치거나 이미 줄여 둔 칸만 고르고, 그 칸만 다시 맞춰요(화면이 느려지지 않게). */
  const els=[...document.querySelectorAll(FIT_SEL)].filter(el=>!(el.parentElement&&el.parentElement.closest(FIT_SEL)));
- const need=els.filter(el=>el.style.fontSize||el.scrollWidth>el.clientWidth+.5);
+ const need=els.filter(el=>{if(el.style.fontSize)return true;const [tw,bw]=fitMeasure(el);return bw>0&&tw>bw-FIT_GAP});
  need.forEach(el=>{try{fitOne(el)}catch(e){}});
  const sp=[...document.querySelectorAll('.split i')].filter(el=>el.textContent.trim());sp.forEach(el=>{el.style.setProperty('transition','none','important');el.classList.remove('cut');el.style.fontSize=''});
  const big=sp.filter(el=>el.scrollWidth>el.clientWidth+.5).map(el=>[el,el.clientWidth/el.scrollWidth,parseFloat(getComputedStyle(el).fontSize)]);
@@ -7865,13 +8352,13 @@ function llmVisionGuess(){const p=LLM.provider,m=(llmModel()||'').toLowerCase();
 /* 보내기 직전 첨부를 모읍니다. 건강 탭에는 쓰지 않아요. */
 function attPayload(id){if(ATT.id!==id||(!ATT.items.length&&!(ATT.clipOn&&ATT.clip&&ATT.clip.ready)))return null;
  const imgs=[],txt=[],names=[];
- ATT.items.forEach(x=>{if(x.k==='pose'){txt.push(poseTable(x.res));names.push('영상 자세 분석')}else names.push('사진');x.imgs.forEach(i=>imgs.push(i))});
+ ATT.items.forEach(x=>{if(x.k==='pose'){txt.push(poseTable(x.res));names.push(x.name||'영상 자세 분석')}else names.push('사진');x.imgs.forEach(i=>imgs.push(i))});
  const photos=ATT.items.filter(x=>x.k==='photo').length;if(photos)txt.push(`[첨부 사진] ${photos}장 (긴 변 768px로 줄임)`);
  const video=ATT.clipOn&&ATT.clip&&ATT.clip.ready&&LLM_PROV[LLM.provider].t==='gemini'?{mime:ATT.clip.mime,data:ATT.clip.data,h:ATT.clip.h,sec:ATT.clip.sec}:null;
  if(video)txt.push(`[첨부 클립] ${r1(video.sec)}초 영상(초당 5프레임으로 읽힘)`);
- return {images:imgs.slice(0,ATT_MAX_IMG),text:txt.join('\n\n'),video,hash:hashStr([...imgs.map(i=>i.h),video?video.h:'',txt.join('|')].join(',')),label:[photos?`사진 ${photos}장`:'',ATT.items.some(x=>x.k==='pose')?'영상 자세 분석':'',video?'클립':''].filter(Boolean).join(' · ')}}
+ return {images:imgs.slice(0,ATT_MAX_IMG),text:txt.join('\n\n'),video,hash:hashStr([...imgs.map(i=>i.h),video?video.h:'',txt.join('|')].join(',')),label:[photos?`사진 ${photos}장`:'',ATT.items.some(x=>x.k==='pose')?(ATT.items.find(x=>x.k==='pose').name||'영상 자세 분석'):'',video?'클립':''].filter(Boolean).join(' · ')}}
 function attListHTML(){if(!ATT.items.length)return '';
- return `<div class="att-list">${ATT.items.map((x,i)=>`<div class="att-it">${x.imgs.slice(0,3).map(im=>`<img src="${im.url}" alt="">`).join('')}<span class="grow small"><b>${x.k==='pose'?'🎬 영상 자세 분석':'🖼 사진'}</b><span class="dim">${x.k==='pose'?`${esc(POSE_SP[x.res.sport].views[x.res.view])} · 지표 ${x.res.metrics.filter(m=>m.v!=null).length}개 · 프레임 ${x.imgs.length}장`:esc(x.name||'')}</span></span><button class="iconbtn" data-act="attdel" data-v="${i}" aria-label="첨부 빼기">✕</button></div>`).join('')}</div>`}
+ return `<div class="att-list">${ATT.items.map((x,i)=>`<div class="att-it">${x.imgs.slice(0,3).map(im=>`<img src="${im.url}" alt="">`).join('')}<span class="grow small"><b>${x.k==='pose'?(x.name==='라이브 자세 코칭'?'📷 라이브 자세 코칭':'🎬 영상 자세 분석'):'🖼 사진'}</b><span class="dim">${x.k==='pose'?`${esc(poseName(x.res))} · 지표 ${x.res.metrics.filter(m=>m.v!=null).length}개 · 프레임 ${x.imgs.length}장`:esc(x.name||'')}</span></span><button class="iconbtn" data-act="attdel" data-v="${i}" aria-label="첨부 빼기">✕</button></div>`).join('')}</div>`}
 function attRefresh(){const l=$('#attList');if(l)l.innerHTML=attListHTML();
  const c=$('#attClipRow');if(c){const g=LLM_PROV[LLM.provider].t==='gemini'&&llmReady();c.hidden=!(ATT.video&&g);const cb=$('#attClip');if(cb)cb.checked=!!ATT.clipOn;const s=$('#attClipSt');if(s)s.textContent=ATT.clip?ATT.clip.msg||'':''}
  const n=$('#attNote');if(n)n.hidden=!(ATT.items.length||ATT.clipOn);
@@ -9270,7 +9757,7 @@ function stvCardHTML(){
  <div><label class="f" for="stvSec">Client Secret</label><input id="stvSec" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${st.sec?'입력돼 있음 — 바꾸려면 붙여넣기':'붙여넣기'}"></div></div>
  <button class="btn pri block" style="margin-top:10px" data-act="stvauth">스트라바에서 허용하기</button>
  <div class="small mute" style="margin-top:8px">${stvAuto()?'허용하면 이 앱으로 자동으로 돌아와요. 돌아오지 않으면 허용 뒤에 열린 주소를 복사해 아래에 붙여넣으세요.':'허용하면 브라우저가 <code class="k">localhost</code>로 넘어가며 ‘연결할 수 없음’이 보여요. 정상이에요 — 그때 <b>주소 표시줄의 주소를 통째로 복사</b>해 아래에 붙여넣으세요.'}</div>
- <label class="f" for="stvCode">허용 뒤의 전체 주소</label><input id="stvCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://localhost/strava?state=…&code=…">
+ <label class="f" for="stvCode">허용 뒤의 전체 주소</label><input id="stvCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://localhost/…code=…">
  <div class="btns" style="margin-top:10px"><button class="btn" data-act="stvcode">코드로 연결</button>${st.cid||st.sec?'<button class="btn ghost" data-act="stvclr">입력 지우기</button>':''}</div>`}
  <div id="stvOut" style="margin-top:10px" role="status" aria-live="polite">${srcResHTML(STV_RES)}</div></div>`}
 function hcCardHTML(){
@@ -9863,7 +10350,7 @@ const DSRC=[
  ['hc','💚','헬스 커넥트 · 삼성 헬스',()=>!!SRC.hc.last,()=>hcCardHTML(),'#3fb950',()=>HC_BUSY?'받는 중…':!hcHas()?(NATIVE?'플러그인 필요':'안드로이드 앱 전용'):SRC.hc.last?`마지막 조회${dLast(SRC.hc.last)}${dN(nSrc('hc'))}`:'권한을 허용하면 연결'],
  ['kma','🌤️','기상청 날씨',()=>!!String(WXC.kmaKey||'').trim(),()=>kmaSetHTML(),'#4aa3ff',()=>String(WXC.kmaKey||'').trim()?(WX&&WX.src==='kma'?'기상청 동네예보 사용 중':'인증키 입력됨'):'지금은 Open-Meteo 예보 사용 중'],
  ['map','🗺','지도 · 브이월드',()=>!!MAPC.vkey,()=>mapSetHTML(),'#2bb673',()=>MAPC.vkey?'브이월드 지도 연결됨':'지금은 OpenStreetMap 사용 중'],
- ['llm','✨','AI 코치',()=>llmReady(),()=>llmSetCardHTML(),'#a78bfa',()=>llmReady()?`${(LLM_PROV[LLM.provider]||{}).n||'외부 AI'} 연결됨`:'지금은 내장 분석 사용 중']];
+ ['llm','✨','AI 코치',()=>llmReady(),()=>llmSetCardHTML(),'#a78bfa',()=>llmReady()?`${((LLM_PROV[LLM.provider]||{}).n||'외부 AI').split(' (')[0]} · ${llmModelLabel({short:true})} 연결됨`:'지금은 내장 분석 사용 중']];
 const DTOOL=[
  ['backup','📂','백업 · 파일 가져오기',()=>false,()=>bkCardHTML(),'#c9a227',()=>LAST_IMPORT?`최근 가져오기 ${LAST_IMPORT}`:'JSON 내보내기 · FIT·GPX·CSV 가져오기'],
  ['sample','🧪','샘플 데이터',()=>ACTS.some(a=>a.sampleKey),()=>smpCardHTML(),'#8b949e',()=>{const n=ACTS.filter(a=>a.sampleKey).length;return n?`샘플 ${n}개 들어 있음`:'앱을 둘러볼 때 불러오기'}],
@@ -10143,7 +10630,7 @@ function valAt(fr,t,fn){if(!fr.length)return null;let i=0,j=fr.length-1;if(t<=fr
 const ang3=(f,a,b,c)=>visOk(f,[a,b,c])?angAt(f.s[a],f.s[b],f.s[c]):null;
 const midS=(f,a,b)=>[(f.s[a][0]+f.s[b][0])/2,(f.s[a][1]+f.s[b][1])/2];
 const poseM=res=>(k,n,v,u,dec,o)=>res.metrics.push(Object.assign({k,n,v:v==null||!isFinite(v)?null:+v,u,dec:dec||0},o||{}));
-function poseVal(m){if(m.txt)return m.txt;if(m.v==null)return '—';return (m.dec?(+m.v).toFixed(m.dec):Math.round(m.v))+(m.u?` ${m.u}`:'')}
+function poseVal(m){if(m.txt)return m.txt;if(m.v==null)return '—';const dc=m.dec!=null?m.dec:(m.d||0);return (dc?(+m.v).toFixed(dc):Math.round(m.v))+(m.u?` ${m.u}`:'')}
 
 /* ---------- 지표 계산(입구) ---------- */
 // 관측이 끊긴 구간은 분리한다. 실제 표본만 품질 계산에 사용한다.
@@ -10681,8 +11168,8 @@ function poseResultHTML(res,o){o=o||{};
  ${o.att?'<div class="small" style="margin-top:6px;color:var(--good-tx)">✅ 이 결과를 AI 질문에 붙였어요.</div>':`<div class="btns" style="margin-top:10px"><button class="btn pri" data-act="poseask">💬 AI 질문에 붙이기</button><button class="btn" data-act="poseagain">다시 분석</button></div>`}`}
 /* AI에 보낼 지표 표 */
 function poseTable(res){const L=[];
- L.push(`[영상 자세 분석 — 앱이 기기(MediaPipe)에서 잰 값, 카메라 각도·거리에 따라 오차 있음]`);
- L.push(`${poseName(res)} · 영상 ${r1(res.dur||0)}초 · 유효 프레임 ${res.validPct}%${res.view==='side'&&res.sport!=='swim'?` · ${res.side==='l'?'왼쪽':'오른쪽'} 기준`:''}`);
+ L.push(`[${res.quality&&res.quality.grade==='라이브'||res.live?'라이브 카메라 자세 코칭':'영상 자세 분석'} — 앱이 기기(MediaPipe)에서 잰 값, 카메라 각도·거리에 따라 오차 있음]`);
+ L.push(`${poseName(res)} · ${res.live?'라이브 세션':'영상'} ${r1(res.dur||0)}초 · 유효 프레임 ${res.validPct}%${res.view==='side'&&res.sport!=='swim'?` · ${res.side==='l'?'왼쪽':'오른쪽'} 기준`:''}`);
  L.push(motionQualityText(res));
  L.push('지표,값,설명,앱 기준 범위');
  res.metrics.forEach(m=>L.push([m.n,poseVal(m),m.sub||m.how||'',m.range?m.rt:''].map(x=>String(x).replace(/,/g,' ')).join(',')));
@@ -10698,7 +11185,7 @@ function mediaCardHTML(a){if(!['run','swim','tri','strength','crossfit'].include
  return `<div class="card" id="mediaCard"><h3>🦴 영상 · 라이브 자세 분석<span class="sub">기기 안에서 처리</span></h3>
  <div class="btns"><button class="btn pri" data-act="poseopen">🎬 영상 분석</button><button class="btn" data-act="posetab" data-v="live">📷 라이브 코칭</button></div>
  <button class="btn ghost block" style="margin-top:8px" data-act="posetab" data-v="hist">📚 자세 변화 이력 · 비포/애프터</button>
- <div class="small dim" style="margin-top:8px">${str?'스쿼트·데드리프트·벤치·OHP 바벨 궤적(Bar Path), 반복 수, 깊이, 템포, 실시간 카메라 음성 코칭을 AI 키 없이 지원해요.':'러닝(옆·뒤)·수영·근력 자세 분석과 이력 비교·실시간 카메라 코칭을 기기 안에서 처리해요.'}</div>
+ <div class="small dim" style="margin-top:8px">${str?'영상 분석은 바벨 궤적 · 반복 · 깊이 · 템포를, 라이브 코칭은 카메라 앞에서 반복마다 교정점과 속도 손실을 말로 알려 주고 세트 · 휴식을 자동으로 나눠요. AI 키가 없어도 돼요.':'러닝(옆·뒤) · 수영 · 근력 자세 분석과 이력 비교, 근력 운동 실시간 카메라 코칭을 기기 안에서 처리해요.'}</div>
  <div id="poseLast">${poseLastHTML(a.id)}</div></div>`}
 const X19={poseex:t=>{if(!STR_EX[t.dataset.v])return;POSE.ex=t.dataset.v;const V=poseViews();if(!V[POSE.view])POSE.view=Object.keys(V)[0];const c=$('#poseCtl');if(c)c.innerHTML=poseCtlHTML()}};
 
@@ -11950,7 +12437,7 @@ async function poseHistSave(res){
   sport:res.sport,ex:res.ex||'',view:res.view||'',
   name:poseName(res),dur:r1(res.dur||0),validPct:res.validPct||100,
   quality:(res.quality&&res.quality.grade)||'양호',
-  metrics:res.metrics.map(m=>({k:m.k,n:m.n,v:m.v,u:m.u||'',d:m.d||0,txt:m.txt||'',ok:m.ok})),
+  metrics:res.metrics.map(m=>({k:m.k,n:m.n,v:m.v,u:m.u||'',dec:m.dec!=null?m.dec:(m.d||0),txt:m.txt||'',ok:m.ok})),
   thumb,barPath:res.barPath?{devPct:res.barPath.devPct,devCm:res.barPath.devCm,effPct:res.barPath.effPct}:null
  };
  list.unshift(entry);
@@ -11965,7 +12452,7 @@ async function poseHistRender(){
  killCharts('pose');
  const list=await poseHistLoad();
  if(!list.length){
-  box.innerHTML=`<div class="empty"><div class="big">📚</div><b>저장된 자세 분석 이력이 없어요</b><p class="small">영상 자세 분석이나 라이브 코칭을 완료하면 이곳에 자동 저장되어 날짜별 변화와 비포/애프터를 비교할 수 있어요.</p></div>`;
+  box.innerHTML=`<div class="empty"><div class="big">📚</div><b>저장된 자세 분석 이력이 없어요</b><p class="small">영상 자세 분석을 마치거나 라이브 코칭에서 3회 이상 운동하면 이곳에 자동으로 저장돼, 날짜별 변화와 비포/애프터를 비교할 수 있어요.</p></div>`;
   return;
  }
  const groups=new Map();
@@ -11979,7 +12466,7 @@ async function poseHistRender(){
  const cmpHTML=before?(()=>{
   const rows=latest.metrics.filter(m=>m.v!=null).slice(0,6).map(m=>{
    const b=before.metrics.find(x=>x.k===m.k&&x.v!=null);
-   const diff=b?r1(m.v-b.v):null;
+   const dc=m.dec!=null?m.dec:(m.d||0),diff=b?+(m.v-b.v).toFixed(Math.max(1,dc)):null;
    return `<tr><td>${esc(m.n)}</td><td>${b?esc(poseVal(b)):'—'}</td><td><b>${esc(poseVal(m))}</b></td><td class="num">${diff!=null?`<span style="color:${diff===0?'var(--tx3)':'var(--acc)'}">${diff>0?'+':''}${diff}${esc(m.u)}</span>`:'—'}</td></tr>`;
   }).join('');
   return `<h4>🔄 비포 / 애프터 비교</h4>
@@ -12009,196 +12496,832 @@ async function poseHistRender(){
  }
 }
 
-/* 24-C. 실시간 카메라 라이브 자세 코칭 (MediaPipe VIDEO + 음성 TTS) */
-const POSE_LIVE={on:false,stream:null,raf:0,facing:'environment',voice:true,ex:'squat',reps:0,phase:'idle',smSig:null,minV:null,maxV:null,tTurn:0,bestVel:0,lastVelPct:100,repVels:[],repMains:[],trail:[],lastSpoke:0,lm:null,startAt:0};
-function poseLiveSpeak(text,force){
- if(!POSE_LIVE.voice||typeof speechSynthesis==='undefined')return;
- const now=Date.now();if(!force&&now-POSE_LIVE.lastSpoke<1200)return;
- POSE_LIVE.lastSpoke=now;
- try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=1.08;speechSynthesis.speak(u)}catch(e){}
-}
-function poseLiveStop(){
- POSE_LIVE.on=false;
- if(POSE_LIVE.raf){cancelAnimationFrame(POSE_LIVE.raf);POSE_LIVE.raf=0}
- if(POSE_LIVE.stream){try{POSE_LIVE.stream.getTracks().forEach(t=>t.stop())}catch(e){}POSE_LIVE.stream=null}
- try{if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel()}catch(e){}
- const v=$('#poseLiveVid');if(v)try{v.pause();v.srcObject=null}catch(e){}
- const btn=$('#poseLiveBtn');if(btn){btn.textContent='▶ 라이브 시작';btn.dataset.act='poselivestart'}
-}
-function poseLivePanelHTML(){
- return `<div class="small mute" style="margin-bottom:8px">카메라를 옆면이 잘 보이게 세워 두면 실시간으로 반복 수, 각도·깊이, 바벨 궤적, 속도 저하를 분석하고 음성으로 알려 드려요. (영상은 저장·전송되지 않음)</div>
- <div class="chips" style="margin-bottom:6px">${Object.entries(STR_EX).map(([k,v])=>`<button class="chip sm ${POSE_LIVE.ex===k?'on':''}" data-act="poseliveex" data-v="${k}">${v.n}</button>`).join('')}</div>
- <div class="row wrap" style="gap:6px;margin-bottom:8px">
-  <button class="chip sm" data-act="poselivecam">📷 ${POSE_LIVE.facing==='environment'?'후면 카메라':'전면 카메라'}</button>
-  <button class="chip sm ${POSE_LIVE.voice?'on':''}" data-act="poselivevoice">${POSE_LIVE.voice?'🔊 음성 코칭 켜짐':'🔇 음성 꺼짐'}</button>
-  <button class="chip sm" data-act="poselivereset">↺ 카운트 초기화</button>
- </div>
- <div class="pose-vw" style="min-height:220px"><video id="poseLiveVid" playsinline muted autoplay style="width:100%;max-height:44dvh;object-fit:contain"></video><canvas id="poseLiveCv"></canvas></div>
- <div class="pose-live-hud">
-  <div class="pose-live-pill"><span>반복</span><b id="plReps">${POSE_LIVE.reps}회</b></div>
-  <div class="pose-live-pill"><span>실시간 각도/상태</span><b id="plAng">—</b></div>
-  <div class="pose-live-pill"><span>속도 유지</span><b id="plVel">${POSE_LIVE.reps?POSE_LIVE.lastVelPct+'%':'—'}</b></div>
- </div>
- <div id="plCue" class="small mute" style="margin-top:8px;min-height:20px">▶ 라이브 시작을 눌러 카메라를 켜세요.</div>
- <div class="btns" style="margin-top:10px">
-  <button class="btn pri" id="poseLiveBtn" data-act="${POSE_LIVE.on?'poselivestop':'poselivestart'}">${POSE_LIVE.on?'⏹ 중지':'▶ 라이브 시작'}</button>
-  <button class="btn" data-act="poselivesave">💾 이력에 저장</button>
- </div>`;
-}
-function poseLiveResetState(){
- POSE_LIVE.reps=0;POSE_LIVE.phase='idle';POSE_LIVE.smSig=null;POSE_LIVE.minV=null;POSE_LIVE.maxV=null;
- POSE_LIVE.bestVel=0;POSE_LIVE.lastVelPct=100;POSE_LIVE.repVels=[];POSE_LIVE.repMains=[];POSE_LIVE.trail=[];POSE_LIVE.startAt=Date.now();
- const r=$('#plReps'),a=$('#plAng'),v=$('#plVel');
- if(r)r.textContent='0회';if(a)a.textContent='—';if(v)v.textContent='—';
-}
-async function poseLiveStart(){
- if(POSE_LIVE.on)return;
- const cue=$('#plCue'),vid=$('#poseLiveVid'),cv=$('#poseLiveCv');
- if(!vid||!cv)return;
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-  if(cue)cue.textContent='⚠️ 이 브라우저/환경에서는 카메라 접근(getUserMedia)을 지원하지 않아요.';return;
- }
- if(cue)cue.textContent='관절 모델과 카메라를 준비하고 있어요…';
- try{
-  const {lm}=await withDeadline(poseLoad(),45000);
-  POSE_LIVE.lm=lm;
-  let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:POSE_LIVE.facing,width:{ideal:640},height:{ideal:480}},audio:false})}
-  catch(_){stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false})}
-  if(!document.body.contains(vid)){stream.getTracks().forEach(t=>t.stop());return}
-  POSE_LIVE.stream=stream;vid.srcObject=stream;await vid.play();
-  poseLiveResetState();POSE_LIVE.on=true;
-  const btn=$('#poseLiveBtn');if(btn){btn.textContent='⏹ 중지';btn.dataset.act='poselivestop'}
-  if(cue)cue.textContent=`${STR_EX[POSE_LIVE.ex]?.n||'운동'} 라이브 분석 중 — 전신이 보이게 서세요.`;
-  poseLiveSpeak(`${STR_EX[POSE_LIVE.ex]?.n||'운동'} 라이브 코칭을 시작합니다`,true);
-  poseLiveLoop();
- }catch(e){
-  poseLiveStop();
-  if(cue)cue.textContent='⚠️ 카메라를 열지 못했어요: '+(e&&e.message?e.message:String(e));
- }
-}
-function poseLiveLoop(){
- if(!POSE_LIVE.on)return;
- const vid=$('#poseLiveVid'),cv=$('#poseLiveCv');
- if(!vid||!cv||!document.body.contains(vid)){poseLiveStop();return}
- const W=vid.videoWidth||640,H=vid.videoHeight||480;
+/* 24-C. 실시간 카메라 라이브 자세 코칭 v2 (MediaPipe VIDEO)
+ ------------------------------------------------------------
+ [흐름] 카메라 켜기 → 자세 잡기(전신·거리·촬영 방향을 자동 점검) → 준비 완료 → 세트(반복 자동 집계)
+        → 세트 자동 종료 · 휴식 타이머 → 다음 세트 … → 끝내기(요약 · 이력 저장 · AI 질문에 붙이기)
+ [실시간] · 관절 좌표는 1€ 필터(Casiez 2012)로 다듬습니다 — 가만히 있을 땐 떨림을 강하게, 움직일 땐 지연을 짧게.
+          · 반복은 영상 분석(19)과 같은 신호·최소 가동 범위(STR_CFG)로 나눕니다. 쉬는 높이를 스스로 따라가는
+            상태 기계라 서 있는 자세가 조금 달라져도 다시 맞춰요.
+          · 반복이 끝날 때마다 그 반복의 프레임으로 영상 분석과 같은 기준(깊이 · 상체/정강이 · 뒤꿈치 · 엉덩이 먼저 ·
+            무릎 모임 · 잠금 · 처짐 · 젖힘 …)을 판정해, 가장 중요한 교정 한 가지만 화면·음성·효과음으로 알려 줍니다.
+          · 올리는 속도(움직인 거리의 가운데 80% 평균)를 첫 반복들과 견줘 속도 손실을 보여 주고, 정한 기준을 넘으면
+            세트 마무리를 권합니다(속도 손실 20% vs 40% 비교: Pareja-Blanco 2017). 기준 속도는 처음 세 번 중 가장 빠른 반복이되,
+            하나만 유독 빠르면(추적이 튄 값) 둘째로 빠른 반복을 씁니다.
+          · 추적이 끊겼다가 다른 자세로 다시 잡히면(순간 이동) 앞뒤를 한 동작으로 잇지 않고 새로 시작합니다.
+ [세트 끝] 그 세트의 관절 기록 전체를 영상 분석 엔진(poseMetrics)에 그대로 넣어 정밀 지표 · 바벨 궤적 · 피드백을 계산합니다.
+          → 영상 분석과 같은 지표 이름으로 이력에 남아 영상·라이브 기록을 한 그래프에서 비교할 수 있어요.
+ [한계] 2D 관절점이라 허리(척추) 굽음 · 무릎 비틀림은 판단하지 않습니다. ‘자세 점수’는 앱 자체 지표예요(의학적 판단 아님).
+        영상은 기기 밖으로 나가지 않고 저장되지도 않습니다(반복 스냅샷만 요약 화면에 잠깐 보관).
+============================================================ */
+const LIVE_PREF='tc2.live.v2';
+const LIVE_VOICE=[['full','전체 코칭'],['cue','교정만'],['count','횟수만'],['off','끄기']];
+const LIVE_REST=[0,60,90,120,180],LIVE_VLS=[0,15,20,25,30,40],LIVE_TGT=[0,5,8,10,12,15,20];
+const LIVE_IDLE=10,LIVE_MAX_FR=9000,LIVE_MAX_SNAP=18;
+const LIVE_ST={off:'대기',setup:'자세 잡기',ready:'준비 완료',work:'운동 중',rest:'휴식',done:'완료'};
+/* 화면에 보이는 실시간 값의 이름(운동·촬영 방향별) */
+const LIVE_SIGN={knee:'무릎 각도',hipH:'앉은 깊이',hipAng:'엉덩이 각도',knee2:'무릎 각도',elbow:'팔꿈치 각도',wrH:'손 높이',wrH2:'손 높이',pullH:'당긴 높이'};
+const liveViews=ex=>Object.keys((STR_EX[ex]||STR_EX.squat).views);
+function livePrefs(){
+ const d={ex:'squat',viewPref:'auto',facing:'environment',voice:'full',sound:true,target:0,vl:25,rest:90,auto:true};
+ const o=store.get(LIVE_PREF,null);if(!o||typeof o!=='object')return d;
+ if(STR_EX[o.ex])d.ex=o.ex;if(['auto','side','front'].includes(o.viewPref))d.viewPref=o.viewPref;if(o.facing==='user')d.facing='user';
+ if(LIVE_VOICE.some(v=>v[0]===o.voice))d.voice=o.voice;d.sound=o.sound!==false;d.auto=o.auto!==false;
+ if(LIVE_TGT.includes(+o.target))d.target=+o.target;if(LIVE_VLS.includes(+o.vl))d.vl=+o.vl;if(LIVE_REST.includes(+o.rest))d.rest=+o.rest;
+ return d}
+const POSE_LIVE=Object.assign({on:false,starting:false,stream:null,raf:0,vfc:0,rvfc:false,lm:null,state:'off',W:640,H:480,t0:0,t:0,fps:0,
+ view:'side',side:'l',I:null,filt:null,P:null,chk:{},cal:{},D:null,pre:[],set:null,sets:[],trail:[],trailX:null,cue:null,live:null,faultJ:null,phase:'',
+ restEnd:0,restStart:0,said10:false,restDone:false,sayAt:0,snaps:0,snapCv:null,snapP:null,done:null,showDone:false,full:false,wake:null,el:{},mirror:false,hM:null},livePrefs());
+function livePrefSave(){const L=POSE_LIVE;store.set(LIVE_PREF,{ex:L.ex,viewPref:L.viewPref,facing:L.facing,voice:L.voice,sound:L.sound,target:L.target,vl:L.vl,rest:L.rest,auto:L.auto})}
+
+/* ---------- 소리 · 음성 · 진동 · 화면 켜 두기 ---------- */
+const KO_1=['','하나','둘','셋','넷','다섯','여섯','일곱','여덟','아홉'],KO_10=['','열','스물','서른','마흔','쉰','예순','일흔','여든','아흔'];
+const koCount=n=>n>0&&n<100?KO_10[Math.floor(n/10)]+KO_1[n%10]:String(n); /* 반복은 ‘하나, 둘, 셋 …’으로 세요 */
+let LIVE_AC=null,LIVE_TTS=null;
+const liveTtsNative=()=>NATIVE&&capHas('TextToSpeech');
+const liveTtsOk=()=>liveTtsNative()||typeof speechSynthesis!=='undefined';
+/* 브라우저는 사용자가 누른 순간에만 소리를 허용합니다 → ‘시작’을 누를 때 효과음·음성을 미리 깨워 둡니다 */
+function liveAudioUnlock(){
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){LIVE_AC=LIVE_AC||new AC();if(LIVE_AC.state==='suspended')LIVE_AC.resume()}}catch(e){}
+ try{if(typeof speechSynthesis!=='undefined'){const pick=()=>{const vs=speechSynthesis.getVoices()||[];LIVE_TTS=vs.find(v=>/^ko/i.test(v.lang)&&v.localService)||vs.find(v=>/^ko/i.test(v.lang))||null};pick();
+  if(!LIVE_TTS&&speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',pick,{once:true});
+  const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}}
+const LIVE_SND={depth:[[988,70]],rep:[[1319,90]],fix:[[440,140]],ready:[[784,90],[1047,150]],setEnd:[[1047,110],[784,110],[523,190]],restEnd:[[880,120],[880,120],[1175,230]],target:[[1047,90],[1319,90],[1568,170]]};
+function liveTone(seq){
+ if(!POSE_LIVE.sound||!seq)return;
+ try{const a=LIVE_AC;if(!a)return;if(a.state==='suspended')a.resume();let at=a.currentTime+0.01;
+  for(const [f,ms] of seq){const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;
+   g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(0.24,at+0.012);g.gain.exponentialRampToValueAtTime(0.0001,at+ms/1000);
+   o.connect(g);g.connect(a.destination);o.start(at);o.stop(at+ms/1000+0.02);at+=ms/1000+0.035}}catch(e){}}
+function liveBuzz(p){if(!POSE_LIVE.sound)return;try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+/* pri 2: 하던 말을 끊고 바로 · 1: 방금(0.9초 안) 시작한 말은 끊지 않음 · 0: 조용할 때만 */
+function liveSay(text,pri){
+ const L=POSE_LIVE;if(L.voice==='off'||!text)return;const now=Date.now();
+ if(liveTtsNative()){if(pri<2&&now-L.sayAt<800)return;L.sayAt=now;capCall('TextToSpeech','speak',{text,lang:'ko-KR',rate:1.15,pitch:1,volume:1,category:'playback',queueStrategy:0}).catch(()=>{});return}
+ if(typeof speechSynthesis==='undefined')return;
+ try{const busy=speechSynthesis.speaking||speechSynthesis.pending;
+  if(busy){if(!pri)return;if(pri===1&&now-L.sayAt<900)return;speechSynthesis.cancel()}
+  const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=1.12;if(LIVE_TTS)u.voice=LIVE_TTS;L.sayAt=now;speechSynthesis.speak(u)}catch(e){}}
+function liveWake(on){
+ const L=POSE_LIVE;
+ try{if(NATIVE&&capHas('KeepAwake'))capCall('KeepAwake',on?'keepAwake':'allowSleep',{}).catch(()=>{})}catch(e){}
+ try{if(on){if('wakeLock' in navigator&&!L.wake)navigator.wakeLock.request('screen').then(w=>{if(POSE_LIVE.on)L.wake=w;else w.release().catch(()=>{})}).catch(()=>{})}
+  else if(L.wake){const w=L.wake;L.wake=null;w.release().catch(()=>{})}}catch(e){L.wake=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&POSE_LIVE.on&&!POSE_LIVE.wake)liveWake(true)});
+
+/* ---------- 신호 처리 ---------- */
+/* 1€ 필터: 속도가 느리면 낮은 차단 주파수(떨림 억제), 빠르면 높은 차단 주파수(지연 감소). 좌표는 화면 높이 비율 단위 */
+function liveEuro(){let x0=null,d0=0,t0=0;const al=(dt,fc)=>1/(1+1/(2*Math.PI*fc*dt));
+ return (x,t)=>{if(x0==null||t-t0>0.4||t<=t0){x0=x;d0=0;t0=t;return x}
+  const dt=t-t0,dx=(x-x0)/dt;d0+=al(dt,1)*(dx-d0);x0+=al(dt,1.4+3.2*Math.abs(d0))*(x-x0);t0=t;return x0}}
+const liveFiltNew=()=>Array.from({length:33},()=>[liveEuro(),liveEuro()]);
+const lvOk=(P,ids)=>ids.every(i=>P[i]&&P[i][2]>=0.5);
+const lAng=(P,a,b,c)=>lvOk(P,[a,b,c])?angAt(P[a],P[b],P[c]):null;
+/* 상체 기울기(엉덩이→어깨 선이 수직에서 기운 각도, 보는 방향 쪽이 +) */
+function liveTrunk(L,P){const I=L.I;if(!lvOk(P,[I.sh,I.hip]))return null;
+ const s=lvOk(P,[11,12])?[(P[11][0]+P[12][0])/2,(P[11][1]+P[12][1])/2]:P[I.sh],h=lvOk(P,[23,24])?[(P[23][0]+P[24][0])/2,(P[23][1]+P[24][1])/2]:P[I.hip];
+ return Math.atan2((L.cal.dir||1)*(s[0]-h[0]),h[1]-s[1])*DEG}
+/* 반복을 나누는 신호(영상 분석의 SIG와 같은 정의). 그 운동의 자세가 아닐 때(팔을 내리고 서 있기 등)는 null → 세지 않음 */
+function liveSig(L,P){
+ const I=L.I,leg=L.cal.leg||1,arm=L.cal.arm||1,ex=L.ex,k=STR_CFG[ex][L.view].sig;
+ if(k==='knee'||k==='knee2'||k==='hipAng'||k==='hipH'){ /* 서서 하는 운동: 발이 엉덩이보다 아래 */
+  if(lvOk(P,[I.hip,I.an])&&P[I.an][1]-P[I.hip][1]<leg*0.25)return null}
+ if(k==='knee')return lAng(P,I.hip,I.kn,I.an);
+ if(k==='hipH')return lvOk(P,[23,24,27,28])?((P[27][1]+P[28][1])-(P[23][1]+P[24][1]))/2/leg:null;
+ if(k==='hipAng')return lAng(P,I.sh,I.hip,I.kn);
+ if(k==='knee2'){const a=lAng(P,23,25,27),b=lAng(P,24,26,28);return a!=null&&b!=null?(a+b)/2:(I.kn===25?(a!=null?a:b):(b!=null?b:a))}
+ if(k==='elbow'){
+  if(ex==='pushup'){if(!lvOk(P,[I.sh,I.an])||Math.abs(P[I.sh][1]-P[I.an][1])>Math.abs(P[I.sh][0]-P[I.an][0])*0.75)return null} /* 몸이 눕듯이 가로로 */
+  else if(lvOk(P,[I.sh,I.hip])&&Math.abs(P[I.sh][1]-P[I.hip][1])>Math.abs(P[I.sh][0]-P[I.hip][0])*1.2)return null; /* 벤치: 상체가 누워 있음 */
+  return lAng(P,I.sh,I.el,I.wr)}
+ if(k==='wrH'){if(!lvOk(P,[I.sh,I.wr]))return null;const v=(P[I.sh][1]-P[I.wr][1])/arm;return v<-0.3?null:v} /* 손이 어깨보다 한참 아래면 프레스 자세가 아님 */
+ if(!lvOk(P,[11,12,15,16]))return null;
+ const v=((P[11][1]+P[12][1])-(P[15][1]+P[16][1]))/2/arm;
+ return k==='pullH'?(v<0.05?null:v):(v<-0.3?null:v)} /* 풀업: 두 손이 어깨 위(바를 잡음) */
+/* 속도를 잴 점의 높이(영상 분석의 VP와 같은 정의) */
+function liveVelY(L,P){
+ const I=L.I,front=L.view==='front',k=STR_CFG[L.ex][L.view].vel;
+ if(k==='sh')return front?(lvOk(P,[11,12])?(P[11][1]+P[12][1])/2:null):(lvOk(P,[I.sh])?P[I.sh][1]:null);
+ if(k==='wr')return front?(lvOk(P,[15,16])?(P[15][1]+P[16][1])/2:null):(lvOk(P,[I.wr])?P[I.wr][1]:null);
+ return lvOk(P,[23,24])?(P[23][1]+P[24][1])/2:(lvOk(P,[I.hip])?P[I.hip][1]:null)}
+
+/* ---------- 반복 감지기 ----------
+ 신호를 y = (꼭짓점이 최솟값이면 x, 최댓값이면 −x)로 바꿔 ‘쉬는 자세 = 높음 · 꼭짓점 = 낮음’으로 통일합니다.
+ · 쉬는 높이(rest): 최고값을 붙들고 아주 천천히 내려오는 추적값 — 서 있는 동안의 잔떨림은 따라가고, 내려가기 시작하면 멈춥니다.
+ · rest에서 0.3×prom 넘게 내려오면 ‘움직임 시작’ → 최저점에서 되돌아오거나 0.3초 머물면 ‘꼭짓점’
+   → 가동 범위의 85%를 되돌아오거나, 60% 넘게 되돌아와 0.35초 멈추면 ‘반복 완료’.
+ · 가동 범위가 prom(영상 분석과 같은 최소 범위)에 못 미치면 세지 않습니다. 14초 넘게 끝나지 않으면 버립니다. */
+function liveDetNew(cfg){return {cfg,s:cfg.turn==='min'?1:-1,st:'rest',rest:null,ext:0,tExt:0,tStart:0,tTurn:0,turned:false,beeped:false,buf:[],pre:[],iRest:0,lastT:0,hi:0,tHi:0,last:null}}
+function liveDetStep(D,t,x,fr){
+ const prom=D.cfg.prom,y=D.s*x,dt=D.lastT?clamp(t-D.lastT,0.005,0.25):0.033;D.lastT=t;
+ const startThr=prom*0.3;
+ if(D.st==='rest'){
+  D.rest=D.rest==null?y:Math.max(y,D.rest-prom*0.12*dt);
+  D.pre.push(fr);while(D.pre.length>1&&t-D.pre[0].t>1.2)D.pre.shift();
+  if(D.rest-y>startThr){
+   let k=D.pre.length-1;while(k>0&&D.rest-D.s*D.pre[k-1].sig>prom*0.08)k--; /* 쉬는 높이에서 벗어나기 시작한 프레임 */
+   D.buf=D.pre.slice();D.iRest=Math.max(0,k-1);D.tStart=D.buf[D.iRest].t;D.pre=[];
+   D.st='move';D.ext=y;D.tExt=t;D.turned=false;D.beeped=false;D.hi=y;D.tHi=t;return 'start'}
+  return null}
+ D.buf.push(fr);
+ if(t-D.tStart>14||D.buf.length>600){D.st='rest';D.rest=y;D.pre=[];D.buf=[];return 'abort'}
+ if(!D.turned){
+  if(y<D.ext){D.ext=y;D.tExt=t}
+  const rom=D.rest-D.ext,back=y-D.ext;
+  if(rom>=prom&&(back>Math.max(prom*0.22,rom*0.12)||t-D.tExt>0.3)){D.turned=true;D.tTurn=D.tExt;D.hi=y;D.tHi=t;return 'turn'}
+  if(rom<prom){
+   /* 범위가 모자란 채 되돌아왔거나, 그 자리에 1.2초 넘게 머무름 → 반복이 아니라 새 쉬는 자세 */
+   if((back>rom*0.7&&D.rest-y<startThr*0.8)||t-D.tExt>1.2){const part=rom>=prom*0.6&&back>rom*0.7;D.st='rest';D.rest=Math.max(y,D.rest-prom*0.05);if(t-D.tExt>1.2)D.rest=y;D.pre=D.buf.slice(-8);D.buf=[];return part?'short':'abort'}}
+  return null}
+ if(y<D.ext){D.ext=y;D.tExt=t;D.tTurn=t;D.hi=y;D.tHi=t} /* 멈춘 뒤 조금 더 깊어진 경우 */
+ if(y>D.hi+prom*0.03){D.hi=y;D.tHi=t}
+ const rom=D.rest-D.ext,back=y-D.ext;
+ if(back>=rom*0.85||(back>=rom*0.6&&t-D.tHi>0.35)){
+  D.last={buf:D.buf,iRest:D.iRest,rom,tStart:D.tStart,tTurn:D.tTurn,tEnd:t};
+  D.st='rest';D.rest=back>=rom*0.85?Math.max(y,D.rest-prom*0.05):y;D.pre=D.buf.slice(-6);D.buf=[];return 'rep'}
+ return null}
+
+/* ---------- 한 반복의 평가 ----------
+ 영상 분석(19 · poseStr)의 운동별 기준을 그대로 씁니다. 꼭짓점 값은 한 프레임이 아니라 꼭짓점 주변(멈춤 구간)의 중앙값.
+ full=false 는 ‘올리기가 먼저인 운동’(데드리프트 · 프레스 · 풀업)의 꼭대기 시점 평가 — 내림·멈춤 시간은 돌아온 뒤에 채웁니다. */
+function liveRepEval(L,q,full){
+ const V=q.buf,ex=L.ex,front=L.view==='front',cfg=STR_CFG[ex][L.view],I=L.I,leg=L.cal.leg||1,arm=L.cal.arm||1,dir=L.cal.dir||1,cf=cfg.conFirst;
+ if(!V||V.length<5)return null;
+ const ts=V.map(f=>f.t),xs=V.map(f=>f.sig),ys=V.map(f=>f.vy),sg=cfg.turn==='min'?1:-1;
+ let iT=-1,bv=Infinity;for(let i=Math.min(V.length-1,(q.iRest||0)+1);i<V.length;i++){const v=sg*xs[i];if(v<bv){bv=v;iT=i}}
+ const rb=Math.max(0,Math.min(q.iRest||0,iT-2)),ra=V.length-1;
+ if(iT<0||iT-rb<2)return null;
+ const okY=ra-rb>=4&&ys.slice(rb,ra+1).every(v=>v!=null);
+ let ph;try{ph=phaseBounds(ts,okY?ys:xs,rb,iT,ra)}catch(e){return null}
+ const F=[],flag=(k,tag,cue,say,pen,j)=>F.push({k,tag,cue,say,pen,j:j||[]});
+ const at=(f,fn)=>{try{const v=fn(f.pts);return v==null||!isFinite(v)?null:v}catch(e){return null}};
+ const NB=V.slice(Math.max(rb,Math.min(ph.h0,iT-1)),Math.min(ra,Math.max(ph.h1,iT+1))+1),atN=fn=>med(NB.map(g=>at(g,fn)));
+ const R0=V.slice(Math.max(0,rb-2),rb+2),restSig=med(R0.map(f=>f.sig)),endSig=full?med(V.slice(-3).map(f=>f.sig)):null;
+ const trunk=P=>liveTrunk(L,P),elb=P=>lAng(P,I.sh,I.el,I.wr),p80=a=>pctl(a,0.8);
+ const deep=(v,thr,k)=>clamp(Math.round(Math.abs(v-thr)*k)+10,10,24); /* 모자란 만큼 감점(10~24) */
+ let main='',vals={};
+ if(ex==='squat'&&!front){
+  const knee=atN(P=>lAng(P,I.hip,I.kn,I.an)),depth=atN(P=>lvOk(P,[I.hip,I.kn])?Math.atan2(P[I.hip][1]-P[I.kn][1],Math.abs(P[I.hip][0]-P[I.kn][0])||1e-6)*DEG:null);
+  const tr=atN(trunk),tib=atN(P=>lvOk(P,[I.kn,I.an])?Math.atan2(dir*(P[I.kn][0]-P[I.an][0]),P[I.an][1]-P[I.kn][1])*DEG:null),diff=tr!=null&&tib!=null?tr-tib:null;
+  let gm=null,heel=null;
+  if(full&&tr!=null){const hy=P=>lvOk(P,[I.hip])?P[I.hip][1]:null,yB=at(V[iT],hy),yA=at(V[ra],hy);
+   if(yB!=null&&yA!=null){const lev=yB+(yA-yB)*0.3,g=V.slice(iT,ra+1).find(f=>{const y=at(f,hy);return y!=null&&(yA<yB?y<=lev:y>=lev)}),tg=g?at(g,trunk):null;gm=tg!=null?tg-tr:null}}
+  if(L.cal.heelY!=null){const fr=V.filter(f=>f.t>=ph.tH0-0.25&&f.t<=ph.tH1+0.25&&f.pts[I.he][2]>=0.5);if(fr.length)heel=Math.max(0,p80(fr.map(f=>(L.cal.heelY-f.pts[I.he][1])/leg)))}
+  main=knee!=null?`${Math.round(knee)}°`:'';vals={knee,depth,diff,gm,heel};
+  if(depth!=null&&depth<-15)flag('shallow','얕음','허벅지가 바닥과 평행이 될 때까지 조금 더 깊게 앉아 보세요','조금 더 깊게',deep(depth,-15,0.8),[I.hip,I.kn]);
+  if(heel!=null&&heel>0.03)flag('heel','뒤꿈치','뒤꿈치가 들려요. 발 전체로 바닥을 누르세요','뒤꿈치를 바닥에',20,[I.he,I.an]);
+  if(diff!=null&&diff>15)flag('lean','상체 숙임','상체가 정강이보다 많이 숙여져요. 가슴을 세워 보세요','가슴을 세우세요',16,[I.sh,I.hip]);
+  if(gm!=null&&gm>8)flag('gm','엉덩이 먼저','일어설 때 엉덩이가 먼저 올라와요. 가슴과 엉덩이를 함께 올리세요','가슴과 엉덩이를 함께',14,[I.hip,I.sh])}
+ else if(ex==='squat'){
+  const kas=P=>lvOk(P,[25,26,27,28])?Math.abs(P[25][0]-P[26][0])/(Math.abs(P[27][0]-P[28][0])||1):null;
+  const ka=atN(kas),up=V.slice(iT,ra+1).map(f=>at(f,kas)).filter(v=>v!=null),kmin=up.length?pctl(up,0.15):ka;
+  const shift=atN(P=>lvOk(P,[23,24,27,28])?((P[23][0]+P[24][0])/2-(P[27][0]+P[28][0])/2)*Math.sign(P[27][0]-P[28][0])/(Math.abs(P[27][0]-P[28][0])||1):null);
+  const tilt=atN(P=>lvOk(P,[23,24])?Math.atan2(Math.abs(P[23][1]-P[24][1]),Math.abs(P[23][0]-P[24][0])||1)*DEG:null);
+  main=ka!=null?`${Math.round(ka*100)}%`:'';vals={kasr:ka,kmin,shift,tilt};
+  if(kmin!=null&&kmin<0.8)flag('valgus','무릎 모임','무릎이 안쪽으로 모여요. 무릎을 발끝 방향으로 밀어 내세요','무릎을 바깥으로',22,[25,26]);
+  if(shift!=null&&Math.abs(shift)>0.08)flag('shift','치우침',`엉덩이가 ${shift>0?'왼':'오른'}쪽으로 치우쳐요. 두 발에 같은 힘을 주세요`,'좌우 균형을 맞추세요',10,[23,24]);
+  if(tilt!=null&&tilt>5)flag('tilt','골반 기울어짐','바닥에서 골반이 한쪽으로 기울어요','골반을 수평으로',8,[23,24])}
+ else if(ex==='deadlift'){
+  const tH=P=>lvOk(P,[I.sh,I.hip])?Math.atan2(P[I.hip][1]-P[I.sh][1],Math.abs(P[I.sh][0]-P[I.hip][0])||1e-6)*DEG:null;
+  const mf=P=>lvOk(P,[I.he,I.to])?(P[I.he][0]+P[I.to][0])/2:(lvOk(P,[I.an])?P[I.an][0]:null),foot=L.cal.foot||leg*0.3;
+  /* 시작 자세: 엉덩이나 바 가운데 먼저 움직이기 시작한 순간(엉덩이가 먼저 뜨면 바는 아직 바닥에 있어요) */
+  let t0=ph.tS;const hy=V.map(f=>f.pts[I.hip][2]>=0.5?f.pts[I.hip][1]:null);
+  const lo=Math.max(0,rb-10);if(iT-lo>=4&&hy.slice(lo,iT+1).every(v=>v!=null)){try{t0=Math.min(t0,phaseBounds(ts,hy,lo,iT,ra).tS)}catch(e){}}
+  const st=V.filter(f=>f.t>=t0-0.12&&f.t<=t0+1e-6),r0=st.length?st:R0,back=med(r0.map(f=>at(f,tH)));
+  const f0=r0[r0.length-1],y0=f0?f0.vy:null,y1=ys[iT],pull=V.filter(f=>f.t>=t0&&f.t<=ph.tH0);
+  let shoot=null;
+  if(y0!=null&&y1!=null&&back!=null&&Math.abs(y1-y0)>0.1*leg){const early=pull.filter(f=>f.vy!=null&&(y0-f.vy)/(y0-y1)<=0.45).map(f=>at(f,tH)).filter(v=>v!=null);shoot=early.length>=2?Math.min(0,pctl(early,0.1)-back):null}
+  const bars=pull.map(f=>{const m=at(f,mf);return m!=null&&f.pts[I.wr][2]>=0.5?dir*(f.pts[I.wr][0]-m)/foot:null}).filter(v=>v!=null),bar=bars.length?med(bars):null;
+  const lock=atN(P=>lAng(P,I.sh,I.hip,I.kn)),lean=atN(trunk);
+  main=back!=null?`${Math.round(back)}°`:'';vals={back,shoot,bar,lock,lean};
+  if(shoot!=null&&shoot<-8)flag('shoot','엉덩이 먼저','들기 시작할 때 엉덩이가 먼저 올라와요. 등 각도를 지키며 다리로 바닥을 밀어 내세요','가슴과 엉덩이를 함께',22,[I.hip,I.sh]);
+  if(bar!=null&&bar>0.5)flag('bar','바가 멀어요','바가 발 중앙보다 앞으로 지나가요. 정강이·허벅지에 붙여 올리세요','바를 몸에 붙이세요',14,[I.wr]);
+  if(lock!=null&&lock<160)flag('lock','덜 폄','꼭대기에서 엉덩이를 끝까지 펴 보세요','엉덩이를 끝까지',12,[I.hip]);
+  if(lean!=null&&lean<-10)flag('hyper','젖힘','꼭대기에서 상체를 뒤로 젖히지 말고 똑바로 서세요','뒤로 젖히지 마세요',14,[I.sh,I.hip])}
+ else if(ex==='lunge'){
+  const f=V[iT].pts,fl=dir*(f[27][0]-f[28][0])>0?'l':'r',A=fl==='l'?[23,25,27]:[24,26,28];
+  const fk=atN(P=>lAng(P,A[0],A[1],A[2])),tr=atN(trunk);
+  main=fk!=null?`${Math.round(fk)}°`:'';vals={fk,trunk:tr,leg:fl};
+  if(fk!=null&&fk>110)flag('shallow','얕음','뒷무릎을 바닥 가까이 내려 앞무릎이 90° 안팎이 되게 해 보세요','조금 더 낮게',deep(fk,110,0.6),[A[1]]);
+  if(tr!=null&&tr>20)flag('lean','상체 숙임','상체가 앞으로 숙여져요. 가슴을 세운 채 수직으로 내려가세요','가슴을 세우세요',14,[I.sh,I.hip])}
+ else if(ex==='bench'||ex==='pushup'){
+  const el=atN(elb),top=Math.max(restSig||0,endSig||0)||null;
+  main=el!=null?`${Math.round(el)}°`:'';vals={el,top};
+  if(ex==='bench'){
+   const fa=atN(P=>lvOk(P,[I.el,I.wr])?Math.atan2(Math.abs(P[I.wr][0]-P[I.el][0]),Math.abs(P[I.el][1]-P[I.wr][1])||1e-6)*DEG:null);let lift=null;
+   if(full&&L.cal.hipY!=null){const fr=V.filter(g=>g.t>=ph.tH1&&g.t<=ph.tE&&g.pts[I.hip][2]>=0.5);if(fr.length)lift=Math.max(0,p80(fr.map(g=>(L.cal.hipY-g.pts[I.hip][1])/leg)))}
+   vals.fa=fa;vals.lift=lift;
+   if(el!=null&&el>110)flag('shallow','얕음','바가 가슴에 닿을 만큼 내려 보세요','가슴까지 내리세요',deep(el,110,0.6),[I.el]);
+   if(lift!=null&&lift>0.04)flag('hip','엉덩이 들림','밀 때 엉덩이가 벤치에서 떠요. 엉덩이를 붙인 채 다리로 바닥을 미세요','엉덩이를 벤치에',20,[I.hip]);
+   if(fa!=null&&fa>20)flag('forearm','아래팔 기울어짐','바닥에서 손목이 팔꿈치 바로 위에 오게 그립이나 내리는 위치를 조절해 보세요','손목을 팔꿈치 위로',10,[I.wr,I.el])}
+  else{
+   const bend=P=>{if(!lvOk(P,[I.sh,I.hip,I.an]))return null;const s=P[I.sh],h=P[I.hip],a=P[I.an],dx=a[0]-s[0];if(Math.abs(dx)<1)return null;
+    const ly=s[1]+(a[1]-s[1])*(h[0]-s[0])/dx,dev=180-(angAt(s,h,a)||180);return h[1]>ly?dev:-dev};
+   const bs=V.slice(rb,ra+1).map(g=>at(g,bend)).filter(v=>v!=null),sag=bs.length?p80(bs):null,pike=bs.length?-pctl(bs,0.2):null;
+   vals.sag=sag;vals.pike=pike;
+   if(el!=null&&el>100)flag('shallow','얕음','팔꿈치가 90° 이하가 될 때까지 가슴을 내려 보세요','가슴을 더 낮게',deep(el,100,0.6),[I.el]);
+   if(sag!=null&&sag>10)flag('sag','처짐','엉덩이가 처져요. 배와 엉덩이에 힘을 줘 몸을 일직선으로 유지하세요','배에 힘, 몸을 일직선으로',20,[I.hip]);
+   else if(pike!=null&&pike>15)flag('pike','엉덩이 들림','엉덩이가 들려요. 몸을 일직선으로 내려 보세요','엉덩이를 낮추세요',12,[I.hip])}
+  if(top!=null&&top<155)flag('lock','덜 폄','꼭대기에서 팔을 끝까지 펴 보세요','팔을 끝까지',10,[I.el])}
+ else if(ex==='ohp'&&!front){
+  const lockE=atN(elb),off=atN(P=>lvOk(P,[I.sh,I.wr])?dir*(P[I.wr][0]-P[I.sh][0])/arm:null);
+  const fr=V.slice(rb,iT+1).map(g=>at(g,trunk)).filter(v=>v!=null),back=fr.length&&L.cal.trunk!=null?pctl(fr,0.15)-L.cal.trunk:null;
+  main=lockE!=null?`${Math.round(lockE)}°`:'';vals={lockE,off,back};
+  if(back!=null&&back<-10)flag('hyper','젖힘','밀 때 상체를 뒤로 젖혀요. 갈비뼈를 내리고 배·엉덩이에 힘을 주세요','몸통을 세우세요',20,[I.sh,I.hip]);
+  if(lockE!=null&&lockE<160)flag('lock','덜 폄','꼭대기에서 팔을 끝까지 펴 보세요','팔을 끝까지',12,[I.el]);
+  if(off!=null&&off>0.2)flag('fwd','바가 앞쪽','꼭대기에서 바가 귀·어깨 바로 위에 오게 머리를 살짝 넣어 보세요','바를 머리 위로',12,[I.wr])}
+ else if(ex==='ohp'){
+  const hL=P=>lvOk(P,[11,15])?(P[11][1]-P[15][1])/arm:null,hR=P=>lvOk(P,[12,16])?(P[12][1]-P[16][1])/arm:null;
+  const asym=atN(P=>{const a=hL(P),b=hR(P);return a!=null&&b!=null?a-b:null}),eL=atN(P=>lAng(P,11,13,15)),eR=atN(P=>lAng(P,12,14,16));
+  main=asym!=null?`${Math.round(Math.abs(asym)*100)}%`:'';vals={asym,eL,eR};
+  if(asym!=null&&Math.abs(asym)>0.1)flag('asym','좌우 차',`꼭대기에서 ${asym>0?'오른':'왼'}손이 더 낮아요. 두 손 높이를 맞춰 보세요`,'두 손 높이를 맞추세요',12,[15,16]);
+  if(eL!=null&&eR!=null&&Math.min(eL,eR)<160)flag('lock','덜 폄',`꼭대기에서 ${eL<eR?'왼':'오른'}팔을 끝까지 펴 보세요`,'팔을 끝까지',12,[eL<eR?13:14])}
+ else if(ex==='pullup'){
+  const chin=atN(P=>lvOk(P,[0,15,16])?((P[15][1]+P[16][1])/2-P[0][1])/arm:null);
+  const eA=P=>{const a=lAng(P,11,13,15),b=lAng(P,12,14,16);return a!=null&&b!=null?(a+b)/2:(a!=null?a:b)};
+  const hang=med(R0.map(g=>at(g,eA))),ok=chin!=null&&chin>0;
+  main=chin!=null?(ok?'턱 ✓':'턱 ✗'):'';vals={chin,hang,full:ok};
+  if(chin!=null&&!ok)flag('chin','덜 올라감','턱이 바 높이를 넘을 때까지 당겨 보세요','턱을 바 위로',18,[0]);
+  if(hang!=null&&hang<150)flag('hang','덜 내려옴','반복 사이에 팔을 끝까지 펴고 매달리세요','끝까지 내려오세요',12,[13,14])}
+ /* --- 공통: 템포 · 속도 · 부분 반복 --- */
+ const c0=cf?ph.tS:ph.tH1,c1=cf?ph.tH0:ph.tE,con=cf||full?Math.max(0,c1-c0):null,ecc=cf?(full?Math.max(0,ph.tE-ph.tH1):null):Math.max(0,ph.tH0-ph.tS),hold=cf&&!full?null:Math.max(0,ph.tH1-ph.tH0);
+ let v=null;
+ if(okY&&con!=null){ /* 올리는 구간에 프레임이 3장 미만이거나 0.25초 넘게 비면(기기가 잠깐 멈춤) 속도는 내지 않아요 — 틀린 속도 손실 알림을 막으려고 */
+  const cs=ts.filter(x=>x>=c0-0.05&&x<=c1+0.05);let gap=0;for(let i=1;i<cs.length;i++)gap=Math.max(gap,cs[i]-cs[i-1]);
+  if(cs.length>=3&&gap<=0.25){try{v=strVel(V,c0,c1,g=>g.vy)}catch(e){v=null}}}
+ const ms=v!=null&&L.hM&&L.cal.stat?v/L.cal.stat*L.hM:null;
+ if(ecc!=null&&ecc<0.6&&ex!=='pullup'&&(con==null||con>0))flag('fast','빠른 내림','내리는 시간이 짧아요. 1~2초에 걸쳐 버티며 내려 보세요','천천히 내리세요',8,[]);
+ const prev=L.set?L.set.reps.filter(r=>!r.partial).map(r=>r.rom):[],mRom=prev.length>=2?med(prev):null,partial=mRom!=null&&q.rom<0.6*mRom;
+ if(partial)flag('partial','부분 반복','가동 범위가 앞의 반복보다 많이 줄었어요. 같은 범위로 움직여 보세요','끝까지 움직이세요',14,[]);
+ F.sort((a,b)=>b.pen-a.pen);
+ return {main,vals,F,ecc,con,hold,v,ms,partial,score:clamp(100-sum(F,f=>f.pen),35,100),tT:ts[iT]}}
+
+/* ---------- 화면 구도 · 촬영 방향 점검, 기준 길이 ---------- */
+function liveCheck(L,P,t){
+ const c=L.chk,cal=L.cal;
+ if(!P){c.vis=false;c.fit=false;c.ok=false;c.seen=false;c.okAt=0;if(!c.lostAt)c.lostAt=t;return}
+ c.seen=true;
+ /* 카메라 쪽(더 또렷한 쪽)을 기준으로 — 반복 도중에는 바꾸지 않습니다 */
+ const lv=P[11][2]+P[13][2]+P[15][2]+P[23][2]+P[25][2]+P[27][2],rv=P[12][2]+P[14][2]+P[16][2]+P[24][2]+P[26][2]+P[28][2],sd=lv>=rv?'l':'r';
+ if(!L.I||(sd!==L.side&&Math.abs(lv-rv)>0.5&&(!L.D||L.D.st==='rest')&&t-(c.sideAt||-9)>1.2)){L.side=sd;c.sideAt=t;
+  L.I=sd==='l'?{sh:11,el:13,wr:15,hip:23,kn:25,an:27,he:29,to:31}:{sh:12,el:14,wr:16,hip:24,kn:26,an:28,he:30,to:32}}
+ const I=L.I,front=L.view==='front',ex=L.ex;
+ const need=front?(ex==='pullup'?[11,12,13,14,15,16]:ex==='ohp'?[11,12,13,14,15,16,23,24]:[23,24,25,26,27,28]):
+  ex==='bench'?[I.sh,I.el,I.wr]:ex==='pushup'?[I.sh,I.el,I.wr,I.hip,I.an]:ex==='ohp'?[I.sh,I.el,I.wr,I.hip]:[I.sh,I.hip,I.kn,I.an];
+ c.miss=need.filter(i=>P[i][2]<0.5);const vis=!c.miss.length;
+ /* 구도: 보이는 몸이 화면 가장자리에 닿지 않고, 화면의 26~97%를 차지 */
+ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const body=[0,11,12,23,24,25,26,27,28].concat(need);
+ body.forEach(i=>{const p=P[i];if(p[2]<0.5)return;if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1]});
+ const span=x1>x0?Math.max((x1-x0)/L.W,(y1-y0)/L.H):0,edge=x0<L.W*0.012||x1>L.W*0.988||y0<L.H*0.012||y1>L.H*0.988;
+ c.far=span>0&&span<0.26;c.near=edge||span>0.97;const fit=!c.far&&!c.near;
+ /* 기준 길이: 접혔을 때 짧게 보이는 값에 끌리지 않게 최근 표본의 상위 분위수 */
+ const seg=(a,b,d)=>lvOk(P,[a,b,d])?dst(P[a],P[b])+dst(P[b],P[d]):null;
+ const lg=front?med([seg(23,25,27),seg(24,26,28)]):seg(I.hip,I.kn,I.an),am=front?med([seg(11,13,15),seg(12,14,16)]):seg(I.sh,I.el,I.wr);
+ if(lg!=null){cal.legs.push(lg);if(cal.legs.length>150)cal.legs.shift()}
+ if(am!=null){cal.arms.push(am);if(cal.arms.length>150)cal.arms.shift()}
+ if(t-cal.at>0.4||!cal.leg){cal.at=t;
+  const arm=pctl(cal.arms,0.8),leg=pctl(cal.legs,0.75);
+  cal.arm=arm||(leg?leg*0.75:L.H*0.34);cal.leg=leg||(arm?arm/0.75:L.H*0.45);cal.stat=cal.leg/0.49;
+  const d=lvOk(P,[I.he,I.to])?P[I.to][0]-P[I.he][0]:(lvOk(P,[0,I.sh])?P[0][0]-P[I.sh][0]:null);
+  if(d!=null&&Math.abs(d)>cal.leg*0.03){cal.dirS=cal.dirS*0.7+Math.sign(d)*0.3;cal.dir=cal.dirS>=0?1:-1}
+  if(lvOk(P,[I.he,I.to])){const fl=dst(P[I.he],P[I.to]);cal.foot=cal.foot?cal.foot*0.8+fl*0.2:fl}
+  /* 촬영 방향: 양쪽 엉덩이(없으면 어깨) 사이 가로 거리 ÷ 다리 길이 — 옆모습이면 거의 겹쳐요 */
+  const pr=lvOk(P,[23,24])?[23,24]:(lvOk(P,[11,12])?[11,12]:null);
+  if(pr){const o=Math.abs(P[pr[0]][0]-P[pr[1]][0])/cal.leg*(pr[0]===11?0.75:1);c.obl=c.obl==null?o:c.obl*0.6+o*0.4}}
+ /* 촬영 방향 자동 선택(옆·앞 둘 다 되는 운동, 세트 시작 전에만) */
+ const vs=liveViews(ex);
+ if(vs.length>1&&L.viewPref==='auto'&&c.obl!=null&&(L.state==='setup'||L.state==='ready')&&!L.sets.length){
+  const want=c.obl>0.22?'front':c.obl<0.14?'side':L.view;
+  if(want!==L.view){c.viewT=c.viewT||t;if(t-c.viewT>0.6){L.view=want;c.viewT=0;L.D=null;L.trail=[]}}else c.viewT=0}
+ c.viewOk=c.obl==null||ex==='pushup'||ex==='bench'?true:(L.view==='front'?c.obl>=0.06:c.obl<=0.2);
+ c.light=need.reduce((s,i)=>s+P[i][2],0)/need.length>=0.62;
+ c.vis=vis;c.fit=fit;c.ok=vis&&fit;c.lostAt=vis?0:(c.lostAt||t)}
+const LIVE_JN={0:'얼굴',11:'어깨',12:'어깨',13:'팔꿈치',14:'팔꿈치',15:'손목',16:'손목',23:'엉덩이',24:'엉덩이',25:'무릎',26:'무릎',27:'발목',28:'발목'};
+/* 자세 잡기 단계에서 무엇을 고치면 되는지 한 문장으로 */
+function liveSetupMsg(L){
+ const c=L.chk,E=STR_EX[L.ex],fr=L.view==='front';
+ if(!c.seen)return ['카메라에 몸이 보이지 않아요. 폰을 세워 두고 화면 안으로 들어와 주세요','info'];
+ if(c.near)return ['몸이 화면 밖으로 나가요. 한두 걸음 뒤로 물러나 주세요','warn'];
+ if(!c.vis){const n=[...new Set((c.miss||[]).map(i=>LIVE_JN[i]).filter(Boolean))].slice(0,2).join('·');return [`${n?jo(n,'이','가'):'몸이'} 잘 안 보여요. ${L.ex==='bench'?'어깨·팔꿈치·손목이':L.ex==='pullup'?'바와 상체가':'머리부터 발끝까지'} 보이게 맞춰 주세요`,'warn']}
+ if(c.far)return ['너무 멀어요. 조금 더 가까이 와 주세요','warn'];
+ if(!c.viewOk)return [fr?'옆모습으로 보여요. 카메라를 정면에 두거나 촬영 방향을 ‘옆’으로 바꿔 주세요':`비스듬히 보여요. 카메라를 몸 옆쪽에 두면 각도가 정확해져요${E.views.front?' (정면이면 촬영 방향을 ‘앞’으로)':''}`,'warn'];
+ if(!c.light)return ['조금 어둡거나 가려져 있어요. 밝은 곳이 더 정확해요','info'];
+ return ['좋아요, 그대로 잠깐만요…','ok']}
+
+/* ---------- 세션 · 세트 ---------- */
+function liveSessionReset(L){
+ L.sets=[];L.set=null;L.D=null;L.pre=[];L.trail=[];L.trailX=null;L.cue=null;L.live=null;L.faultJ=null;L.phase='';L.snaps=0;L.snapP=null;L.restEnd=0;L.restStart=0;
+ L.cal={legs:[],arms:[],leg:0,arm:0,stat:0,dir:1,dirS:0,foot:0,heelY:null,hipY:null,trunk:null,at:-9};
+ L.chk={vis:false,fit:false,ok:false,seen:false,viewOk:true,light:true,okAt:0,visAt:0,lostAt:0,obl:null,far:false,near:false,miss:[],sideAt:-9,viewT:0};
+ L.filt=liveFiltNew();L.I=null;L.side='l';L.P=null;L.rawPrev=null;L.rawPrevT=0;L.glitch=0;L.rawHold=0;L.resyncN=0;L.slowSaid=false;
+ const vs=liveViews(L.ex);L.view=vs.includes(L.viewPref)?L.viewPref:vs[0];
+ L.hM=null;try{const h=HEALTH.meta&&HEALTH.meta.gp&&HEALTH.meta.gp.height;if(h>100&&h<230)L.hM=h/100}catch(e){}}
+function liveCue(L,text,tone,hold){L.cue={text:String(text||''),tone:tone||'info',until:hold?L.t+hold:Infinity}}
+function liveReady(L,t,loose){
+ L.state='ready';L.chk.okAt=0;L.chk.visAt=0;liveTone(LIVE_SND.ready);liveBuzz(40);
+ const n=L.sets.length+1,E=STR_EX[L.ex];
+ liveCue(L,loose?`몸이 화면 가장자리에 걸려 있지만 그대로 시작할게요 — ${jo(E.n,'을','를')} 시작하세요`:`준비 완료 — ${jo(n>1?`${n}세트`:E.n,'을','를')} 시작하세요`,loose?'info':'ok',6);
+ if(L.voice==='full'||L.voice==='cue')liveSay(n>1?'준비 완료':'준비됐어요. 시작하세요',1)}
+function liveSetStart(L,t0){
+ L.state='work';L.restEnd=0;L.endSoon=0;
+ L.set={n:L.sets.length+1,t0,reps:[],raw:L.pre.filter(f=>f.t>=t0-1.2),lastAt:L.t,best:0,vl:null,vlPrev:null,cueN:{},vlSaid:false,prevFault:false,tgtSaid:false}} /* 첫 반복의 시작부터 정밀 분석에 들어가게 */
+/* 세트가 끝나면 그 세트의 관절 기록 전체를 영상 분석 엔진에 넣어 정밀 지표를 냅니다 */
+function liveSetAnalyze(L,S){
+ try{const fr=S.raw;if(!fr||fr.length<24)return null;const t0=fr[0].t;
+  const res=poseMetrics(fr.map(f=>({t:f.t-t0,pts:f.pts.map(p=>p.slice())})),L.W,L.H,'str',L.view,L.ex);
+  res.t0=0;res.dur=fr[fr.length-1].t-t0;delete res.events;delete res.kf;delete res.pull;
+  return res.metrics&&res.metrics.length?res:null}catch(e){try{console.error(e)}catch(_){}return null}}
+function liveTopFix(reps){
+ const m=new Map();reps.forEach(r=>(r.F||[]).forEach(f=>{const o=m.get(f.k)||{k:f.k,tag:f.tag,cue:f.cue,say:f.say,n:0,w:0};o.n++;o.w+=f.pen;m.set(f.k,o)}));
+ return [...m.values()].sort((a,b)=>b.w-a.w)}
+function liveSetEnd(L,t,why,quiet){
+ const S=L.set;L.set=null;L.D=null;L.trail=[];L.phase='';
+ if(!S||!S.reps.length){L.state='ready';return}
+ S.t1=S.lastAt;S.dur=Math.max(1,S.t1-S.t0);S.why=why||'';
+ S.reps.forEach(r=>{r.open=false});
+ S.score=Math.round(meanOf(S.reps.map(r=>r.score)));
+ S.tut=r1(sum(S.reps,r=>(r.ecc||0)+(r.con||0)+(r.hold||0)));
+ S.res=liveSetAnalyze(L,S);delete S.raw;
+ S.fix=liveTopFix(S.reps);
+ L.sets.push(S);
+ L.state=L.rest>0&&!quiet?'rest':'ready';L.restStart=t;L.restEnd=t+L.rest;L.said10=false;L.restDone=false;
+ if(!quiet){
+  liveTone(LIVE_SND.setEnd);liveBuzz([90,60,90]);
+  const f=S.fix[0];
+  liveCue(L,`${S.n}세트 ${S.reps.length}회 완료 · 자세 점수 ${S.score}점${f?` · 다음엔 ‘${f.say}’`:''}`,f?'fix':'ok',L.rest>0?8:6);
+  if(L.voice!=='off'&&L.voice!=='count')liveSay(`${S.n}세트 ${S.reps.length}회 완료. ${f?'다음 세트에는 '+f.say:'좋은 세트였어요'}${L.rest>0?'. 휴식하세요':''}`,2);
+  else if(L.voice==='count')liveSay(`${S.n}세트 완료`,2)}
+ liveSetsPaint(L)}
+function liveOnStart(L,t){
+ const D=L.D,I=L.I,R0=D.buf.slice(0,D.iRest+1),m=fn=>med(R0.map(f=>{try{const v=fn(f.pts);return v==null||!isFinite(v)?null:v}catch(e){return null}}));
+ /* 쉬는 자세의 기준값: 뒤꿈치 높이(스쿼트) · 엉덩이 높이(벤치) · 상체 기울기(프레스) */
+ const hy=m(P=>P[I.he][2]>=0.5?P[I.he][1]:null);if(hy!=null)L.cal.heelY=hy;
+ const hp=m(P=>P[I.hip][2]>=0.5?P[I.hip][1]:null);if(hp!=null)L.cal.hipY=hp;
+ const tr=m(P=>liveTrunk(L,P));if(tr!=null)L.cal.trunk=tr;
+ if(L.set)L.set.lastAt=t;
+ L.phase=D.cfg.conFirst?'올림':'내림';L.trail=[];L.trailX=null}
+/* 꼭짓점 프레임을 작은 그림으로 남겨 둠(요약 화면 · AI 질문 첨부용). 영상 자체는 저장하지 않아요 */
+function liveSnapGrab(L){
+ try{const v=$('#poseLiveVid');if(!v||!v.videoWidth||!L.P)return;
+  const sc=Math.min(1,400/Math.max(v.videoWidth,v.videoHeight)),w=Math.max(1,Math.round(v.videoWidth*sc)),h=Math.max(1,Math.round(v.videoHeight*sc));
+  const c=L.snapCv||(L.snapCv=document.createElement('canvas'));if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  const x=c.getContext('2d');x.save();if(L.mirror){x.translate(w,0);x.scale(-1,1)}x.drawImage(v,0,0,w,h);x.restore();
+  L.snapP={P:L.P.map(p=>p.slice()),sc,t:L.t}}catch(e){L.snapP=null}}
+function liveSnapMake(L,rep,label){
+ try{if(!L.snapP||!L.snapCv||L.t-L.snapP.t>4)return null;
+  const top=rep.F[0],keep=L.snaps<LIVE_MAX_SNAP&&(rep.k===1||!!top||rep.k%5===0);if(!keep)return null;
+  const c=document.createElement('canvas');c.width=L.snapCv.width;c.height=L.snapCv.height;const x=c.getContext('2d');
+  x.drawImage(L.snapCv,0,0);drawSkel(x,L.snapP.P,L.snapP.sc,top?top.j:null);
+  x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,c.height-26,c.width,26);x.fillStyle='#fff';x.font='600 14px system-ui,sans-serif';x.textBaseline='middle';x.fillText(label,8,c.height-13,c.width-16);
+  L.snaps++;return c.toDataURL('image/jpeg',0.72)}catch(e){return null}}
+function liveOnTurn(L,t){
+ const D=L.D,cf=D.cfg.conFirst;L.phase=cf?'내림':'올림';liveSnapGrab(L);
+ if(cf)liveCount(L,t,{buf:D.buf.slice(),iRest:D.iRest,rom:D.rest-D.ext,tStart:D.tStart,tTurn:D.tTurn,tEnd:t},false)}
+function liveOnRep(L,t){
+ const D=L.D,q=D.last;L.phase='';
+ if(!q)return;
+ if(D.cfg.conFirst){ /* 꼭대기에서 이미 센 반복: 내림·멈춤 시간을 채웁니다 */
+  const S=L.set,r=S&&S.reps[S.reps.length-1];
+  if(r&&r.open){const e=liveRepEval(L,q,true);r.open=false;r.tEnd=t;
+   if(e){r.ecc=e.ecc;r.hold=e.hold;const fs=e.F.find(f=>f.k==='fast');if(fs&&!r.F.some(f=>f.k==='fast')){r.F.push(fs);r.flags.push(fs.tag);r.score=clamp(r.score-fs.pen,35,100)}}
+   S.lastAt=t;liveRepsPaint(L);if(L.target&&S.reps.length>=L.target&&L.auto)L.endSoon=t+1.2}
+  return}
+ liveCount(L,t,q,true)}
+function liveCount(L,t,q,full){
+ const e=liveRepEval(L,q,full);if(!e)return;
+ if(e.tT-q.tStart<0.2||(full&&q.tEnd-e.tT<0.2)||(e.con!=null&&e.con<0.12))return; /* 사람이 낼 수 없는 속도(추적이 튄 경우)는 반복으로 보지 않아요 */
+ if(L.state!=='work')liveSetStart(L,q.tStart);
+ const S=L.set,k=S.reps.length+1,cf=STR_CFG[L.ex][L.view].conFirst;
+ const rep={k,t:e.tT,tEnd:full?t:null,rom:q.rom,main:e.main,vals:e.vals,ecc:e.ecc,con:e.con,hold:e.hold,v:e.v,ms:e.ms,vRel:null,partial:e.partial,F:e.F,flags:e.F.map(f=>f.tag),score:e.score,open:cf&&!full,snap:null};
+ /* 속도: 처음 세 번 가운데 가장 빠른 반복을 100%로 */
+ if(rep.v!=null&&!rep.partial){const ok=S.reps.filter(r=>r.v!=null&&!r.partial);
+  if(ok.length<3){ /* 기준 속도: 처음 세 번 가운데 가장 빠른 반복. 단, 하나만 유독(1.5배 넘게) 빠르면 추적이 튄 값으로 보고 둘째로 빠른 반복을 기준으로 — 그래야 뒤 반복들이 ‘느려졌다’고 잘못 나오지 않아요 */
+   const vs=ok.map(r=>r.v).concat(rep.v).sort((a,b)=>b-a),nb=vs.length>=3&&vs[0]>vs[1]*1.5?vs[1]:vs[0];
+   if(nb!==S.best){S.best=nb;ok.forEach(r=>{r.vRel=Math.round(r.v/nb*100)})}}
+  if(S.best>0){rep.vRel=Math.round(rep.v/S.best*100);if(ok.length>=2){S.vlPrev=S.vl;S.vl=Math.max(0,(1-rep.v/S.best)*100)}}}
+ const E=STR_EX[L.ex];rep.snap=liveSnapMake(L,rep,`${S.n}세트 ${k}회 · ${E.n}${rep.main?' '+rep.main:''}${rep.flags.length?' · '+rep.flags[0]:''}`);
+ S.reps.push(rep);S.lastAt=t;
+ liveAnnounce(L,rep);liveRepsPaint(L);
+ if(L.target&&k>=L.target&&L.auto&&!cf)L.endSoon=t+1.2} /* 목표를 채우면 잠깐 뒤 세트를 마감 */
+function liveCueAllowed(S,key,k){const c=S.cueN[key]||(S.cueN[key]={n:0,at:-9});if(c.n>=3||k-c.at<2)return false;c.n++;c.at=k;return true}
+/* 반복 한 번에 알림은 하나만: 속도 손실 > 가장 큰 교정점 > 칭찬. 같은 교정 말은 한 세트에 세 번까지, 두 반복 이상 띄워서 */
+function liveAnnounce(L,rep){
+ const S=L.set,k=rep.k,top=rep.F[0]||null,m=L.voice,cnt=koCount(k);
+ const vlHit=L.vl>0&&rep.vRel!=null&&S.vl!=null&&S.vl>=L.vl&&S.vlPrev!=null&&S.vlPrev>=L.vl*0.6&&k>=3&&!S.vlSaid; /* 직전 반복도 느려졌을 때만 */
+ if(top)L.faultJ={ids:top.j,until:L.t+1.8};
+ let say='';
+ if(vlHit){S.vlSaid=true;liveCue(L,`${k}회 · 올리는 속도가 ${Math.round(S.vl)}% 떨어졌어요 — 세트를 마무리해도 좋아요`,'warn',5);liveTone(LIVE_SND.fix);liveBuzz([60,50,60,50,60]);
+  say=m==='count'?cnt:(m==='cue'?'':cnt+'. ')+'속도가 떨어졌어요. 세트를 마무리하세요'}
+ else if(top){liveCue(L,`${k}회 · ${top.cue}`,'fix',4);liveTone(LIVE_SND.fix);liveBuzz([40,50,40]);
+  const ok=liveCueAllowed(S,top.k,k);say=m==='full'?cnt+(ok?'. '+top.say:''):m==='cue'?(ok?top.say:''):m==='count'?cnt:''}
+ else{const fixed=S.prevFault;liveCue(L,`${k}회 · ${fixed?'좋아요, 방금 그 자세예요!':rep.score>=95?'아주 좋아요!':'좋아요'}`,'ok',3);liveTone(LIVE_SND.rep);liveBuzz(30);
+  say=m==='full'?cnt+(fixed?'. 좋아요':''):m==='count'?cnt:''}
+ S.prevFault=!!top;
+ if(L.target&&k===L.target&&!S.tgtSaid){S.tgtSaid=true;liveTone(LIVE_SND.target);if(m!=='off')say=(say?say+'. ':'')+'목표 달성'}
+ if(say)liveSay(say,2)}
+function liveOnShort(L,t){
+ const S=L.set;if(S&&t-(S.shortAt||-9)<6)return;if(S)S.shortAt=t;
+ liveCue(L,'움직임이 작아 세지 않았어요 — 조금 더 크게 움직여 보세요','info',3)}
+
+/* ---------- 프레임 하나 처리 ---------- */
+/* 목표 가동 범위(게이지 100%): 기준이 분명한 운동은 영상 분석의 ‘얕음/덜 폄’ 경계, 나머지는 이번 세트의 중앙값 */
+function liveProg(L,x,P){
+ const D=L.D;if(!D||D.rest==null)return 0;const ex=L.ex,I=L.I;
+ if(ex==='squat'&&L.view==='side'){if(!lvOk(P,[I.hip,I.kn]))return 0;
+  const d=Math.atan2(P[I.hip][1]-P[I.kn][1],Math.abs(P[I.hip][0]-P[I.kn][0])||1e-6)*DEG;return clamp((d+80)/65,0,1.3)} /* 허벅지 각도: 서면 −80° 안팎, 기준(평행 −15°)에서 100% */
+ const rest=D.s*D.rest;let g=null;
+ if(L.view==='side'){if(ex==='bench')g=rest-110;else if(ex==='pushup')g=rest-100;else if(ex==='lunge')g=rest-108;else if(ex==='deadlift')g=160-rest}
+ if(!(g>D.cfg.prom*0.8)){const rs=L.set?L.set.reps.filter(r=>!r.partial).map(r=>r.rom):[];g=rs.length?med(rs):D.cfg.prom*1.6}
+ return clamp((D.rest-D.s*x)/g,0,1.3)}
+function liveSigText(L,x){const k=STR_CFG[L.ex][L.view].sig;return x==null?'—':(k==='knee'||k==='knee2'||k==='hipAng'||k==='elbow')?Math.round(x)+'°':Math.round(x*100)+'%'}
+function liveFrame(t,lms){
+ const L=POSE_LIVE,W=L.W,H=L.H;L.t=t;
+ let raw=null,P=null;
+ if(lms&&lms.length>=33){
+  raw=lms.map(p=>[(L.mirror?1-p.x:p.x)*W,p.y*H,p.visibility==null?1:+p.visibility||0]);
+  /* 관절 인식이 한두 프레임 엉뚱한 자세로 튀는 경우: 몸통이 한 프레임에 ‘초당 다리 길이 6배’보다 빨리 움직였으면 그 프레임은 버립니다(연속 3프레임까지) */
+  if(L.rawPrev&&L.cal.leg){const dt=clamp(t-L.rawPrevT,0.01,0.3),d=med([11,12,23,24].map(i=>raw[i][2]>=0.5&&L.rawPrev[i][2]>=0.5?dst(raw[i],L.rawPrev[i]):null));
+   if(d!=null&&d>L.cal.leg*6*dt){
+    if(L.glitch<3){L.glitch++;liveHud(L);return}
+    /* 세 프레임이 넘도록 계속 다른 자리 → 추적이 끊겼다가 다른 자세로 다시 잡힌 것. 앞뒤를 한 동작으로 이으면 ‘순간 이동’이 반복 한 번(터무니없이 빠른 속도)으로 세어지므로
+       필터와 진행 중이던 반복을 비우고 여기서 새로 시작합니다. 정밀 분석용 원본에도 잠깐 빈 구간을 둬서 두 구간을 잇지 않게 합니다. */
+    L.filt=liveFiltNew();L.rawHold=t+0.35;L.resyncN=(L.resyncN||0)+1;
+    if(L.D&&L.D.st!=='rest'){L.D=null;L.phase='';L.trail=[];L.trailX=null}}}
+  L.glitch=0;L.rawPrev=raw;L.rawPrevT=t;
+  P=raw.map((p,i)=>[L.filt[i][0](p[0]/H,t)*H,L.filt[i][1](p[1]/H,t)*H,p[2]])}
+ L.P=P;
+ liveCheck(L,P,t);
+ liveStep(L,P,raw,t);
+ liveDraw(L,P);
+ liveHud(L)}
+function liveStep(L,P,raw,t){
+ const c=L.chk;
+ if(raw&&!(t<L.rawHold)){L.pre.push({t,pts:raw});while(L.pre.length>1&&t-L.pre[0].t>16)L.pre.shift();
+  if(L.set&&L.state==='work'&&L.set.raw.length<LIVE_MAX_FR)L.set.raw.push({t,pts:raw})}
+ if(L.state==='setup'){
+  if(c.ok){c.okAt=c.okAt||t;if(t-c.okAt>=0.7){liveReady(L,t);return}}else c.okAt=0;
+  if(c.vis){c.visAt=c.visAt||t;if(t-c.visAt>=4){liveReady(L,t,true);return}}else c.visAt=0; /* 구도가 조금 어긋나도 필요한 관절이 계속 보이면 막지 않아요 */
+  const [m,tone]=liveSetupMsg(L);liveCue(L,m,tone);return}
+ if(L.state==='rest'&&L.rest>0){
+  const left=L.restEnd-t;
+  if(left<=10.4&&left>9&&!L.said10&&L.rest>=30){L.said10=true;if(L.voice!=='off')liveSay('십 초 남았어요',1)}
+  if(left<=0&&!L.restDone){L.restDone=true;L.state='ready';liveTone(LIVE_SND.restEnd);liveBuzz([120,80,120]);
+   if(L.voice!=='off')liveSay('휴식 끝. 다음 세트를 시작하세요',2);liveCue(L,`휴식 끝 — ${L.sets.length+1}세트를 시작하세요`,'ok',8)}}
+ if(!P||!c.vis){
+  if(L.D&&L.D.st!=='rest'&&c.lostAt&&t-c.lostAt>0.7){L.D=null;L.phase=''}
+  if(L.state==='work'&&L.auto&&c.lostAt&&t-c.lostAt>4){liveSetEnd(L,t,'화면에서 벗어남');return}
+  if(c.lostAt&&t-c.lostAt>1.2&&L.state!=='rest'){const [m,tone]=liveSetupMsg(L);liveCue(L,m,tone,1.5)}
+  L.live=null;return}
+ const x=liveSig(L,P);
+ if(x==null){L.live=null;if(L.D&&L.D.st!=='rest'&&t-L.D.lastT>0.7){L.D=null;L.phase=''}
+  if(L.state==='work'&&L.auto&&L.set.reps.length&&t-L.set.lastAt>LIVE_IDLE)liveSetEnd(L,t,'자동');return}
+ if(L.fps&&L.fps<9&&t>6&&!L.slowSaid){L.slowSaid=true;liveCue(L,`이 기기에서는 초당 ${Math.round(L.fps)}장만 분석돼요 — 조금 천천히 움직이면 더 정확해요`,'info',5)}
+ if(!L.D)L.D=liveDetNew(STR_CFG[L.ex][L.view]);
+ const D=L.D,fr={t,pts:P,s:P,sig:x,vy:liveVelY(L,P)},ev=liveDetStep(D,t,x,fr);
+ L.live={x,p:liveProg(L,x,P)};
+ if(ev==='start')liveOnStart(L,t);
+ else if(ev==='turn')liveOnTurn(L,t);
+ else if(ev==='rep')liveOnRep(L,t);
+ else if(ev==='short')liveOnShort(L,t);
+ else if(ev==='abort')L.phase='';
+ if(L.D!==D)return; /* 세트가 마감되며 감지기가 새로 만들어진 경우 */
+ if(D.st==='move'){
+  if(L.set)L.set.lastAt=t;
+  /* 내려가는 동안 목표 깊이를 처음 넘는 순간 알림음 + 그 순간의 그림 */
+  if(!D.turned){if(!D.cfg.conFirst&&!D.beeped&&L.live.p>=1){D.beeped=true;liveTone(LIVE_SND.depth)}
+   if(D.tExt===t&&(!L.snapP||t-L.snapP.t>0.12))liveSnapGrab(L)}
+  /* 손목(바) 궤적 */
+  const I=L.I;if(L.view==='side'&&['squat','deadlift','bench','ohp'].includes(L.ex)&&P[I.wr][2]>=0.5){if(L.trailX==null)L.trailX=P[I.wr][0];L.trail.push([P[I.wr][0],P[I.wr][1],D.turned!==D.cfg.conFirst?1:0]);if(L.trail.length>140)L.trail.shift()}}
+ if(L.state==='work'&&L.auto&&L.set){
+  if(L.endSoon&&t>=L.endSoon&&D.st==='rest'){L.endSoon=0;liveSetEnd(L,t,'목표 달성');return}
+  if(D.st==='rest'&&L.set.reps.length&&t-L.set.lastAt>LIVE_IDLE)liveSetEnd(L,t,'자동')}}
+
+/* ---------- 그리기(영상 위 겹침) ---------- */
+function liveKeyJoints(L){const I=L.I,ex=L.ex;if(!I)return [];
+ if(L.view==='front')return ex==='squat'?[25,26,27,28]:[11,12,13,14,15,16];
+ return ex==='deadlift'?[I.sh,I.hip,I.kn]:ex==='squat'||ex==='lunge'?[I.hip,I.kn,I.an]:[I.sh,I.el,I.wr]}
+function liveDrawAngle(x,P,a,b,c,u,col,W,H){
+ if(!lvOk(P,[a,b,c]))return;const B=P[b],a1=Math.atan2(P[a][1]-B[1],P[a][0]-B[0]),a2=Math.atan2(P[c][1]-B[1],P[c][0]-B[0]);
+ let d=a2-a1;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+ const r=28*u;x.save();x.beginPath();x.moveTo(B[0],B[1]);x.arc(B[0],B[1],r,a1,a1+d,d<0);x.closePath();x.globalAlpha=0.32;x.fillStyle=col;x.fill();x.globalAlpha=1;x.strokeStyle=col;x.lineWidth=2.5*u;x.stroke();
+ const mid=a1+d/2,fs=Math.round(26*u),txt=Math.round(Math.abs(d)*DEG)+'°';
+ const tx=clamp(B[0]+Math.cos(mid)*(r+26*u),fs*1.4,W-fs*1.4),ty=clamp(B[1]+Math.sin(mid)*(r+26*u),fs,H-fs);
+ x.font=`700 ${fs}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=5*u;x.strokeStyle='rgba(0,0,0,.75)';x.strokeText(txt,tx,ty);x.fillStyle='#fff';x.fillText(txt,tx,ty);x.restore()}
+function liveDraw(L,P){
+ const cv=L.el.cv||(L.el.cv=document.getElementById('poseLiveCv'));if(!cv)return;const W=L.W,H=L.H;
  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
- const cx=cv.getContext('2d');
- if(vid.readyState>=2&&POSE_LIVE.lm){
-  const ts=Math.max(POSE.lastTs+1,Math.round(performance.now()));POSE.lastTs=ts;
-  let r=null;try{r=POSE_LIVE.lm.detectForVideo(vid,ts)}catch(e){}
-  const L=r&&r.landmarks&&r.landmarks[0];
-  cx.clearRect(0,0,W,H);
-  if(L){
-   const pts=L.map(p=>[p.x*W,p.y*H,p.visibility==null?1:p.visibility]);
-   drawSkel(cx,pts,1);
-   /* 더 잘 보이는 측면 선택 */
-   const lVis=(pts[11][2]+pts[23][2]+pts[25][2]),rVis=(pts[12][2]+pts[24][2]+pts[26][2]);
-   const I=lVis>=rVis?{sh:11,el:13,wr:15,hip:23,kn:25,an:27}:{sh:12,el:14,wr:16,hip:24,kn:26,an:28};
-   const ex=POSE_LIVE.ex;
-   let sig=null,label='';
-   if(ex==='squat'||ex==='lunge'){sig=angAt(pts[I.hip],pts[I.kn],pts[I.an]);label=sig!=null?Math.round(sig)+'°':''}
-   else if(ex==='deadlift'){sig=angAt(pts[I.sh],pts[I.hip],pts[I.kn]);label=sig!=null?Math.round(sig)+'°':''}
-   else if(ex==='bench'||ex==='pushup'){sig=angAt(pts[I.sh],pts[I.el],pts[I.wr]);label=sig!=null?Math.round(sig)+'°':''}
-   else{const arm=Math.max(30,dst(pts[I.sh],pts[I.el])+dst(pts[I.el],pts[I.wr]));sig=(pts[I.sh][1]-pts[I.wr][1])/arm*100;label=Math.round(sig)+'%'}
-   /* 실시간 손목 궤적 */
-   if(pts[I.wr][2]>=0.5){
-    POSE_LIVE.trail.push([pts[I.wr][0],pts[I.wr][1],POSE_LIVE.phase]);
-    if(POSE_LIVE.trail.length>75)POSE_LIVE.trail.shift();
-    cx.save();cx.lineWidth=3.5;cx.lineCap='round';
-    for(let i=1;i<POSE_LIVE.trail.length;i++){
-     const a=POSE_LIVE.trail[i-1],b=POSE_LIVE.trail[i];
-     cx.strokeStyle=b[2]==='down'?'#38bdf8':'#c6f432';
-     cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();
-    }
-    cx.restore();
-   }
-   if(sig!=null&&isFinite(sig)){
-    POSE_LIVE.smSig=POSE_LIVE.smSig==null?sig:POSE_LIVE.smSig*0.65+sig*0.35;
-    const v=POSE_LIVE.smSig;
-    const isUpFirst=ex==='ohp';
-    const loThr=ex==='squat'?115:ex==='deadlift'?125:ex==='bench'||ex==='pushup'?110:ex==='lunge'?115:15;
-    const hiThr=ex==='squat'?152:ex==='deadlift'?158:ex==='bench'||ex==='pushup'?148:ex==='lunge'?150:65;
-    const angEl=$('#plAng');if(angEl)angEl.textContent=label;
-    if(!isUpFirst){
-     if(POSE_LIVE.phase==='idle'&&v<loThr){POSE_LIVE.phase='down';POSE_LIVE.minV=v;POSE_LIVE.tTurn=performance.now()}
-     else if(POSE_LIVE.phase==='down'){
-      if(v<POSE_LIVE.minV){POSE_LIVE.minV=v;POSE_LIVE.tTurn=performance.now()}
-      if(v>hiThr){
-       POSE_LIVE.phase='idle';POSE_LIVE.reps++;
-       const conS=Math.max(0.2,(performance.now()-POSE_LIVE.tTurn)/1000);
-       const vel=(hiThr-POSE_LIVE.minV)/conS;
-       POSE_LIVE.repVels.push(vel);POSE_LIVE.repMains.push(Math.round(POSE_LIVE.minV));
-       if(POSE_LIVE.repVels.length<=3)POSE_LIVE.bestVel=Math.max(POSE_LIVE.bestVel,vel);
-       const vPct=POSE_LIVE.bestVel>0?Math.round(vel/POSE_LIVE.bestVel*100):100;
-       POSE_LIVE.lastVelPct=vPct;
-       const rEl=$('#plReps'),vEl=$('#plVel'),cEl=$('#plCue');
-       if(rEl)rEl.textContent=`${POSE_LIVE.reps}회`;
-       if(vEl)vEl.textContent=`${vPct}%`;
-       const deepOk=ex==='squat'?POSE_LIVE.minV<=95:POSE_LIVE.minV<=105;
-       const cueTxt=vPct<=80&&POSE_LIVE.reps>=3?`${POSE_LIVE.reps}회! 속도 20% 저하 — 세트 마무리를 권장해요`:(deepOk?`${POSE_LIVE.reps}회 좋아요!`:`${POSE_LIVE.reps}회 — 조금 더 깊게`);
-       if(cEl)cEl.textContent=cueTxt;
-       poseLiveSpeak(vPct<=80&&POSE_LIVE.reps>=3?`${POSE_LIVE.reps}회. 속도가 떨어졌습니다. 세트를 마무리하세요`:`${POSE_LIVE.reps}회${deepOk?' 좋아요':''}`,true);
-      }
-     }
-    }else{
-     if(POSE_LIVE.phase==='idle'&&v>hiThr){POSE_LIVE.phase='up';POSE_LIVE.maxV=v;POSE_LIVE.tTurn=performance.now()}
-     else if(POSE_LIVE.phase==='up'){
-      if(v>POSE_LIVE.maxV){POSE_LIVE.maxV=v;POSE_LIVE.tTurn=performance.now()}
-      if(v<loThr){
-       POSE_LIVE.phase='idle';POSE_LIVE.reps++;
-       const rEl=$('#plReps'),cEl=$('#plCue');
-       if(rEl)rEl.textContent=`${POSE_LIVE.reps}회`;
-       if(cEl)cEl.textContent=`${POSE_LIVE.reps}회 완료!`;
-       poseLiveSpeak(`${POSE_LIVE.reps}회`,true);
-      }
-     }
-    }
-   }
-  }
- }
- POSE_LIVE.raf=requestAnimationFrame(poseLiveLoop);
-}
-async function poseLiveSaveHist(){
- if(POSE_LIVE.reps<1){toast('기록할 반복이 없어요. 먼저 라이브 분석으로 1회 이상 운동해 주세요');return}
- const cv=$('#poseLiveCv'),vid=$('#poseLiveVid');let thumb='';
- try{if(vid&&vid.videoWidth){const tmp=document.createElement('canvas');const sc=Math.min(1,360/Math.max(vid.videoWidth,vid.videoHeight));tmp.width=Math.round(vid.videoWidth*sc);tmp.height=Math.round(vid.videoHeight*sc);const tx=tmp.getContext('2d');tx.drawImage(vid,0,0,tmp.width,tmp.height);if(cv)tx.drawImage(cv,0,0,tmp.width,tmp.height);thumb=tmp.toDataURL('image/jpeg',0.7)}}catch(e){}
- const vl=POSE_LIVE.bestVel>0&&POSE_LIVE.repVels.length>=3?Math.max(0,Math.round((1-POSE_LIVE.repVels[POSE_LIVE.repVels.length-1]/POSE_LIVE.bestVel)*100)):null;
- const medAng=POSE_LIVE.repMains.length?Math.round(med(POSE_LIVE.repMains)):null;
- const res={
-  sport:'str',ex:POSE_LIVE.ex,view:'side',dur:r1((Date.now()-POSE_LIVE.startAt)/1000),validPct:100,quality:{grade:'라이브'},
-  metrics:[
-   {k:'reps',n:'반복 수',v:POSE_LIVE.reps,u:'회',d:0},
-   ...(medAng!=null?[{k:'liveAng',n:'평균 최저 각도',v:medAng,u:'°',d:0}]:[]),
-   ...(vl!=null?[{k:'vl',n:'반복 속도 감소',v:vl,u:'%',d:0}]:[])
-  ],
-  _liveThumb:thumb
- };
- await poseHistSave(res);
- toast(`라이브 ${STR_EX[POSE_LIVE.ex]?.n||''} ${POSE_LIVE.reps}회를 자세 이력에 저장했어요`);
-}
+ const x=cv.getContext('2d');x.clearRect(0,0,W,H);
+ const u=Math.max(W,H)/640,st=L.state;
+ if(!P){ /* 자세 잡기: 서 있을 자리 안내 틀 */
+  if(st==='setup'){x.save();x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=3*u;x.setLineDash([14*u,12*u]);const bw=Math.min(W*0.5,H*0.42),bh=H*0.84;x.strokeRect((W-bw)/2,(H-bh)/2,bw,bh);x.restore()}
+  return}
+ const I=L.I,ex=L.ex,front=L.view==='front',D=L.D,hit=L.live&&L.live.p>=1;
+ drawSkel(x,P,1,liveKeyJoints(L));
+ if(L.faultJ&&L.t<L.faultJ.until){x.save();x.strokeStyle='#ff5a52';x.lineWidth=4*u;L.faultJ.ids.forEach(i=>{const p=P[i];if(p&&p[2]>=0.5){x.beginPath();x.arc(p[0],p[1],16*u,0,7);x.stroke()}});x.restore()}
+ if(st==='setup')return;
+ const col=hit?'#c6f432':'#38bdf8';
+ /* 핵심 관절의 각도 */
+ if(!front){if(ex==='deadlift')liveDrawAngle(x,P,I.sh,I.hip,I.kn,u,col,W,H);else if(ex==='squat'||ex==='lunge')liveDrawAngle(x,P,I.hip,I.kn,I.an,u,col,W,H);else liveDrawAngle(x,P,I.sh,I.el,I.wr,u,col,W,H)}
+ else if(ex==='squat'&&lvOk(P,[25,26,27,28])){ /* 앞모습 스쿼트: 무릎 간격 선 */
+  const r=Math.abs(P[25][0]-P[26][0])/(Math.abs(P[27][0]-P[28][0])||1);x.save();x.strokeStyle=r<0.8?'#ff5a52':'#c6f432';x.lineWidth=4*u;x.setLineDash([10*u,8*u]);x.beginPath();x.moveTo(P[25][0],P[25][1]);x.lineTo(P[26][0],P[26][1]);x.stroke();x.restore()}
+ /* 스쿼트 옆모습: 평행 기준선(무릎 높이) — 엉덩이가 이 선에 닿으면 허벅지가 바닥과 평행 */
+ if(ex==='squat'&&!front&&lvOk(P,[I.hip,I.kn])){x.save();x.strokeStyle=hit?'#c6f432':'rgba(255,255,255,.75)';x.lineWidth=3*u;x.setLineDash([12*u,9*u]);const k=P[I.kn],h=P[I.hip],w=Math.max(60*u,Math.abs(h[0]-k[0])*1.25),s=Math.sign(h[0]-k[0])||1;x.beginPath();x.moveTo(k[0]-s*14*u,k[1]);x.lineTo(k[0]+s*w,k[1]);x.stroke();x.restore()}
+ /* 손목(바) 궤적 + 기준 수직선 */
+ if(L.trail.length>1){x.save();x.lineCap='round';x.lineJoin='round';
+  if(L.trailX!=null){const ys=L.trail.map(p=>p[1]);x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=2*u;x.setLineDash([7*u,7*u]);x.beginPath();x.moveTo(L.trailX,Math.min(...ys)-18*u);x.lineTo(L.trailX,Math.max(...ys)+18*u);x.stroke();x.setLineDash([])}
+  x.lineWidth=4*u;for(let i=1;i<L.trail.length;i++){const a=L.trail[i-1],b=L.trail[i];x.strokeStyle=b[2]?'#c6f432':'#38bdf8';x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}x.restore()}
+ /* 가동 범위 게이지(오른쪽 세로 막대): 눈금 = 목표 */
+ if(L.live&&D){const p=L.live.p,gx=W-24*u,gy=H*0.34,gh=H*0.56,gw=11*u,full=gh/1.15; /* 오른쪽 위 상태 칸(국면·시간)에 ‘목표’ 글자가 가리지 않게 그 아래에서 시작 */
+  x.save();x.fillStyle='rgba(0,0,0,.5)';x.beginPath();x.rect(gx,gy,gw,gh);x.fill();
+  x.fillStyle=p>=1?'#c6f432':'#38bdf8';const fh=Math.min(gh,full*p);x.fillRect(gx,gy+gh-fh,gw,fh);
+  x.strokeStyle='#fff';x.lineWidth=2.5*u;const ty=gy+gh-full;x.beginPath();x.moveTo(gx-7*u,ty);x.lineTo(gx+gw+3*u,ty);x.stroke();
+  x.font=`700 ${Math.round(19*u)}px system-ui,sans-serif`;x.textAlign='right';x.textBaseline='middle';x.lineWidth=4*u;x.strokeStyle='rgba(0,0,0,.7)';x.strokeText('목표',gx-10*u,ty);x.fillStyle='#fff';x.fillText('목표',gx-10*u,ty);x.restore()}}
+
+/* ---------- 숫자 · 문구(DOM) ---------- */
+const liveClock=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const liveTempo=r=>r?`${r.ecc!=null?r1(r.ecc):'—'}·${r.hold!=null?r1(r.hold):'—'}·${r.con!=null?r1(r.con):'—'}`:'—';
+function liveHud(L){
+ const E=L.el,put=(id,v)=>{const e=E[id]||(E[id]=document.getElementById(id));if(e&&e.__v!==v){e.__v=v;e.textContent=v}return e};
+ const st=L.state,S=L.set,last=L.sets[L.sets.length-1],t=L.t;
+ const cur=st==='work'&&S?S:(st==='rest'||st==='done')&&last?last:null,n=cur?cur.reps.length:0,lr=cur&&cur.reps[n-1];
+ put('plReps',String(n));
+ put('plSet',st==='rest'&&last?`${last.n}세트 완료`:`${S?S.n:L.sets.length+1}세트${L.target?` · 목표 ${L.target}`:''}`);
+ const ph=put('plPhase',st==='work'?(L.phase||'운동 중'):LIVE_ST[st]||'');if(ph){const c=st==='rest'?'rest':st==='work'?'work':st==='ready'?'ready':'';if(ph.__c!==c){ph.__c=c;ph.className='ph '+c}}
+ put('plTimer',st==='work'&&S?liveClock(t-S.t0):st==='rest'?(L.rest>0?liveClock(L.restEnd-t):liveClock(t-L.restStart)):'');
+ put('plAng',L.live?liveSigText(L,L.live.x):'—');
+ put('plVel',lr&&lr.vRel!=null?lr.vRel+'%':'—');
+ put('plScore',cur&&n?String(Math.round(meanOf(cur.reps.map(r=>r.score)))):'—');
+ put('plTempo',liveTempo(lr));
+ /* 안내 문구 */
+ let c=L.cue;if(c&&t>c.until)c=L.cue=null;
+ let txt=c?c.text:'',tone=c?c.tone:'info';
+ if(!c){if(st==='rest'){txt=L.rest>0?`휴식 ${liveClock(L.restEnd-t)} · 움직이기 시작하면 바로 ${L.sets.length+1}세트로 세요`:`쉬는 중 · 움직이기 시작하면 ${L.sets.length+1}세트로 세요`}
+  else if(st==='ready')txt=L.chk.viewOk===false?'촬영 방향이 맞는지 확인해 주세요 — 그대로 시작해도 돼요':`준비 완료 — ${jo(L.sets.length?`${L.sets.length+1}세트`:STR_EX[L.ex].n,'을','를')} 시작하세요`;
+  else if(st==='work')txt=L.phase==='내림'?'내려가는 중…':L.phase==='올림'?'올리는 중…':'다음 반복을 이어 가세요'}
+ const ce=put('plCue',txt);if(ce&&ce.__t!==tone){ce.__t=tone;ce.className='plv-cue '+tone}
+ /* 자세 잡기 점검표 */
+ const ck=E.plChk||(E.plChk=document.getElementById('plChk'));
+ if(ck){const show=st==='setup';if(ck.hidden===show)ck.hidden=!show;
+  if(show){const k=L.chk,sig=[k.seen&&k.vis,k.seen&&!k.far&&!k.near,k.seen&&k.viewOk!==false,k.seen&&k.light!==false].map(v=>v?1:0).join('');
+   if(ck.__s!==sig){ck.__s=sig;ck.innerHTML=[['전신',sig[0]],['거리',sig[1]],['방향',sig[2]],['밝기',sig[3]]].map(([l,v])=>`<i class="${v==='1'?'y':'n'}">${v==='1'?'✓':'·'} ${l}</i>`).join('')}}}
+ const vw=E.plView||(E.plView=document.getElementById('plView'));
+ if(vw){const v=`${STR_EX[L.ex].views[L.view]||''}${L.viewPref==='auto'&&liveViews(L.ex).length>1?' (자동)':''}`;if(vw.__v!==v){vw.__v=v;vw.textContent=v}}
+ const sb=E.plSetBtn||(E.plSetBtn=document.getElementById('plSetBtn'));
+ if(sb){const lab=st==='rest'?'휴식 건너뛰기':'세트 끝',dis=!(st==='rest'||(st==='work'&&S&&S.reps.length));if(sb.__v!==lab){sb.__v=lab;sb.textContent=lab}if(sb.disabled!==dis)sb.disabled=dis}}
+/* 반복별 칩(영상 분석의 ‘반복별’과 같은 모양): 번호 · 핵심 값 · 첫 반복들 대비 속도. 노란 테두리 = 교정할 점이 있던 반복 */
+function liveRepChipsHTML(reps){
+ return `<div class="pose-rep">${reps.map(r=>`<span class="${r.flags&&r.flags.length?'bad':''}" title="${esc([r.ecc!=null?`내림 ${r1(r.ecc)}초`:'',r.con!=null?`올림 ${r1(r.con)}초`:'',r.vRel!=null?`속도 ${r.vRel}%`:'',`점수 ${r.score}`,...(r.flags||[])].filter(Boolean).join(' · '))}"><b>${r.k}</b>${esc(r.main||'')}${r.vRel!=null?`<i style="font-style:normal">${r.vRel}%</i>`:''}</span>`).join('')}</div>`}
+function liveRepsPaint(L){
+ const box=document.getElementById('plRepBox');if(!box)return;const S=L.set;
+ if(!S||!S.reps.length){if(box.__n){box.__n=0;box.innerHTML=''}return}
+ box.__n=S.reps.length;
+ const top=S.reps[S.reps.length-1].F[0];
+ box.innerHTML=`<div class="row sp" style="margin-top:10px"><b class="small">🔁 ${S.n}세트 반복</b><span class="small dim plv-ell">${top?esc('방금: '+top.tag):'번호 · 핵심 값 · 속도'}</span></div>${liveRepChipsHTML(S.reps)}`}
+function liveSetsPaint(L){
+ const box=document.getElementById('plSets');if(!box)return;
+ box.innerHTML=L.sets.length?`<div class="plv-sets">${L.sets.map(s=>`<div class="plv-setrow"><b>${s.n}세트</b><span class="num">${s.reps.length}회</span><span class="num">${s.score}점</span><span class="num dim">${s.vl!=null?'속도 −'+Math.round(s.vl)+'%':'—'}</span></div>`).join('')}</div>`:'';
+ const rb=document.getElementById('plRepBox');if(rb&&!L.set){rb.__n=0;rb.innerHTML=''}}
+
+/* ---------- 화면(패널) ---------- */
+function liveTipText(L){const E=STR_EX[L.ex],v=liveViews(L.ex),vw=v.includes(L.viewPref)?L.viewPref:v[0];return (STR_TIP[L.ex]||{})[vw]||''}
+function liveStageHTML(L){
+ return `<div class="plv" id="plv">
+ <div class="plv-stage${L.mirror?' mir':''}" id="plvStage">
+  <video id="poseLiveVid" playsinline muted autoplay></video><canvas id="poseLiveCv"></canvas>
+  <div class="plv-idle" id="plIdle"><div class="big" aria-hidden="true">📷</div>폰을 바닥이나 삼각대에 세우고, 2~3m 떨어져 <b>${esc(liveTipText(L)||'몸 전체가 보이게')}</b></div>
+  <div class="plv-tl" id="plTL" hidden><b class="num" id="plReps">0</b><span id="plSet">1세트</span></div>
+  <div class="plv-tr" id="plTR" hidden><span class="ph" id="plPhase">자세 잡기</span><span class="tm num" id="plTimer"></span></div>
+ </div>
+ <div class="plv-foot">
+  <div class="plv-cue info" id="plCue" role="status" aria-live="polite">▶ 시작을 누르면 카메라가 켜져요</div>
+  <div class="plv-chk" id="plChk" hidden></div>
+  <div class="plv-stats">
+   <div class="plv-st"><span id="plAngL">${esc(LIVE_SIGN[STR_CFG[L.ex][liveViews(L.ex).includes(L.view)?L.view:liveViews(L.ex)[0]].sig]||'각도')}</span><b class="num" id="plAng">—</b></div>
+   <div class="plv-st"><span>속도 유지</span><b class="num" id="plVel">—</b></div>
+   <div class="plv-st"><span>자세 점수</span><b class="num" id="plScore">—</b></div>
+   <div class="plv-st"><span>템포(초)</span><b class="num sm" id="plTempo">—</b></div>
+  </div>
+  <div class="plv-ctl">
+   <button class="btn pri" id="poseLiveBtn" data-act="${L.on?'poselivestop':'poselivestart'}">${L.on?'⏹ 끝내기':'▶ 시작'}</button>
+   <button class="btn" id="plSetBtn" data-act="poseliveset" disabled>세트 끝</button>
+   <button class="btn plv-ico" id="plFullBtn" data-act="poselivefull" aria-label="${L.full?'작게 보기':'크게 보기'}" title="${L.full?'작게 보기':'크게 보기'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${L.full?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg></button>
+  </div>
+ </div></div>`}
+function liveOptHTML(L){
+ const vs=liveViews(L.ex),sel=(id,list,cur,lab)=>`<select id="${id}">${list.map(v=>`<option value="${v}" ${String(cur)===String(v)?'selected':''}>${lab(v)}</option>`).join('')}</select>`;
+ return `<div class="plv-opt">
+ ${vs.length>1?`<label class="f" style="margin-top:4px">촬영 방향 <span class="dim" id="plView" style="font-weight:500"></span></label><div class="seg" style="margin-bottom:4px">${[['auto','자동'],...vs.map(v=>[v,STR_EX[L.ex].views[v]])].map(([k,l])=>`<button class="${L.viewPref===k?'on':''}" data-act="poseliveview" data-v="${k}">${esc(l)}</button>`).join('')}</div>`:''}
+ <div class="grid2">
+  <div><label class="f" for="plOptCam">카메라</label>${sel('plOptCam',['environment','user'],L.facing,v=>v==='user'?'전면(셀카)':'후면')}</div>
+  <div><label class="f" for="plOptVoice">음성 안내</label>${sel('plOptVoice',LIVE_VOICE.map(v=>v[0]),L.voice,v=>(LIVE_VOICE.find(x=>x[0]===v)||[])[1])}</div>
+  <div><label class="f" for="plOptTgt">목표 반복</label>${sel('plOptTgt',LIVE_TGT,L.target,v=>+v?v+'회':'정하지 않음')}</div>
+  <div><label class="f" for="plOptRest">세트 사이 휴식</label>${sel('plOptRest',LIVE_REST,L.rest,v=>+v?(v>=120?v/60+'분':v+'초'):'타이머 끄기')}</div>
+  <div><label class="f" for="plOptVl">속도 손실 알림</label>${sel('plOptVl',LIVE_VLS,L.vl,v=>+v?v+'% 넘으면':'끄기')}</div>
+  <div><label class="f">&nbsp;</label><label class="check" style="min-height:46px"><input type="checkbox" id="plOptSnd" ${L.sound?'checked':''}> <span>효과음 · 진동</span></label></div>
+ </div>
+ <label class="check"><input type="checkbox" id="plOptAuto" ${L.auto?'checked':''}> <span>세트 자동 마감 <span class="dim small">(${LIVE_IDLE}초 멈추거나 목표를 채우면)</span></span></label>
+ <div class="small dim" style="margin-top:6px">속도 손실은 세트 초반 세 반복 가운데 가장 빠른 반복에 견줘 올리는 속도가 줄어든 정도예요. 스쿼트에서 속도 손실 20%에 세트를 끝내는 방식과 40%까지 가는 방식을 8주 동안 비교한 연구가 있어요(Pareja-Blanco 2017). 힘·순발력이 목표면 낮게, 근비대가 목표면 조금 높게 잡는 식으로 써요.${liveTtsOk()?'':' 이 기기에서는 음성 안내를 쓸 수 없어 효과음과 화면으로 알려 드려요.'}</div></div>`}
+function poseLivePanelHTML(){
+ const L=POSE_LIVE;L.el={};
+ if(!L.on){const vs=liveViews(L.ex);L.view=vs.includes(L.viewPref)?L.viewPref:vs[0]}
+ return `<div class="small mute">폰을 세워 두면 반복 수 · 깊이 · 정렬 · 속도를 실시간으로 보고 말로 알려 드려요. 세트가 끝나면 영상 분석과 같은 엔진으로 정밀 분석해 이력에 남겨요. <span class="dim">영상은 저장·전송하지 않아요.</span></div>
+ <div class="chips" style="margin-top:8px" role="group" aria-label="운동 고르기">${Object.entries(STR_EX).map(([k,v])=>`<button class="chip sm ${L.ex===k?'on':''}" data-act="poseliveex" data-v="${k}" aria-pressed="${L.ex===k}">${esc(v.n)}</button>`).join('')}</div>
+ <div class="small dim plv-last" id="plLast" hidden></div>
+ <div id="plvHost">${liveStageHTML(L)}</div>
+ <div id="plRepBox"></div>
+ <div id="plSets"></div>
+ <details class="more" id="plOpt"><summary>⚙️ 코칭 설정</summary>${liveOptHTML(L)}</details>`}
+/* 같은 운동의 지난 라이브 기록(반복 · 세트 · 자세 점수) — 시작 전 화면과 요약의 비교에 씁니다 */
+function livePrevLoad(){
+ const L=POSE_LIVE,ex=L.ex;
+ poseHistLoad().then(list=>{
+  const e=list.find(x=>x.sport==='str'&&x.ex===ex&&x.quality==='라이브'),mv=k=>{const m=e&&e.metrics.find(z=>z.k===k);return m&&m.v!=null?m.v:null};
+  L.prev=e?{ex,at:e.at,reps:mv('reps'),sets:mv('sets'),score:mv('score')}:null;
+  const el=document.getElementById('plLast');if(!el||L.ex!==ex)return;
+  if(!L.prev){el.hidden=true;return}
+  const d=new Date(L.prev.at);el.hidden=false;
+  el.textContent=`지난 기록 ${d.getMonth()+1}/${d.getDate()} · ${L.prev.sets!=null?L.prev.sets+'세트 ':''}${L.prev.reps!=null?L.prev.reps+'회':''}${L.prev.score!=null?' · 자세 점수 '+L.prev.score+'점':''}`}).catch(()=>{})}
+/* 패널을 새로 그린 뒤: 요소 캐시를 비우고 지금 상태를 반영 */
+function liveBind(){
+ const L=POSE_LIVE;L.el={};if(!L.on)livePrevLoad();
+ const on=L.on,tl=$('#plTL'),tr=$('#plTR'),idle=$('#plIdle');if(tl)tl.hidden=!on;if(tr)tr.hidden=!on;if(idle)idle.hidden=on;
+ liveSetsPaint(L);liveRepsPaint(L);if(on)liveHud(L)}
+function liveAspect(L){const s=$('#plvStage');if(s){s.style.aspectRatio=L.W+' / '+L.H;s.classList.toggle('mir',!!L.mirror)}}
+/* 크게 보기: 시트 밖(body 바로 아래)으로 옮겨 화면 전체에 띄웁니다 — 시트는 배경 흐림 때문에 그 안에서는 화면 전체를 덮을 수 없어요 */
+function liveFull(on){
+ const L=POSE_LIVE,w=$('#plv');if(!w)return;on=on==null?!L.full:!!on;if(on===L.full)return;L.full=on;
+ if(on){document.body.appendChild(w);w.classList.add('full')}
+ else{w.classList.remove('full');const h=$('#plvHost');if(h)h.appendChild(w);else w.remove()}
+ const b=$('#plFullBtn');if(b){const lab=on?'작게 보기':'크게 보기';b.setAttribute('aria-label',lab);b.title=lab;const p=b.querySelector('path');if(p)p.setAttribute('d',on?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}
+ const v=$('#poseLiveVid');if(v&&L.on&&v.paused)v.play().catch(()=>{});
+ L.el={}}
+
+/* ---------- 카메라 켜기 · 끄기 ---------- */
+async function liveCam(facing){
+ const base={width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}};
+ try{return await navigator.mediaDevices.getUserMedia({video:Object.assign({facingMode:{ideal:facing}},base),audio:false})}
+ catch(e){if(e&&/NotAllowed|Security/i.test(e.name||''))throw e;return navigator.mediaDevices.getUserMedia({video:true,audio:false})}}
+function liveCamErr(e){const n=e&&e.name||'';
+ return /NotAllowed|Security/i.test(n)?'카메라 권한이 꺼져 있어요. 브라우저(앱) 설정에서 카메라를 허용한 뒤 다시 시작해 주세요.':/NotFound|Overconstrained/i.test(n)?'쓸 수 있는 카메라를 찾지 못했어요.':/NotReadable|Abort/i.test(n)?'다른 앱이 카메라를 쓰고 있는 것 같아요. 그 앱을 닫고 다시 시도해 주세요.':'카메라를 열지 못했어요: '+String(e&&e.message||e).slice(0,90)}
+async function poseLiveStart(){
+ const L=POSE_LIVE;if(L.on||L.starting)return;
+ const vid=$('#poseLiveVid');if(!vid)return;
+ liveAudioUnlock();
+ const say=(m,tone)=>{const c=$('#plCue');if(c){c.textContent=m;c.__v=m;c.className='plv-cue '+(tone||'info');c.__t=tone||'info'}};
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('⚠️ 이 브라우저·기기에서는 카메라를 쓸 수 없어요 (https 주소나 설치한 앱에서 열어 주세요)','warn');return}
+ L.starting=true;L.showDone=false;say('관절 인식 모델과 카메라를 준비하고 있어요…');
+ const btn=$('#poseLiveBtn');if(btn)btn.disabled=true;
+ let stream=null;
+ try{
+  const camP=liveCam(L.facing);camP.then(s=>{stream=s}).catch(()=>{});
+  const [{lm},st]=await Promise.all([withDeadline(poseLoad(),45000),camP]);
+  stream=st;
+  if(!L.starting||!document.body.contains(vid)){stream.getTracks().forEach(t=>t.stop());L.starting=false;return}
+  L.lm=lm;L.stream=stream;vid.srcObject=stream;
+  try{await vid.play()}catch(e){}
+  if(!vid.videoWidth)await new Promise(ok=>{const done=()=>{vid.removeEventListener('loadedmetadata',done);ok()};vid.addEventListener('loadedmetadata',done);setTimeout(done,2500)});
+  if(!L.starting){stream.getTracks().forEach(t=>t.stop());L.stream=null;return}
+  let fm='';try{fm=(stream.getVideoTracks()[0].getSettings()||{}).facingMode||''}catch(e){}
+  L.mirror=fm?fm==='user':L.facing==='user'; /* 셀카 카메라는 거울처럼 좌우를 뒤집어 보여 줍니다(관절 좌표도 함께) */
+  L.W=vid.videoWidth||640;L.H=vid.videoHeight||480;
+  liveSessionReset(L);L.done=null;L.state='setup';L.on=true;L.starting=false;L.t0=performance.now();L.t=0;L.fps=0;L.lastNow=0;L.vt=-1;L.endSoon=0;
+  L.rvfc='requestVideoFrameCallback' in HTMLVideoElement.prototype;
+  liveAspect(L);liveWake(true);
+  if(btn){btn.disabled=false;btn.textContent='⏹ 끝내기';btn.dataset.act='poselivestop'}
+  liveBind();liveCue(L,'자세를 잡아 주세요','info');liveHud(L);
+  if(L.voice==='full')liveSay(`${STR_EX[L.ex].n} 라이브 코칭을 시작합니다. 몸 전체가 보이게 서 주세요`,1);
+  liveLoop();
+ }catch(e){
+  if(stream)try{stream.getTracks().forEach(t=>t.stop())}catch(_){}
+  L.starting=false;L.on=false;L.stream=null;if(btn)btn.disabled=false;
+  say('⚠️ '+(e instanceof AppErr?e.message:liveCamErr(e)),'warn')}}
+function liveLoop(){
+ const L=POSE_LIVE;if(!L.on)return;
+ const vid=L.el.vid&&document.body.contains(L.el.vid)?L.el.vid:(L.el.vid=document.getElementById('poseLiveVid'));
+ if(!vid||!document.body.contains(vid)){poseLiveStop();return}
+ try{liveTick(vid)}catch(e){try{console.error(e)}catch(_){}}
+ if(!L.on)return;
+ if(L.rvfc)L.vfc=vid.requestVideoFrameCallback(liveLoop);else L.raf=requestAnimationFrame(liveLoop)}
+function liveTick(vid){
+ const L=POSE_LIVE;if(vid.readyState<2||!L.lm)return;
+ const W=vid.videoWidth,H=vid.videoHeight;if(!W||!H)return;
+ if(W!==L.W||H!==L.H){L.W=W;L.H=H;liveAspect(L)}
+ if(!L.rvfc){if(vid.currentTime===L.vt)return;L.vt=vid.currentTime} /* 새 프레임일 때만 */
+ const now=performance.now(),ts=Math.max(POSE.lastTs+1,Math.round(now));POSE.lastTs=ts;
+ let r=null;try{r=L.lm.detectForVideo(vid,ts)}catch(e){}
+ if(L.lastNow){const dt=now-L.lastNow;if(dt>0)L.fps=L.fps?L.fps*0.9+100/dt:1000/dt}L.lastNow=now;
+ liveFrame((now-L.t0)/1000,r&&r.landmarks&&r.landmarks[0]||null)}
+/* 세션 마감: 하던 세트를 닫고 요약을 만든 뒤, 3회 이상이면 이력에 자동 저장 */
+function liveFinish(L,quiet){
+ if(L.set&&L.set.reps.length)liveSetEnd(L,L.t,'끝내기',true);
+ L.set=null;L.D=null;L.state='off';
+ const sets=L.sets,total=sum(sets,s=>s.reps.length);
+ if(!total){L.done=null;return null}
+ const all=sets.flatMap(s=>s.reps),snaps=[];
+ sets.forEach(s=>s.reps.forEach(r=>{if(r.snap)snaps.push({set:s.n,k:r.k,url:r.snap,bad:r.flags.length>0,label:`${s.n}세트 ${r.k}회째${r.main?' · '+r.main:''}${r.flags.length?' · '+r.flags.join('·'):''}`})}));
+ const main=sets.slice().sort((a,b)=>(b.res?1:0)-(a.res?1:0)||b.reps.length-a.reps.length)[0];
+ L.done={at:Date.now(),ex:L.ex,view:L.view,side:L.side,sets,total,main,dur:Math.round(sum(sets,s=>s.dur)),span:Math.max(1,Math.round(sets[sets.length-1].t1-sets[0].t0)),prev:L.prev&&L.prev.ex===L.ex?L.prev:null,score:Math.round(meanOf(all.map(r=>r.score))),fix:liveTopFix(all),snaps,
+  thumb:(snaps.find(s=>!s.bad)||snaps[0]||{}).url||'',saved:false,actId:POSE_UI.free?null:(UI.detail||null)};
+ if(total>=3)liveHistSave(true);
+ return L.done}
+function poseLiveStop(o){
+ const L=POSE_LIVE;o=o||{};const was=L.on;
+ L.on=false;L.starting=false;
+ if(L.raf){cancelAnimationFrame(L.raf);L.raf=0}
+ const v=document.getElementById('poseLiveVid');
+ if(L.vfc&&v&&v.cancelVideoFrameCallback)try{v.cancelVideoFrameCallback(L.vfc)}catch(e){}
+ L.vfc=0;
+ let done=null;if(was)try{done=liveFinish(L,true)}catch(e){try{console.error(e)}catch(_){}}
+ if(L.stream){try{L.stream.getTracks().forEach(t=>t.stop())}catch(e){}L.stream=null}
+ try{if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel()}catch(e){}
+ if(v)try{v.pause();v.srcObject=null}catch(e){}
+ if(was)liveWake(false);
+ if(L.full){L.full=false;const w=document.getElementById('plv');if(w){w.classList.remove('full');const h=document.getElementById('plvHost');if(h)h.appendChild(w);else w.remove()}}
+ L.state='off';L.el={};
+ if(o.show&&done){L.showDone=true;const b=$('#poseTabBody');if(b&&POSE_UI.mode==='live'){b.innerHTML=liveSummaryHTML();const p=$('#sheetPn');if(p)p.scrollTop=0}
+  if(L.voice!=='off')liveSay(`운동 끝. 모두 ${done.total}회, 자세 점수 ${done.score}점`,2);
+  if(done.saved)toast(`라이브 ${STR_EX[done.ex].n} ${done.total}회를 자세 이력에 저장했어요`)}
+ else if(o.show){const b=$('#poseTabBody');if(b&&POSE_UI.mode==='live'){b.innerHTML=poseLivePanelHTML();liveBind()}if(was)toast('반복이 없어 저장하지 않았어요')}
+ else{const btn=document.getElementById('poseLiveBtn');if(btn){btn.textContent='▶ 시작';btn.dataset.act='poselivestart';btn.disabled=false}}}
+
+/* ---------- 요약 · 이력 · AI 질문 첨부 ---------- */
+/* 이력에 남길 결과: 반복·세트·자세 점수 + 정밀 지표(가장 긴 세트, 영상 분석과 같은 지표 이름) */
+function liveHistRes(d){
+ const main=d.main,base=main&&main.res?main.res.metrics.filter(m=>m.k!=='reps'):[],all=d.sets.flatMap(s=>s.reps),M=[];
+ M.push({k:'reps',n:'반복 수',v:d.total,u:'회',dec:0,sub:`${d.sets.length}세트`});
+ base.forEach(m=>M.push(Object.assign({},m)));
+ if(!base.length){const ec=med(all.map(r=>r.ecc)),hd=med(all.map(r=>r.hold)),cn=med(all.map(r=>r.con)),vl=main&&main.vl;
+  M.push({k:'tempo',n:'템포(내림 · 멈춤 · 올림)',v:null,u:'',dec:0,txt:`${ec!=null?r1(ec):'—'} · ${hd!=null?r1(hd):'—'} · ${cn!=null?r1(cn):'—'}초`});
+  if(vl!=null)M.push({k:'vl',n:'반복 속도 감소',v:Math.round(vl),u:'%',dec:0})}
+ M.push({k:'score',n:'자세 점수(라이브)',v:d.score,u:'점',dec:0,sub:'앱 자체 지표'});
+ M.push({k:'sets',n:'세트 수',v:d.sets.length,u:'세트',dec:0});
+ return {sport:'str',ex:d.ex,view:d.view,side:d.side,dur:d.dur,validPct:main&&main.res?main.res.validPct:100,quality:{grade:'라이브'},metrics:M,barPath:main&&main.res&&main.res.barPath||null,_liveThumb:d.thumb||''}}
+function liveHistSave(silent){
+ const L=POSE_LIVE,d=L.done;if(!d||d.saved)return;
+ d.saved=true;
+ poseHistSave(liveHistRes(d)).then(()=>{if(!silent)toast(`라이브 ${STR_EX[d.ex].n} ${d.total}회를 자세 이력에 저장했어요`)}).catch(()=>{d.saved=false;if(!silent)toast('이력에 저장하지 못했어요')})}
+function liveSummaryHTML(){
+ const L=POSE_LIVE,d=L.done;if(!d)return poseLivePanelHTML();
+ const E=STR_EX[d.ex],all=d.sets.flatMap(s=>s.reps),main=d.main,res=main&&main.res,lastVl=[...d.sets].reverse().find(s=>s.vl!=null);
+ const tut=r1(sum(d.sets,s=>s.tut||0)),ask=!!(d.actId&&UI.detail===d.actId&&UI.tab==='acts');
+ const lv=d.score>=90?['good','아주 좋아요']:d.score>=75?['good','좋아요']:d.score>=60?['warn','다듬을 점이 있어요']:['warn','교정이 필요해요'];
+ const fixes=d.fix.slice(0,3);
+ return `<div class="plv-sum">
+ <div class="row sp" style="gap:8px;align-items:baseline"><b style="font-size:15px;min-width:0;overflow-wrap:anywhere">${E.i} ${esc(E.n)} · ${esc(E.views[d.view]||'')}</b><span class="small mute" style="flex:none">${d.sets.length}세트 · ${fmtDur(d.dur)}</span></div>
+ <div class="kpis" style="margin-top:10px">${kpi(`${d.total}<small>회</small>`,'총 반복')}${kpi(`${d.score}<small>점</small>`,'자세 점수',lv[1])}${kpi(lastVl?`${Math.round(lastVl.vl)}<small>%</small>`:'—','속도 손실',lastVl?`${lastVl.n}세트 마지막 반복`:'3회 이상일 때')}</div>
+ ${d.prev&&d.prev.reps!=null?(()=>{const dr=d.total-d.prev.reps,ds=d.prev.score!=null?d.score-d.prev.score:null,pd=new Date(d.prev.at),sg=v=>(v>0?'+':v<0?'−':'±')+Math.abs(v);
+  return `<div class="note" style="margin:10px 0 0"><span class="grow">지난 기록(${pd.getMonth()+1}/${pd.getDate()}) 대비 반복 <b>${sg(dr)}회</b>${ds!=null?` · 자세 점수 <b>${sg(ds)}점</b>`:''}</span></div>`})():''}
+ <h4>📋 세트별</h4>
+ <div class="tw"><table><thead><tr><th>세트</th><th>반복</th><th>점수</th><th>템포(초)</th><th>속도↓</th><th>시간</th></tr></thead><tbody>${d.sets.map(s=>{const ec=med(s.reps.map(r=>r.ecc)),hd=med(s.reps.map(r=>r.hold)),cn=med(s.reps.map(r=>r.con));
+  return `<tr><td>${s.n}</td><td>${s.reps.length}회</td><td>${s.score}</td><td>${ec!=null?r1(ec):'—'}·${hd!=null?r1(hd):'—'}·${cn!=null?r1(cn):'—'}</td><td>${s.vl!=null?Math.round(s.vl)+'%':'—'}</td><td>${fmtDur(s.dur)}</td></tr>`}).join('')}</tbody></table></div>
+ <div class="small dim" style="margin-top:4px">템포는 내림 · 멈춤 · 올림(반복별 중앙값). 버틴 시간 합계 약 ${tut}초.</div>
+ <h4>🔁 반복별</h4>${d.sets.map(s=>`<div class="small mute" style="margin-top:6px">${s.n}세트</div>${liveRepChipsHTML(s.reps)}`).join('')}
+ <div class="small dim" style="margin-top:4px">칸마다 반복 번호 · 핵심 값 · 첫 반복들 대비 속도. 노란 테두리는 교정할 점이 있던 반복이에요.</div>
+ <h4>🎯 교정 포인트</h4>
+ ${fixes.length?`<ul class="clean">${fixes.map(f=>`<li><span class="k">⚠️</span><span><b>${esc(f.tag)}</b> <span class="dim">${f.n}회 / ${all.length}회</span><br>${esc(f.cue)}</span></li>`).join('')}</ul>`:'<ul class="clean"><li><span class="k">✅</span><span>모든 반복이 앱 기준 안에 들었어요. 무게나 반복을 조금 올려 볼 수 있어요.</span></li></ul>'}
+ ${res?`<h4>📐 정밀 분석 · ${main.n}세트<span class="dim" style="font-weight:500"> (영상 분석과 같은 엔진)</span></h4>
+ <div class="small mute">${esc(motionQualityText(res))}</div>
+ <div class="pose-ms" style="margin-top:8px">${res.metrics.map(m=>`<div class="pose-m"><span class="small mute">${esc(m.n)}</span><b>${esc(poseVal(m))}</b>${m.sub?`<span class="small dim">${esc(m.sub)}</span>`:''}</div>`).join('')}</div>
+ ${res.barPath?barPathCardHTML(res.barPath):''}
+ ${res.fb.length?`<ul class="clean" style="margin-top:8px">${res.fb.map(x=>`<li><span class="k">${{good:'✅',warn:'⚠️',info:'•'}[x.lv]||'•'}</span><span>${esc(x.t)}</span></li>`).join('')}</ul>`:''}`:''}
+ ${d.snaps.length?`<h4>🦴 반복 스냅샷</h4><div class="pose-keys">${d.snaps.slice(0,8).map(k=>`<figure><img src="${k.url}" alt="${esc(k.label)}"><figcaption class="small dim">${esc(k.label)}</figcaption></figure>`).join('')}</div>`:''}
+ <div class="small dim" style="margin-top:8px">카메라 속 관절 위치(MediaPipe)로 잰 값이라 각도·거리·옷·가림에 따라 오차가 있어요. 자세 점수는 앱 기준에서 벗어난 정도를 뺀 앱 자체 지표이고, 의학적 진단이 아니에요.</div>
+ <div class="small" style="margin-top:8px;color:var(--good-tx)" id="plSaved">${d.saved?'✅ 자세 이력에 저장했어요.':''}</div>
+ <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="poselivenew">▶ 새 세션</button>${d.saved?'<button class="btn" data-act="posemode" data-v="hist">📚 이력 보기</button>':'<button class="btn" data-act="poselivesave">💾 이력에 저장</button>'}</div>
+ ${ask?'<button class="btn block" style="margin-top:8px" data-act="poseliveask">💬 AI 질문에 붙이기</button>':'<button class="btn block" style="margin-top:8px" data-act="poseliveadd">✍️ 운동 기록으로 남기기</button>'}</div>`}
+/* AI 질문에 붙일 결과(영상 자세 분석과 같은 모양): 정밀 지표 표 + 라이브 요약 + 반복 스냅샷 */
+function liveAskRes(d){
+ const main=d.main,res=main&&main.res,all=d.sets.flatMap(s=>s.reps),hist=liveHistRes(d);
+ const fb=[{lv:'info',t:`라이브 카메라 코칭 세션: ${d.sets.length}세트 총 ${d.total}회 · 세트별 ${d.sets.map(s=>`${s.reps.length}회(${s.score}점${s.vl!=null?', 속도 손실 '+Math.round(s.vl)+'%':''})`).join(' / ')} · 자세 점수 ${d.score}점(앱 자체 지표)`}]
+  .concat(d.fix.slice(0,4).map(f=>({lv:'warn',t:`${f.tag} ${f.n}회/${all.length}회 — ${f.cue}`}))).concat(res?res.fb:[]);
+ const keys=d.snaps.slice(0,6).map(k=>{const data=B64(k.url);return {t:0,label:k.label,img:{mime:'image/jpeg',data,url:k.url,h:hashStr(data)}}});
+ return Object.assign({},res||{},{v:3,live:true,sport:'str',ex:d.ex,view:d.view,side:d.side,dur:d.dur,validPct:hist.validPct,metrics:res?res.metrics:hist.metrics,fb,keys,
+  quality:res&&res.quality?res.quality:{fps:Math.round(POSE_LIVE.fps||0),gaps:0,corrected:0,grade:'라이브'},
+  reps:(main||d.sets[0]).reps.map(r=>({k:r.k,t:r2(r.t),main:r.main||'',ecc:r.ecc!=null?r2(r.ecc):null,con:r.con!=null?r2(r.con):null,hold:r.hold!=null?r2(r.hold):null,v:r.vRel,ms:r.ms!=null?r2(r.ms):null,flags:r.flags})),cmp:null})}
 
 /* 24-D. 3모드 통합 자세 분석 시트 (영상 분석 | 라이브 코칭 | 분석 이력) */
 function poseSheetRender(mode){
  mode=mode||POSE_UI.mode||'video';
  if(POSE_UI.mode==='live'&&mode!=='live')poseLiveStop();
  POSE_UI.mode=mode;
+ const L=POSE_LIVE;
  const tabBar=`<div class="seg" style="margin:8px 0 10px">
-  <button class="${mode==='video'?'on':''}" data-act="posemode" data-v="video">🎬 영상 분석</button>
+  <button class="${mode==='video'?'on':''}" data-act="posemode" data-v="video">🎬 영상</button>
   <button class="${mode==='live'?'on':''}" data-act="posemode" data-v="live">📷 라이브</button>
-  <button class="${mode==='hist'?'on':''}" data-act="posemode" data-v="hist">📚 분석 이력</button>
+  <button class="${mode==='hist'?'on':''}" data-act="posemode" data-v="hist">📚 이력</button>
  </div>`;
  const body=mode==='video'
   ?`<div class="small mute">AI 키가 없어도 이 기기에서 바로 분석해요. 영상은 기기 밖으로 나가지 않아요.</div>
    <button class="btn pri block" style="margin-top:10px" data-act="posepick">영상 고르기</button><input type="file" id="poseIn" accept="video/*" hidden><div id="posePn"></div>`
-  :mode==='live'?poseLivePanelHTML()
+  :mode==='live'?(L.done&&L.showDone&&!L.on?liveSummaryHTML():poseLivePanelHTML())
   :'<div class="small mute" style="padding:12px 0">이력을 불러오는 중…</div>';
  openSheet(`<h2>🦴 자세 분석</h2>${tabBar}<div id="poseTabBody">${body}</div><button class="btn ghost block" style="margin-top:12px" data-act="closesheet">닫기</button>`);
  if(mode==='hist')poseHistRender();
+ if(mode==='live')liveBind();
 }
 const X24={
  posetab:t=>poseSheetRender(t.dataset.v||'video'),
- posemode:t=>poseSheetRender(t.dataset.v||'video'),
+ posemode:t=>{if(t.dataset.v==='live'&&POSE_UI.mode==='live'&&POSE_LIVE.on)return;poseSheetRender(t.dataset.v||'video')},
  posehgrp:t=>{POSE_UI.grp=t.dataset.v||'';POSE_UI.cmpId='';poseHistRender()},
  posehcmp:t=>{POSE_UI.cmpId=t.dataset.id||'';poseHistRender()},
  posehdel:async t=>{
@@ -12207,14 +13330,53 @@ const X24={
   POSE_HIST_MEM=list;try{await DB.put('kv',POSE_HIST_KEY,list)}catch(e){}
   poseHistRender();toast('이력 항목을 삭제했어요');
  },
- poseliveex:t=>{if(!STR_EX[t.dataset.v])return;POSE_LIVE.ex=t.dataset.v;poseLiveResetState();if(POSE_LIVE.on){const c=$('#plCue');if(c)c.textContent=`${STR_EX[POSE_LIVE.ex].n} 분석 중`}else poseSheetRender('live')},
- poselivecam:()=>{const was=POSE_LIVE.on;poseLiveStop();POSE_LIVE.facing=POSE_LIVE.facing==='environment'?'user':'environment';poseSheetRender('live');if(was)setTimeout(poseLiveStart,120)},
- poselivevoice:()=>{POSE_LIVE.voice=!POSE_LIVE.voice;if(!POSE_LIVE.on)poseSheetRender('live');else{const b=document.querySelector('[data-act="poselivevoice"]');if(b){b.classList.toggle('on',POSE_LIVE.voice);b.textContent=POSE_LIVE.voice?'🔊 음성 코칭 켜짐':'🔇 음성 꺼짐'}}},
- poselivereset:()=>{poseLiveResetState();toast('반복 카운트를 초기화했어요')},
+ poseliveex:t=>{
+  const L=POSE_LIVE,k=t.dataset.v;if(!STR_EX[k]||k===L.ex)return;
+  if(L.on){ /* 운동을 바꾸면 하던 세션을 닫아 저장하고, 카메라는 켠 채 새 운동으로 */
+   const prev=STR_EX[L.ex].n,d=liveFinish(L,true);L.ex=k;livePrefSave();liveSessionReset(L);L.state='setup';L.done=null;
+   const b=$('#poseTabBody');
+   if(b&&!L.full){const w=$('#plv');b.querySelectorAll('[data-act="poseliveex"]').forEach(x=>{const on=x.dataset.v===k;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
+    const o=$('#plOpt');if(o){const open=o.open;o.innerHTML='<summary>⚙️ 코칭 설정</summary>'+liveOptHTML(L);o.open=open}}
+   const lab=$('#plAngL');if(lab)lab.textContent=LIVE_SIGN[STR_CFG[k][L.view].sig]||'각도';
+   L.el={};liveSetsPaint(L);liveRepsPaint(L);
+   toast(d&&d.saved?`${prev} ${d.total}회를 저장하고 ${STR_EX[k].n}로 바꿨어요`:`${STR_EX[k].n}로 바꿨어요`)}
+  else{L.ex=k;livePrefSave();L.showDone=false;poseSheetRender('live')}},
+ poseliveview:t=>{const L=POSE_LIVE,v=t.dataset.v;if(!['auto','side','front'].includes(v))return;L.viewPref=v;livePrefSave();
+  if(L.on){if(L.sets.length||(L.set&&L.set.reps.length)){toast('촬영 방향은 다음 세션부터 바뀌어요');}else{const vs=liveViews(L.ex);if(vs.includes(v)){L.view=v;L.D=null;L.trail=[]}}
+   t.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));const lab=$('#plAngL');if(lab)lab.textContent=LIVE_SIGN[STR_CFG[L.ex][L.view].sig]||'각도'}
+  else poseSheetRender('live')},
  poselivestart:()=>poseLiveStart(),
- poselivestop:()=>poseLiveStop(),
- poselivesave:()=>poseLiveSaveHist()
+ poselivestop:()=>poseLiveStop({show:true}),
+ poseliveset:()=>{const L=POSE_LIVE;if(!L.on)return;
+  if(L.state==='rest'){L.state='ready';L.restDone=true;liveCue(L,`${L.sets.length+1}세트를 시작하세요`,'ok',5)}
+  else if(L.state==='work'&&L.set&&L.set.reps.length)liveSetEnd(L,L.t,'직접')},
+ poselivefull:()=>liveFull(),
+ poselivenew:()=>{POSE_LIVE.showDone=false;poseSheetRender('live')},
+ poselivesave:()=>{const d=POSE_LIVE.done;if(!d){toast('저장할 라이브 기록이 없어요');return}liveHistSave(false);const s=$('#plSaved');if(s)s.textContent='✅ 자세 이력에 저장했어요.';const b=document.querySelector('[data-act="poselivesave"]');if(b){b.textContent='📚 이력 보기';b.dataset.act='posemode';b.dataset.v='hist'}},
+ /* 라이브 세션을 근력 운동 기록으로: ‘새 운동 기록’ 양식에 이름 · 시간 · 세트별 반복을 채워 줍니다(무게만 넣으면 됨) */
+ poseliveadd:()=>{const d=POSE_LIVE.done;if(!d)return;const nm=STR_EX[d.ex].n.split(' · ')[0];closeSheet();
+  setTimeout(()=>{addForm();const sp=$('#fSport');if(!sp)return;sp.value='strength';sp.dispatchEvent(new Event('change'));
+   $('#fName').value=`라이브 ${nm}`;$('#fIndoor').value='1';$('#fDur').value=liveClock(d.span);
+   const ta=$('#fSets');if(ta)ta.value=d.sets.map(s=>`${nm} 0x${s.reps.length}`).join('\n');
+   $('#fDur').dispatchEvent(new Event('input'));
+   const h=$('#fHint');if(h)h.textContent=`라이브 코칭 기록(${d.sets.length}세트 ${d.total}회)으로 채웠어요. 세트마다 0 자리에 든 무게(kg)를 넣고 저장하세요. 맨몸 운동이면 0 그대로 둬도 돼요.`},120)},
+ poseliveask:()=>{const d=POSE_LIVE.done,id=UI.detail;if(!d||!id)return;const r=liveAskRes(d);POSE.res=r;
+  attFor(id);ATT.items=ATT.items.filter(x=>x.k!=='pose');ATT.items.push({k:'pose',name:'라이브 자세 코칭',res:r,imgs:(r.keys||[]).map(k=>k.img)});
+  closeSheet();setTimeout(()=>llmAskSheet(),90)}
 };
+/* 코칭 설정(선택 상자 · 체크) */
+document.addEventListener('change',e=>{
+ const t=e.target,L=POSE_LIVE;if(!t||!t.id||t.id.slice(0,5)!=='plOpt')return;
+ if(t.id==='plOptVoice'&&LIVE_VOICE.some(v=>v[0]===t.value)){L.voice=t.value;if(L.voice!=='off'){liveAudioUnlock();liveSay(L.voice==='count'?'하나, 둘, 셋':'음성 안내를 켰어요',2)}else try{speechSynthesis.cancel()}catch(_){}}
+ else if(t.id==='plOptTgt'&&LIVE_TGT.includes(+t.value))L.target=+t.value;
+ else if(t.id==='plOptRest'&&LIVE_REST.includes(+t.value)){L.rest=+t.value;if(L.state==='rest'){if(L.rest>0){L.restEnd=L.restStart+L.rest}else L.state='ready'}}
+ else if(t.id==='plOptVl'&&LIVE_VLS.includes(+t.value))L.vl=+t.value;
+ else if(t.id==='plOptSnd'){L.sound=t.checked;if(L.sound){liveAudioUnlock();liveTone(LIVE_SND.rep)}}
+ else if(t.id==='plOptAuto')L.auto=t.checked;
+ else if(t.id==='plOptCam'){const was=L.on;L.facing=t.value==='user'?'user':'environment';livePrefSave();
+  if(was){poseLiveStop();toast('카메라를 바꿔 다시 시작해요');setTimeout(()=>{const b=$('#poseTabBody');if(b&&POSE_UI.mode==='live'){L.showDone=false;b.innerHTML=poseLivePanelHTML();liveBind();poseLiveStart()}},150)}return}
+ else return;
+ livePrefSave()});
 
 /* ============================================================
  25. 오버레이 템플릿/GPS/심박존 · 활동 검색/필터/PR 명예의 전당 · AI 실행 액션
@@ -12463,7 +13625,7 @@ function computePRHall(){
 }
 function prHallSheet(){
  const H=computePRHall();
- const sec=(title,arr)=>arr.length?`<h4>${title}</h4><div class="pr-grid">${arr.map(x=>`<button class="pr-tile" data-act="calopen" data-id="${esc(x.id)}"><span>${esc(x.label)}</span><b>${esc(x.valStr)}</b><em>${fmtDate(x.date)} · ${esc(String(x.name).slice(0,14))}</em></button>`).join('')}</div>`:'';
+ const sec=(title,arr)=>arr.length?`<h4>${title}</h4><div class="pr-grid">${arr.map(x=>`<button class="pr-tile" data-act="calopen" data-id="${esc(x.id)}"><span>${esc(x.label)}</span><b>${esc(x.valStr)}</b><em>${fmtDate(x.date)}</em><em class="nm">${esc(String(x.name))}</em></button>`).join('')}</div>`:'';
  openSheet(`<h2>🏆 PR 명예의 전당</h2><div class="small mute" style="margin-bottom:6px">전 종목 올타임 개인 최고 기록이에요. 카드를 누르면 해당 활동 상세로 이동해요.${H.isSample?' (샘플 미리보기)':''}</div>
  ${H.any?`${sec('🏃 러닝',H.run)}${sec('🚴 사이클',H.bike)}${sec('🏊 수영',H.swim)}${sec('🏅 철인3종',H.tri)}${sec('💪 근력 · 클라이밍',H.other)}`
  :'<div class="empty"><div class="big">🏆</div><b>아직 기록된 PR이 없어요</b><p class="small">활동이 쌓이면 거리별·종목별 개인 최고 기록이 자동으로 채워져요.</p></div>'}
