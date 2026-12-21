@@ -5355,6 +5355,50 @@ function coachToday(){
  {const key=t=>String(t).replace(/^[^\p{L}\p{N}]+/u,'').slice(0,12),seen=new Set();for(let i=why.length-1;i>=0;i--){}const out=[];why.forEach(w=>{const k=key(w);if(!seen.has(k)){seen.add(k);out.push(w)}});why.length=0;why.push(...out)}
  if(!why.length)why.push('경고 신호가 없어요. 계획대로 진행하세요');
  return {lv,say,rx,why:why.slice(0,4),score:Rd?Rd.score:null,label:Rd?Rd.label:F.label,F,plan,wxVerdict,streak}}
+/* ---------- AI 설명: 수치는 앱이 계산하고, AI는 그 값을 쉬운 말로 풀어 주기만 해요 ---------- */
+const AIEX_SYS=`너는 운동 코치 앱의 '설명 도우미'야. 아래 [앱 계산값]은 앱이 정해진 규칙으로 이미 계산한 결과야.
+규칙:
+1) 숫자를 새로 계산하거나 바꾸지 말고, 주어진 값만 그대로 인용해.
+2) 주어지지 않은 값은 추측하지 마. 모르면 모른다고 해.
+3) 앱의 판정(점수·등급·권장)과 다른 결론을 내리지 마. 왜 그렇게 판정됐는지를 풀어 줘.
+4) 쉬운 한국어 존댓말로 4~6문장. 순서: 이 값이 뜻하는 것 → 이렇게 나온 가장 큰 이유 1~2개 → 다음에 할 일 1가지.
+5) 전문 용어는 처음 나올 때 괄호로 짧게 풀어 줘. 의학적 진단은 하지 말고, 통증·이상 증상이 있으면 전문가 상담을 권해.`;
+let AIEX_BUSY=false;
+function aiexFactsCond(){const t=hToday(),L=[],C=COACH_LAST||coachToday(),Rd=(()=>{try{return healthReady(t)}catch(e){return null}})(),h=HD(t);
+ L.push(`날짜: ${t}`);
+ if(C.score!=null)L.push(`컨디션 점수: ${C.score}/100 (${C.label})`);else L.push(`컨디션 판정: ${C.label}`);
+ L.push(`오늘 한 줄: ${C.say}`);if(C.rx)L.push(`앱 권장: ${C.rx}`);
+ if(Rd&&Rd.parts)Rd.parts.forEach(x=>L.push(`점수 항목 · ${x.k}: ${x.delta>0?'+':''}${x.delta}점 (${x.txt||''})`));
+ (C.why||[]).forEach(w=>L.push(`근거: ${w}`));
+ if(h.sleep)L.push(`어젯밤 수면: ${hm(h.sleep)}`);if(h.hrv)L.push(`어젯밤 HRV: ${Math.round(h.hrv)}ms`);if(h.rhr)L.push(`안정시 심박: ${Math.round(h.rhr)}bpm`);
+ try{const ht=hrvTrend(t);if(ht)L.push(`HRV ${ht.src==='garmin'?'주간':'7일'} 평균 ${Math.round(ht.m7)}ms, ${ht.bLab} ${Math.round(ht.lo)}~${Math.round(ht.hi)}ms → ${ht.state==='low'?'범위 아래':ht.state==='high'?'범위 위':'범위 안'}`)}catch(e){}
+ try{const F=C.F||fatigue();if(F){L.push(`피로 판정: ${F.label}`);if(F.acwr)L.push(`급성:만성 부하 비율(ACWR): ${r1(F.acwr)}`)}}catch(e){}
+ return {title:'오늘 컨디션',facts:L}}
+function aiexFactsAct(id){const a=ACTS.find(x=>x.id===id);if(!a)return null;const R=A(a),L=[];
+ L.push(`운동: ${SP(a.sport).n} · ${a.name} · ${new Date(a.date).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}`);
+ if(R.dist)L.push(`거리: ${km(R.dist)}km`);if(R.dur)L.push(`시간: ${fmtDur(R.dur)}`);
+ const u=actPaceUnit(a.sport);if(u&&R.dist&&R.dur)L.push(`${u==='spd'?'평균 속도':'평균 페이스'}: ${actPaceStr(R.dist,R.dur,u)}${u==='spd'?'km/h':u==='swim'?'/100m':'/km'}`);
+ if(R.avgHr)L.push(`평균 심박: ${Math.round(R.avgHr)}bpm`);if(R.maxHr)L.push(`최대 심박: ${Math.round(R.maxHr)}bpm`);
+ if(R.load)L.push(`훈련 부하: ${R.load} (${R.loadSrc||''})`);if(a.rpe)L.push(`느낀 힘듦(RPE): ${a.rpe}/10`);
+ try{const W=wtOf(a,R);if(W.k)L.push(`운동 유형: ${WTYPE[W.k]?WTYPE[W.k].n||W.k:W.k}`)}catch(e){}
+ const c=document.getElementById('dCoach');if(c)c.innerText.split('\n').map(x=>x.trim()).filter(x=>x.replace(/[\s\p{Extended_Pictographic}\uFE0F]/gu,'').length>=4&&!/^(자세히|💬 AI 설명|🗣 이번 운동은)$|AI 코치 피드백|AI 설명/.test(x)).slice(0,12).forEach(x=>L.push(`앱 분석: ${x}`));
+ return {title:a.name,facts:L}}
+async function aiExplain(kind,arg){
+ let F=null;try{F=kind==='cond'?aiexFactsCond():kind==='act'?aiexFactsAct(arg):kind==='kpi'?{title:arg.label,facts:[`지표: ${arg.label}`,...String(arg.text||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,40)]}:null}catch(e){F=null}
+ if(!F){toast('설명할 값을 찾지 못했어요');return}
+ const factTxt=F.facts.join('\n').slice(0,3000);
+ const shell=body=>`<h2>💬 AI 설명 · ${esc(F.title)}</h2><div class="small mute">수치는 앱이 계산했고, AI는 그 값을 쉬운 말로 풀어 줘요. AI 설명이 앱 수치와 다르면 앱 수치가 맞아요.</div><div id="aiexOut" style="margin-top:10px">${body}</div>
+ <details class="more" style="margin-top:10px"><summary>AI에 보낸 앱 계산값</summary><pre class="rep" style="font-size:12px;white-space:pre-wrap">${esc(factTxt)}</pre></details><button class="btn ghost block" style="margin-top:10px" data-act="closesheet">닫기</button>`;
+ if(!llmReady()){openSheet(shell(`<div class="note" role="status"><span class="grow">AI 연결이 아직 없어요. Gemini 키 하나만 넣으면 이 설명을 받을 수 있어요(설정 › AI 코치, 단계별 안내 있음).</span><button class="chip sm" data-act="gollm">AI 연결</button></div>`));return}
+ if(AIEX_BUSY||LLM_BUSY){toast('AI가 다른 답을 쓰고 있어요. 잠시 뒤에 다시 눌러 주세요');return}
+ const key='aiex:'+kind+':'+factTxt.length+':'+factTxt.slice(0,80)+':'+(llmModel()||'');
+ const show=(t,m)=>{const o=document.getElementById('aiexOut');if(o)o.innerHTML=`<div class="rep" style="white-space:pre-wrap;line-height:1.65">${esc(t)}</div>${m?`<div class="small dim" style="margin-top:6px">${esc(m)}</div>`:''}`};
+ openSheet(shell('<div class="small mute"><span class="spin"></span> AI가 앱 계산값을 읽고 있어요…</div>'));
+ const hit=pcGet(key);if(hit){show(hit.t,hit.m);return}
+ AIEX_BUSY=true;LLM_BUSY=true;LLM_CTL={ctl:null};
+ try{const r=await callLLM(AIEX_SYS,`[앱 계산값]\n${factTxt}\n\n위 값만 근거로 설명해 주세요.`,{chars:420});const t=String(r.text||'').trim();pcPut(key,t,r.label||llmModelLabel());show(t,r.label||llmModelLabel())}
+ catch(e){const o=document.getElementById('aiexOut');if(o)o.innerHTML=`<div class="note" role="alert"><span class="grow">⚠️ AI 설명을 받지 못했어요: ${esc(String(e&&e.message||e).slice(0,140))}</span></div>`}
+ finally{AIEX_BUSY=false;LLM_BUSY=false;LLM_CTL=null}}
 let COACH_LAST=null;
 /* 홈 맨 위 주 버튼: 연결한 기기에 맞춰 ‘동기화’, 아니면 고른 종목에 맞춰 ‘운동 기록’ 또는 ‘기기 연결’ */
 const STR_ONLY_SP=['strength','crossfit','climb','soccer','other'];
@@ -5383,7 +5427,7 @@ function coachHeroHTML(){
  <div class="grow">${C.why.length?`<ul class="hero-why">${C.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}${bits.length?`<div class="hero-bits">${bits.join(' · ')}${d.smp?' (샘플)':''}</div>`:''}</div>
  </div>`}
  <div class="hero-acts">${heroMainBtn()}${last?`<button class="btn" data-act="open" data-id="${last.id}">최근 운동 분석</button>`:'<button class="btn" data-act="addmenu">기록 추가</button>'}<button class="btn" data-act="${Object.keys(HEALTH.days).length?'tab':'gorec'}" data-v="health">${Object.keys(HEALTH.days).length?'건강':'회복'}</button></div>
- <div class="hero-foot">정해진 규칙으로 고른 참고용 권장이에요. 근거는 설정의 ‘계산 근거’에 있어요.</div>
+ <div class="hero-foot">정해진 규칙으로 고른 참고용 권장이에요. 근거는 설정의 ‘계산 근거’에 있어요.${C.lv!=='info'?' <button class="chip sm" data-act="aiex" data-v="cond">💬 AI 설명</button>':''}</div>
  </section>`}
 function planCardSafe(){try{return planCardHTML(COACH_LAST)}catch(e){try{console.error(e)}catch(_){}return ''}}
 /* 처음 시작할 때: 실제로 순서가 있는 세 단계 */
@@ -6318,7 +6362,7 @@ function coach3HTML(a,R,D){
  if(top.length<3&&R.load)top.push({lv:'info',t:`훈련 부하 ${R.load} — 이번 주 진행은 코치 탭에서 볼 수 있어요`});
  if(!top.length)top.push({lv:'info',t:'심박이나 느낀 힘듦(RPE)을 넣으면 이번 운동을 더 자세히 판단해요.'});
  const cut=t=>{t=String(t);const re=/ — |\(|\. /g;let m;while((m=re.exec(t))){if(m.index>12&&m.index<96)return t.slice(0,m.index)}return t.length>110?t.slice(0,108)+'…':t};
- return `<div class="card djmp coach3" id="dCoach"><h3>🗣 이번 운동은<span class="sub"><button class="chip sm" data-act="djump" data-v="dDiag">자세히</button></span></h3>
+ return `<div class="card djmp coach3" id="dCoach"><h3>🗣 이번 운동은<span class="sub"><button class="chip sm" data-act="aiex" data-v="act" data-id="${a.id}">💬 AI 설명</button><button class="chip sm" data-act="djump" data-v="dDiag">자세히</button></span></h3>
  ${V?`<div class="c3-say ${V.lv}">${esc(V.t)}</div>`:''}
  ${P?`<div class="c3-chk" role="list" aria-label="${esc(P.name)} 목적 체크 ${P.ok}/${P.n}">${P.C.map(c=>`<span role="listitem" class="${c.ok?'y':c.near?'m':'n'}" title="${esc(c.t)}">${c.ok?'✓':c.near?'△':'✗'} ${esc(c.s)}</span>`).join('')}</div>`:''}
  <ul class="clean">${top.map(d=>`<li><span class="k">${{good:'✅',warn:'⚠️',crit:'⛔',info:'•'}[d.lv]}</span><span>${esc(cut(d.t))}</span></li>`).join('')}</ul>
@@ -7818,6 +7862,7 @@ document.addEventListener('click',e=>{
  if(act==='haicopy'){copyText(hAiCopyText()).then(ok=>toast(ok?'📋 복사했어요':'복사 실패'));return}
  if(act==='gogarmin'){dGo('garmin');return}
  if(act==='llmprovpick'){const sel=$('#llmProv');if(sel&&LLM_PROV[v]){sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}))}return}
+ if(act==='aiex'){aiExplain(v,id||null);return}
  if(act==='lphintx'){store.set(LP_HINT_K,1);const h=document.getElementById('lpHint');if(h)h.remove();return}
  if(act==='goconn'){if(sheetOpen())closeSheet();UI.manage='data';saveUI();goTab('manage');return}
  if(act==='herosync'&&heroSrc()==='coros'){toast('코로스에서 새 기록을 확인하는 중…');Promise.resolve(crsSync({silent:true})).then(()=>{if(UI.tab==='home')softRender()}).catch(e=>toast('동기화 실패: '+String(e&&e.message||e).slice(0,90),4500));return}
@@ -8256,10 +8301,11 @@ window.addEventListener('resize',()=>{if(LP.open&&Math.abs(window.innerWidth-LP.
 function lpOpen(k,info){
  LP.open=true;LP.src=k;LP.w=window.innerWidth;killCharts('lp_');
  const ov=document.createElement('div');ov.className='lp-ov';ov.id='lpOv';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label',`${lpLabel(k)} 자세히`);
- ov.innerHTML=`<div class="lp-bk" data-lp="x"></div><div class="lp-pn"><div class="lp-in"><div class="lp-hd"></div><div class="lp-bd">${info.body}</div></div></div>`;
+ ov.innerHTML=`<div class="lp-bk" data-lp="x"></div><div class="lp-pn"><div class="lp-in"><div class="lp-hd"></div><div class="lp-bd">${info.body}<button class="btn block" style="margin-top:12px" data-lpai="1">💬 이 지표 AI로 쉽게 설명 듣기</button></div></div></div>`;
  const hk=k.cloneNode(true);hk.classList.remove('lp-arm');hk.removeAttribute('style');hk.querySelectorAll('.spark,[id]').forEach(x=>{if(x.classList.contains('spark'))x.remove();else x.removeAttribute('id')});
  const hd=ov.querySelector('.lp-hd');hd.appendChild(hk);hd.insertAdjacentHTML('beforeend','<button class="iconbtn" data-lp="x" aria-label="닫기">✕</button>');
- ov.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-lp="x"]'))lpClose()});
+ ov.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-lp="x"]'))lpClose();
+  else if(e.target.closest('[data-lpai]')){const lab=lpLabel(k),txt=(ov.querySelector('.lp-hd .kpi')||{}).innerText+'\n'+(ov.querySelector('.lp-bd')||{}).innerText.replace('💬 이 지표 AI로 쉽게 설명 듣기','');lpClose();setTimeout(()=>aiExplain('kpi',{label:lab,text:txt}),260)}});
  document.body.appendChild(ov);
  const pn=ov.querySelector('.lp-pn'),inn=ov.querySelector('.lp-in'),bd=ov.querySelector('.lp-bd'),bk=ov.querySelector('.lp-bk');
  const vw=window.innerWidth,vh=window.innerHeight,W=Math.min(vw-24,520),mg=Math.min(56,Math.max(20,vh*.06)),maxH=vh-mg*2;
@@ -8573,8 +8619,13 @@ function ovDraw(){const cv=$('#ovCv');if(!cv)return;const a=ACTS.find(x=>x.id===
  /* 작은 선 차트(페이스는 빠를수록 위) */
  const sparkDraw=(k,cx,cy,w,h)=>{const s=ovSeries(OV.det,k,120);if(!s)return;let v=s.filter(z=>z!=null);if(k==='sp')v=v.filter(z=>z>0.3);if(v.length<3)return;
   const lo=Math.min(...v),hi=Math.max(...v),rg=hi-lo||1;
-  x.save();x.shadowBlur=OV.grad?0:6;x.strokeStyle=fg;x.globalAlpha=.95;x.lineWidth=3.5;x.lineJoin='round';x.lineCap='round';x.beginPath();let pen=false;
-  s.forEach((z,i)=>{if(z==null||(k==='sp'&&z<=0.3)){pen=false;return}const px=cx+i/(s.length-1)*w,py=cy+h*(1-(z-lo)/rg);if(!pen){x.moveTo(px,py);pen=true}else x.lineTo(px,py)});x.stroke();x.restore()};
+  /* 선 아래를 위에서 아래로 옅어지는 그라데이션으로 채워요(끊긴 구간은 따로) */
+  const runs=[];let cur=null;s.forEach((z,i)=>{if(z==null||(k==='sp'&&z<=0.3)){cur=null;return}const pt=[cx+i/(s.length-1)*w,cy+h*(1-(z-lo)/rg)];if(!cur){cur=[];runs.push(cur)}cur.push(pt)});
+  const fc=OV.color==='w'?'255,255,255':'11,13,16',bot=cy+h+10;
+  x.save();x.shadowBlur=0;const gr=x.createLinearGradient(0,cy,0,bot);gr.addColorStop(0,`rgba(${fc},.55)`);gr.addColorStop(.55,`rgba(${fc},.2)`);gr.addColorStop(1,`rgba(${fc},0)`);x.fillStyle=gr;
+  runs.forEach(r=>{if(r.length<2)return;x.beginPath();x.moveTo(r[0][0],bot);r.forEach(([px,py])=>x.lineTo(px,py));x.lineTo(r[r.length-1][0],bot);x.closePath();x.fill()});x.restore();
+  x.save();x.shadowBlur=OV.grad?0:6;x.strokeStyle=fg;x.globalAlpha=.95;x.lineWidth=3.5;x.lineJoin='round';x.lineCap='round';x.beginPath();
+  runs.forEach(r=>{r.forEach(([px,py],j)=>j?x.lineTo(px,py):x.moveTo(px,py))});x.stroke();x.restore()};
  let ry=y;
  keys.forEach((k,i)=>{const r=Math.floor(i/3);if(i%3===0&&r>0)ry+=rowHs[r-1];const cx=pad+(i%3)*cw,cy=ry;x.globalAlpha=.8;x.font=`600 30px ${F}`;x.fillText(V[k].l,cx,cy+36,cw-16);x.globalAlpha=1;
   let fs=74;x.font=`800 ${fs}px ${F}`;while(fs>40&&x.measureText(V[k].v).width>cw-18){fs-=4;x.font=`800 ${fs}px ${F}`}x.fillText(V[k].v,cx,cy+36+fs+8);
