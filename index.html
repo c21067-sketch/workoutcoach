@@ -622,6 +622,9 @@ html[data-theme=light] .ring .trk{stroke:rgba(15,23,42,.08)}
 .swstk .sw{border-radius:50%}
 @media (prefers-reduced-transparency:reduce){.card,.hero,.act,.btn,.iconbtn,.chip,.note,.alert,.sheet .pn,.xdlg .pn,.topbar,.tabbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.card,.hero,.act{background:var(--card)}}
 @media (prefers-reduced-motion:reduce){body::after{animation:none}}
+/* 화면 끊김 줄이기: 흐림 위에 또 흐림을 겹치면 폰이 프레임마다 다시 계산해요. 카드·창 안의 버튼·칩은 흐림 없이 그려요(이미 뒤가 흐려져 있어 모양은 거의 같아요). 스크롤하는 동안엔 배경 번짐 움직임을 잠시 멈춰요 */
+:is(.card,.hero,.act,.topbar,.tabbar,.sheet .pn,.xdlg .pn,.lp-pn,.note,.alert) :is(.btn,.iconbtn,.chip,.note,.alert){backdrop-filter:none;-webkit-backdrop-filter:none}
+html.scrolling body::after{animation-play-state:paused}
 .keyhead{display:flex;flex-direction:column;gap:2px;margin:18px 6px 8px}.keyhead b{font-size:15px}
 .wtrow{margin-top:12px}.wtrow .chips{flex-wrap:wrap;overflow:visible;gap:6px}
 .grid3 select{padding-left:10px;padding-right:24px;font-size:14px}
@@ -6167,6 +6170,7 @@ function readCardHTML(){return `<div class="card" id="readCard"><h3>🔎 읽기 
  <label class="check"><input type="checkbox" id="readEasy" ${READ.easy?'checked':''}> 쉬운 말 풀이 함께 보기 <span class="dim">(TRIMP·VT1 같은 용어 옆에 짧은 뜻)</span></label>
  <div class="small dim" style="margin-top:4px">점선 밑줄이 있는 용어를 누르면 뜻을 볼 수 있어요.</div></div>`}
 /* + 단추: 아래로 스크롤하는 동안 숨기고, 위로 올리거나 멈추면 다시 보여 줘요 */
+(function(){let t=0;const h=document.documentElement;window.addEventListener('scroll',()=>{if(!t)h.classList.add('scrolling');clearTimeout(t);t=setTimeout(()=>{t=0;h.classList.remove('scrolling')},220)},{passive:true,capture:true})})();
 function fabAutoHide(){let y=window.scrollY,t=0;const f=()=>document.getElementById('fab');
  window.addEventListener('scroll',()=>{const b=f();if(!b)return;const ny=window.scrollY,down=ny>y+4;if(Math.abs(ny-y)>4){b.classList.toggle('scrollhide',down&&ny>80);y=ny}
   clearTimeout(t);t=setTimeout(()=>{const c=f();if(c)c.classList.remove('scrollhide')},900)},{passive:true})}
