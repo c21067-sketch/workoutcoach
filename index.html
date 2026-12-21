@@ -9707,6 +9707,19 @@ const LS_HID='tc2.hidden.v1',HID_LOSER={hc:1,strava:1,svfile:1,nrc:1,coros:1};
 let HID=(()=>{try{return asArr(store.get(LS_HID,[])).filter(h=>h&&(h.why==='auto'||h.why==='gar'||h.why==='parent'||h.why==='walk')&&h.a).map(h=>{const a=sanitizeAct(h.a);return a?{why:h.why,a}:null}).filter(Boolean)}catch(e){return []}})();
 const hidSave=saveWorkout;
 function hcPkgOf(a){if(!a)return '';if(a.hcPkg)return a.hcPkg;const m=/헬스 커넥트\(([\w.]+)\)/.exec(a.notes||'')||/ · ([a-z]\w*(?:\.\w+)+)$/.exec(a.name||'');return m?m[1]:''}
+/* 헬스 커넥트(삼성 헬스) 연결 해제: 앱의 헬스 커넥트 권한을 거두고 가져오기를 멈춰요. 받은 기록은 고를 때만 지워요 */
+function hcOffSheet(){const n=ACTS.filter(a=>a.source==='hc').length+HID.filter(h=>h.a&&h.a.source==='hc').length;
+ openSheet(`<h2>💚 삼성 헬스 · 헬스 커넥트 연결 해제</h2><div class="small mute">이 앱이 받은 헬스 커넥트 권한을 모두 거두고, 헬스 커넥트에서 더 가져오지 않아요. 삼성 헬스와 헬스 커넥트에 있는 데이터는 그대로예요. 다시 쓰려면 ‘권한 확인 · 가져오기’를 누르면 돼요.</div>
+ <ul class="clean small" style="margin-top:8px"><li><span class="k">·</span><span>새벽 동기화는 ${typeof dawnGarWant==='function'&&dawnGarWant()?'가민 값만 써요':'멈춰요. 아침 알림은 앱을 연 때의 데이터로 다시 써요'}.</span></li><li><span class="k">·</span><span>홈의 동기화 버튼은 다른 연결(가민·코로스)로 바뀌어요.</span></li></ul>
+ ${n?`<label class="check" style="margin-top:8px"><input type="checkbox" id="hcOffDel"> <span>헬스 커넥트로 받은 운동 기록 ${n}건도 지우기 <span class="dim small">(건강 지표는 남아요)</span></span></label>`:''}
+ <button class="btn danger block" style="margin-top:12px" data-act="hcoffgo">연결 해제</button><button class="btn ghost block" style="margin-top:8px" data-act="closesheet">취소</button>`)}
+async function hcOffGo(){const del=!!($('#hcOffDel')&&$('#hcOffDel').checked);closeSheet();
+ let r={ok:false};if(NATIVE&&capHas('CoachWidget')){try{r=await capCall('CoachWidget','hcRevoke',{})}catch(e){r={ok:false,err:String(e&&e.message||e)}}}
+ SRC.hc.last='';srcSave();
+ let nd=0;if(del){const before=ACTS.length+HID.length;ACTS=ACTS.filter(a=>a.source!=='hc');HID=HID.filter(h=>!(h.a&&h.a.source==='hc'));nd=before-ACTS.length-HID.length;try{hidSave()}catch(e){}saveActs();CACHE.clear()}
+ try{await dawnStatus();DAWN_LAST='';NOTI.sig='';await notiSchedule(true)}catch(e){}
+ render();
+ toast(r.ok?`헬스 커넥트 연결을 해제했어요${nd?` · 기록 ${nd}건 삭제`:''}`:`가져오기는 멈췄어요${nd?` · 기록 ${nd}건 삭제`:''}. 권한은 헬스 커넥트 설정에서 직접 꺼 주세요${r.err?` (${String(r.err).slice(0,60)})`:''}`,4500)}
 function hcIsAuto(a){if(!a||a.source!=='hc')return false;return a.hcAuto===1}
 /* 삼성 헬스가 헬스 커넥트에 넣은 걷기 기록(설정에서 끄면 다시 가져와요) */
 function hcIsSamsungWalk(a){return !!a&&a.source==='hc'&&a.sport==='walk'&&/shealth|samsung|삼성/i.test((a.hcPkg||'')+' '+(a.name||'')+' '+(a.notes||''))}
@@ -9928,6 +9941,7 @@ function hcCardHTML(){
  <div class="small mute">안드로이드의 <b>헬스 커넥트</b>에 모인 기록(운동 · 걸음 · 심박 · 수면 · 안정시 심박 · HRV · 체중 · 산소포화도 …)을 읽어요. <b>삼성 헬스</b>(갤럭시 워치), <b>가민 커넥트</b>, 구글 핏, 핏빗, 샤오미 등은 각 앱에서 헬스 커넥트 연동을 켜면 여기로 함께 들어와요. 코로스는 ‘🧭 코로스’ 아이콘에서 바로 연결하는 편이 더 정확해요.</div>
  ${has?`<div class="grid2"><div><label class="f" for="hcDays">가져올 기간</label><select id="hcDays">${opt([[7,'최근 7일'],[30,'최근 30일'],[90,'최근 90일']],SRC.hc.days)}</select></div><div></div></div>
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="hcsync">권한 확인 · 가져오기</button><button class="btn" data-act="hcopen">헬스 커넥트 설정</button></div>
+ ${SRC.hc.last||ACTS.some(a=>a.source==='hc')?'<button class="btn ghost danger block" style="margin-top:8px" data-act="hcoff">삼성 헬스 · 헬스 커넥트 연결 해제</button>':''}
  <label class="check" style="margin-top:10px"><input type="checkbox" id="hcAuto" ${SRC.hc.auto?'checked':''}> 자동으로 감지된 운동도 가져오기</label>
  <label class="check"><input type="checkbox" id="hcNoWalk" ${SRC.hc.noWalk!==false?'checked':''}> 삼성 헬스의 걷기 기록은 가져오지 않기</label>
  <div class="small dim">꺼 두면 삼성 헬스가 걷기 등을 알아서 감지해 만든 기록은 빼요. 같은 시간에 같은 종목이 여러 기록으로 있으면 가민, 코로스, 삼성 헬스 순으로 앞선 기록만 남겨요. 뺀 기록은 지우지 않고 따로 보관해요.</div>
@@ -10575,6 +10589,8 @@ const X17={
   if(stvLinked()&&at){try{await netFetch(STV+'/oauth/deauthorize',{method:'POST',headers:{Authorization:'Bearer '+at,Accept:'application/json'}},12000)}catch(e){}}
   SRC.strava=Object.assign(st,{cid:'',sec:'',at:'',rt:'',exp:0,ath:'',state:'',last:''});srcSave();STV_RES={lv:'info',t:'스트라바 연결 정보를 지웠어요. 이미 받은 활동 기록은 그대로 있어요.'};renderManage()},
  hcsync:()=>{const d=$('#hcDays');if(d&&[7,30,90].includes(+d.value)){SRC.hc.days=+d.value;srcSave()}return hcSync()},
+ hcoff:()=>hcOffSheet(),
+ hcoffgo:()=>hcOffGo(),
  hcopen:()=>capCall('Health','openHealthConnectSettings',{}).catch(()=>toast('헬스 커넥트 설정을 열지 못했어요. 휴대폰 설정 → 헬스 커넥트에서 열어 주세요.',4200))};
 
 
