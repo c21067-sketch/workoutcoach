@@ -1,7 +1,7 @@
 {
   "name": "운동 코치",
   "short_name": "운동 코치",
-  "description": "철인3종 코치 — 심박 존 계산 방식 선택 · 병합 백업",
+  "description": "운동·건강 코치 — 오늘의 권장 운동, 컨디션, 운동 분석",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
