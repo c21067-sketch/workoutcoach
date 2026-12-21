@@ -9346,7 +9346,7 @@ function dawnCardHTML(){if(!dawnCan())return '';const st=DAWN_ST;let stat;
  else if(st.err&&st.hc==null)stat=`<span class="lvl warn">⚠️ ${esc(st.err)}</span>`;
  else if(!st.hc)stat='<span class="lvl warn">⚠️ 이 휴대폰에서 헬스 커넥트를 쓸 수 없어요</span>';
  else if(!st.feature)stat='<span class="lvl warn">⚠️ 이 휴대폰의 헬스 커넥트는 아직 백그라운드 읽기를 지원하지 않아요. Play 스토어에서 헬스 커넥트와 시스템 업데이트를 해 주세요.</span>';
- else if(!st.bg)stat='<span class="lvl warn">백그라운드 읽기 권한이 아직 없어요</span><div class="small mute" style="margin-top:4px">아래 버튼을 누르면 헬스 커넥트 화면이 열려요. ‘백그라운드에서 데이터 액세스’를 허용해 주세요.</div><button class="btn pri block" style="margin-top:8px" data-act="dawnperm">백그라운드 읽기 허용하기</button>';
+ else if(!st.bg)stat='<span class="lvl warn">백그라운드 읽기 권한이 아직 없어요</span><div class="small mute" style="margin-top:4px">아래 버튼을 누르면 헬스 커넥트 화면이 열려요. ‘백그라운드에서 데이터 액세스’를 허용해 주세요.</div><button class="btn pri block" style="margin-top:8px" data-act="dawnperm">백그라운드 읽기 허용하기</button><button class="btn block" style="margin-top:8px" data-act="dawnset">헬스 커넥트에서 직접 켜기</button><div class="small dim" style="margin-top:4px">허용 창이 뜨지 않으면 ‘직접 켜기’를 눌러 헬스 커넥트의 ‘운동 코치’ 권한 화면에서 <b>백그라운드에서 데이터 액세스</b>(또는 ‘백그라운드에서 읽기’)를 켜 주세요.</div>';
  else if(!DAWN.want)stat='<span class="small dim">꺼져 있어요.</span>';
  else stat=`<span class="lvl good">✅ 켜져 있어요 · 다음 새벽 동기화 ${dawnWhen(st.nextAt)}</span>${st.lastRun?`<div class="small mute" style="margin-top:4px">마지막 실행 ${dawnWhen(st.lastRun)} · ${esc(st.lastMsg||'')}</div>`:''}${st.exact===false?'<div class="small dim" style="margin-top:4px">이 휴대폰은 정확한 시각 알람을 허용하지 않아 몇 분 늦을 수 있어요.</div>':''}`;
  const miss=st&&st.hc&&st.bg?['sleep','hrv','rhr','exercise'].filter(k=>st[k]===false).map(k=>({sleep:'수면',hrv:'HRV',rhr:'안정시 심박',exercise:'운동'})[k]):[];
@@ -9358,6 +9358,14 @@ function dawnCardHTML(){if(!dawnCan())return '';const st=DAWN_ST;let stat;
  <label class="check"><input type="checkbox" id="dawnPost" ${DAWN.post?'checked':''}> <span>새 운동이 들어오면 바로 알림 <span class="dim small">(30분마다 확인)</span></span></label>
  ${st&&st.bg?'<button class="btn block" style="margin-top:6px" data-act="dawnrun">지금 한 번 해 보기</button>':''}
  <div class="small dim" style="margin-top:6px">헬스 커넥트에 들어온 기록만 읽어요. 가민·코로스 앱에서 헬스 커넥트 연동을 켜 두면 워치 기록도 함께 들어와요. 컨디션 점수는 앱을 열 때 계산해요.</div></div>`}
+function dawnHelpSheet(quick){
+ openSheet(`<h2>🌙 백그라운드 읽기 직접 켜기</h2><div class="small mute">${quick?'헬스 커넥트가 허용 창을 띄우지 않고 바로 돌려보냈어요. 한 번 거절했거나 휴대폰이 이 권한을 설정 화면에서만 받는 경우예요.':'아직 백그라운드 읽기가 허용되지 않았어요.'} 아래 순서로 직접 켜 주세요.</div>
+ <ol class="gsteps"><li>아래 <b>헬스 커넥트에서 직접 켜기</b>를 누르세요. ‘운동 코치’ 권한 화면이 열려요. 첫 화면이 열리면 <b>앱 권한</b> → <b>운동 코치</b>로 들어가세요.</li>
+ <li>수면·심박 변이(HRV)·안정 시 심박·운동 읽기가 켜져 있는지 확인하세요.</li>
+ <li>아래쪽 <b>추가 권한</b>에서 <b>백그라운드에서 데이터 액세스</b>(기기에 따라 ‘백그라운드에서 읽기’)를 켜세요.</li>
+ <li>뒤로 가기로 앱에 돌아오면 자동으로 다시 확인해요.</li></ol>
+ <div class="small dim" style="margin-top:6px">헬스 커넥트는 휴대폰 설정 → 보안 및 개인정보 보호 → 개인정보 보호 → 헬스 커넥트에서도 찾을 수 있어요(기기마다 조금 달라요).</div>
+ <button class="btn pri block" style="margin-top:10px" data-act="dawnset">헬스 커넥트에서 직접 켜기</button><button class="btn ghost block" style="margin-top:8px" data-act="closesheet">닫기</button>`)}
 async function dawnRefresh(){await dawnStatus();const el=document.getElementById('dawnStat');if(el){const c=document.getElementById('notiSet');if(c)c.outerHTML=notiCardHTML()}NOTI.sig='';await notiSchedule(true);await dawnPush()}
 /* 예약 다시 걸기: 데이터가 바뀌지 않았으면 건너뜁니다 */
 function notiSig(){let last='';try{last=HEALTH.meta.last||''}catch(e){}return [NOTI.on,NOTI.time,hToday(),ACTS.length,ACTS[0]&&ACTS[0].id,last,PLAN?PLAN.made:0,SET_VER].join('|')}
@@ -9412,7 +9420,11 @@ function notiCardHTML(){
  <li><span class="k">③</span><span>${dawnActive()?'새벽 동기화가 켜져 있으면 알림 시각에 헬스 커넥트의 어젯밤 데이터를 읽어 문구 맨 앞에 넣어요. 그 밖의 계획 문구는':'알림 문구는'} <b>마지막으로 앱을 열어 동기화한 때</b>의 데이터로 만들어요. 앱이 꺼진 동안에는 가민을 부를 수 없어서, 밤사이 수면·HRV는 아침에 앱을 열어야 반영돼요. 그래서 내일 알림은 HRV 7일 추세와 그날 훈련 계획을 기준으로 써요.</span></li></ul></details></div>`}
 function notiCardSafe(){try{return notiCardHTML()}catch(e){try{console.error(e)}catch(_){}return ''}}
 const X16={
- dawnperm:async()=>{try{DAWN_ST=await capCall('CoachWidget','dawnPerm',{})}catch(e){toast('헬스 커넥트 권한 화면을 열지 못했어요',4000)}DAWN.want=true;dawnSave();await dawnRefresh();toast(DAWN_ST&&DAWN_ST.bg?'새벽 동기화를 켰어요':'백그라운드 읽기가 아직 허용되지 않았어요',3500)},
+ dawnperm:async()=>{const t0=Date.now();try{DAWN_ST=await capCall('CoachWidget','dawnPerm',{})}catch(e){toast('헬스 커넥트 권한 화면을 열지 못했어요',4000)}DAWN.want=true;dawnSave();await dawnRefresh();
+  if(DAWN_ST&&DAWN_ST.bg){toast('새벽 동기화를 켰어요',3000);return}
+  /* 창이 1.5초 안에 바로 닫혔으면 헬스 커넥트가 묻지 않고 돌려보낸 거예요 → 직접 켜는 화면으로 안내 */
+  dawnHelpSheet(Date.now()-t0<1500)},
+ dawnset:async()=>{try{DAWN_ST=await capCall('CoachWidget','dawnSettings',{})}catch(e){toast('헬스 커넥트 설정을 열지 못했어요. 휴대폰 설정에서 ‘헬스 커넥트’를 찾아 주세요',5000)}closeSheet();DAWN.want=true;dawnSave();await dawnRefresh();toast(DAWN_ST&&DAWN_ST.bg?'새벽 동기화를 켰어요':'아직 백그라운드 읽기가 꺼져 있어요',3500)},
  dawnrun:async()=>{toast('헬스 커넥트에서 어젯밤 데이터를 읽는 중…');try{DAWN_ST=await capCall('CoachWidget','dawnRun',{})}catch(e){}const c=document.getElementById('notiSet');if(c)c.outerHTML=notiCardHTML();toast('시험 알림을 보냈어요. 알림창을 확인해 주세요',3500)},
  notitest:async()=>{const st=await notiPerm(true);if(st!=='granted'){toast(st==='denied'?'알림 권한이 꺼져 있어요. 기기·브라우저 설정에서 허용해 주세요':'알림 권한을 허용해야 보낼 수 있어요',4200);const el=$('#notiStat');if(el)el.innerHTML=notiStatHTML();return}
   let m;try{m=notiMsg(0)}catch(e){m={title:'운동 코치',body:'테스트 알림이에요.'}}
@@ -9427,6 +9439,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t)return;
 /* 앱을 열 때·화면으로 돌아올 때·1분마다(데이터가 바뀐 경우에만) 예약을 새로 씁니다 */
 setTimeout(()=>{notiPerm(false).then(()=>dawnStatus()).then(()=>notiSchedule()).then(()=>dawnPush()).catch(()=>{})},2500);
 setInterval(()=>{if(dawnCan())dawnPush().catch(()=>{})},10*60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&dawnCan()){const was=!!(DAWN_ST&&DAWN_ST.bg);setTimeout(()=>dawnStatus().then(()=>{if(!!(DAWN_ST&&DAWN_ST.bg)!==was)dawnRefresh()}).catch(()=>{}),800)}});
 setInterval(()=>{if(NOTI.on)notiSchedule().catch(()=>{})},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&NOTI.on)setTimeout(()=>notiSchedule().catch(()=>{}),4000)});
 
