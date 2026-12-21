@@ -9326,7 +9326,14 @@ const DAWN_K='tc2.dawn.v1';
 let DAWN=Object.assign({want:true,post:true},store.get(DAWN_K)||{}),DAWN_ST=null,DAWN_LAST='';
 function dawnSave(){store.set(DAWN_K,{want:!!DAWN.want,post:!!DAWN.post})}
 const dawnCan=()=>NATIVE&&capHas('CoachWidget')&&capHas('Health');
-const dawnActive=()=>dawnCan()&&!!DAWN.want&&!!(DAWN_ST&&DAWN_ST.bg);
+const dawnGarWant=()=>typeof GAR!=='undefined'&&GAR.mode==='direct'&&!!GAR.remember&&!!String(GAR.apiKey||'').trim();
+const dawnActive=()=>dawnCan()&&!!DAWN.want&&!!(DAWN_ST&&(DAWN_ST.bg||(DAWN_ST.garmin&&DAWN_ST.garmin.on)));
+/* 새벽 작업이 가민에서 직접 받을 수 있게, 앱에 넣은 가민 키를 폰의 키 저장소에 암호화해 넘겨요(키가 바뀌었을 때만) */
+async function dawnGarSync(){if(!dawnCan())return;const on=!!DAWN.want&&dawnGarWant();let fp='off';
+ if(on){try{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(GAR.apiKey+'|'+GAR.base));fp=[...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){fp='k'+String(GAR.apiKey).length}}
+ if(store.get('tc2.dawn.gfp','')===fp&&DAWN_ST&&DAWN_ST.garmin&&!!DAWN_ST.garmin.on===on)return;
+ const was=dawnActive();try{await capCall('CoachWidget','dawnGarmin',on?{on:true,key:GAR.apiKey,base:GAR.base}:{on:false});store.set('tc2.dawn.gfp',fp);await dawnStatus()}catch(e){}
+ if(was!==dawnActive()){NOTI.sig='';DAWN_LAST='';setTimeout(()=>notiSchedule(true).catch(()=>{}),50)}}
 async function dawnStatus(){if(!dawnCan())return null;try{DAWN_ST=await capCall('CoachWidget','dawnStatus',{})}catch(e){DAWN_ST={err:String(e&&e.message||e).slice(0,140)}}return DAWN_ST}
 function dawnItems(){const t=hToday(),out=[];
  for(let off=0;off<8;off++){const day=dayAdd(t,off);let m=null,ses=null;try{m=notiMsg(off)}catch(e){}if(!m)continue;try{if(PLAN)ses=planOn(day)[0]||null}catch(e){}
@@ -9337,7 +9344,7 @@ function dawnBase(){const t=hToday(),o={};
  try{const ht=hrvTrend(t);if(ht){o.hrvLo=Math.round(ht.lo);o.hrvHi=Math.round(ht.hi);o.lab=ht.bLab}}catch(e){}
  try{const v=[];for(let i=1;i<=28;i++){const h=HD(dayAdd(t,-i));if(h&&h.rhr)v.push(h.rhr)}if(v.length>=5){v.sort((a,b)=>a-b);o.rhr=Math.round(v[v.length>>1])}}catch(e){}
  return o}
-async function dawnPush(){if(!dawnCan())return;
+async function dawnPush(){if(!dawnCan())return;try{await dawnGarSync()}catch(e){}
  const on=dawnActive(),j=JSON.stringify({on,noti:!!NOTI.on,time:NOTI.time,post:on&&!!DAWN.post,items:on?dawnItems():[],base:on?dawnBase():{}});
  if(j===DAWN_LAST)return;try{await capCall('CoachWidget','dawnPlan',{json:j});DAWN_LAST=j}catch(e){DAWN_LAST=''}}
 function dawnWhen(ms){if(!ms)return '—';const d=new Date(ms);return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
@@ -9346,13 +9353,14 @@ function dawnCardHTML(){if(!dawnCan())return '';const st=DAWN_ST;let stat;
  else if(st.err&&st.hc==null)stat=`<span class="lvl warn">⚠️ ${esc(st.err)}</span>`;
  else if(!st.hc)stat='<span class="lvl warn">⚠️ 이 휴대폰에서 헬스 커넥트를 쓸 수 없어요</span>';
  else if(!st.feature)stat='<span class="lvl warn">⚠️ 이 휴대폰의 헬스 커넥트는 아직 백그라운드 읽기를 지원하지 않아요. Play 스토어에서 헬스 커넥트와 시스템 업데이트를 해 주세요.</span>';
- else if(!st.bg)stat='<span class="lvl warn">백그라운드 읽기 권한이 아직 없어요</span><div class="small mute" style="margin-top:4px">아래 버튼을 누르면 헬스 커넥트 화면이 열려요. ‘백그라운드에서 데이터 액세스’를 허용해 주세요.</div><button class="btn pri block" style="margin-top:8px" data-act="dawnperm">백그라운드 읽기 허용하기</button><button class="btn block" style="margin-top:8px" data-act="dawnset">헬스 커넥트에서 직접 켜기</button><div class="small dim" style="margin-top:4px">허용 창이 뜨지 않으면 ‘직접 켜기’를 눌러 헬스 커넥트의 ‘운동 코치’ 권한 화면에서 <b>백그라운드에서 데이터 액세스</b>(또는 ‘백그라운드에서 읽기’)를 켜 주세요.</div>';
+ else if(!st.bg&&!(st.garmin&&st.garmin.on))stat='<span class="lvl warn">백그라운드 읽기 권한이 아직 없어요</span><div class="small mute" style="margin-top:4px">아래 버튼을 누르면 헬스 커넥트 화면이 열려요. ‘백그라운드에서 데이터 액세스’를 허용해 주세요.</div><button class="btn pri block" style="margin-top:8px" data-act="dawnperm">백그라운드 읽기 허용하기</button><button class="btn block" style="margin-top:8px" data-act="dawnset">헬스 커넥트에서 직접 켜기</button><div class="small dim" style="margin-top:4px">허용 창이 뜨지 않으면 ‘직접 켜기’를 눌러 헬스 커넥트의 ‘운동 코치’ 권한 화면에서 <b>백그라운드에서 데이터 액세스</b>(또는 ‘백그라운드에서 읽기’)를 켜 주세요.</div>';
  else if(!DAWN.want)stat='<span class="small dim">꺼져 있어요.</span>';
- else stat=`<span class="lvl good">✅ 켜져 있어요 · 다음 새벽 동기화 ${dawnWhen(st.nextAt)}</span>${st.lastRun?`<div class="small mute" style="margin-top:4px">마지막 실행 ${dawnWhen(st.lastRun)} · ${esc(st.lastMsg||'')}</div>`:''}${st.exact===false?'<div class="small dim" style="margin-top:4px">이 휴대폰은 정확한 시각 알람을 허용하지 않아 몇 분 늦을 수 있어요.</div>':''}`;
+ else stat=`<span class="lvl good">✅ 켜져 있어요 · 다음 새벽 동기화 ${dawnWhen(st.nextAt)}</span>${st.lastRun?`<div class="small mute" style="margin-top:4px">마지막 실행 ${dawnWhen(st.lastRun)} · ${esc(st.lastMsg||'')}</div>`:''}${st.exact===false?'<div class="small dim" style="margin-top:4px">이 휴대폰은 정확한 시각 알람을 허용하지 않아 몇 분 늦을 수 있어요.</div>':''}${st.bg?'':'<div class="small dim" style="margin-top:4px">헬스 커넥트 백그라운드 읽기는 꺼져 있어 가민 값만 써요. <button class="chip sm" data-act="dawnperm">헬스 커넥트도 허용</button></div>'}`;
+ const g=st&&st.garmin,garLine=!dawnCan()?'':dawnGarWant()?(g&&g.on?`<div class="small" style="margin-top:6px">⌚ 가민: 앱에 넣은 키로 새벽에 직접 받아요${g.lastOk?` · 마지막 성공 ${dawnWhen(g.lastOk)}`:''}${g.lastErr?` · <span class="dim">${esc(g.lastErr)}</span>`:''}</div>`:'<div class="small dim" style="margin-top:6px">⌚ 가민 키를 새벽 작업에 넘기는 중이에요…</div>'):(typeof GAR!=='undefined'&&GAR.mode==='direct'&&GAR.apiKey&&!GAR.remember?'<div class="small dim" style="margin-top:6px">⌚ 가민 카드의 ‘이 기기에 키 저장’을 켜면 새벽에 가민에서도 직접 받아요.</div>':'');
  const miss=st&&st.hc&&st.bg?['sleep','hrv','rhr','exercise'].filter(k=>st[k]===false).map(k=>({sleep:'수면',hrv:'HRV',rhr:'안정시 심박',exercise:'운동'})[k]):[];
  return `<div style="margin:10px 0 4px;padding-top:10px;border-top:1px solid var(--line,rgba(127,127,127,.2))"><h4 style="margin:0 0 6px">🌙 새벽 동기화 <span class="dim small">(앱이 꺼져 있어도)</span></h4>
  <div class="small mute">알림 시각에 휴대폰이 헬스 커넥트에서 어젯밤 수면·HRV·안정시 심박을 직접 읽어 아침 알림과 위젯을 새로 써요. 아침 알림을 꺼 두면 새벽 6시에 위젯만 바꿔요.</div>
- <div id="dawnStat" style="margin-top:8px" role="status" aria-live="polite">${stat}</div>
+ <div id="dawnStat" style="margin-top:8px" role="status" aria-live="polite">${stat}</div>${garLine}
  ${miss.length?`<div class="small dim" style="margin-top:4px">${miss.join('·')} 읽기 권한이 없어 그 값은 빠져요. 데이터 화면의 헬스 커넥트 연결에서 허용할 수 있어요.</div>`:''}
  <label class="check"><input type="checkbox" id="dawnWant" ${DAWN.want?'checked':''}> <span>새벽 동기화 쓰기</span></label>
  <label class="check"><input type="checkbox" id="dawnPost" ${DAWN.post?'checked':''}> <span>새 운동이 들어오면 바로 알림 <span class="dim small">(30분마다 확인)</span></span></label>
@@ -9467,7 +9475,7 @@ function srcLoad(){const o=store.get(LS_SRC,{})||{},s=o.strava||{},h=o.hc||{},st
  const det={};if(s.det&&typeof s.det==='object')Object.keys(s.det).slice(-3000).forEach(k=>{if(/^sv\d{1,20}$/.test(k))det[k]=s.det[k]===3?3:s.det[k]===2?2:1});
  return {strava:{cid:str(s.cid,12,/^\d+$/),sec:str(s.sec,80,/^[A-Za-z0-9]+$/),at:str(s.at,120,/^[A-Za-z0-9]+$/),rt:str(s.rt,120,/^[A-Za-z0-9]+$/),exp:+s.exp>0?+s.exp:0,ath:str(s.ath,60),state:str(s.state,24,/^\w+$/),
   days:[30,90,180,365].includes(+s.days)?+s.days:90,last:str(s.last,30),det},
-  hc:{days:[7,30,90].includes(+h.days)?+h.days:30,last:str(h.last,30),auto:h.auto===true}}}
+  hc:{days:[7,30,90].includes(+h.days)?+h.days:30,last:str(h.last,30),auto:h.auto===true,noWalk:h.noWalk!==false}}}
 let SRC=srcLoad(),STV_BUSY=false,STV_RES=null,HC_BUSY=false,HC_RES=null,STV_META={};
 const srcSave=()=>secureSet(LS_SRC,SRC);
 const srcNoAI=a=>!!(a&&a.source==='strava'); /* 스트라바 API로 받은 활동은 외부 AI에 보내지 않습니다(API 약관) */
@@ -9696,10 +9704,12 @@ const hcLocal=t=>{const d=new Date(t);return `${ymd(d)}T${String(d.getHours()).p
  · 같은 종목이 같은 시간(짧은 쪽의 절반 이상 겹침)에 여러 기록으로 있으면 가민 → 코로스 → 그 밖의 기록(삼성 헬스 등) 순으로 앞선 것만 남깁니다.
  · 뺀 기록은 지우지 않고 따로 보관해요(LS_HID). 조건이 풀리면(설정을 켜거나 가민 기록을 지우면) 다시 목록으로 돌아옵니다. */
 const LS_HID='tc2.hidden.v1',HID_LOSER={hc:1,strava:1,svfile:1,nrc:1,coros:1};
-let HID=(()=>{try{return asArr(store.get(LS_HID,[])).filter(h=>h&&(h.why==='auto'||h.why==='gar'||h.why==='parent')&&h.a).map(h=>{const a=sanitizeAct(h.a);return a?{why:h.why,a}:null}).filter(Boolean)}catch(e){return []}})();
+let HID=(()=>{try{return asArr(store.get(LS_HID,[])).filter(h=>h&&(h.why==='auto'||h.why==='gar'||h.why==='parent'||h.why==='walk')&&h.a).map(h=>{const a=sanitizeAct(h.a);return a?{why:h.why,a}:null}).filter(Boolean)}catch(e){return []}})();
 const hidSave=saveWorkout;
 function hcPkgOf(a){if(!a)return '';if(a.hcPkg)return a.hcPkg;const m=/헬스 커넥트\(([\w.]+)\)/.exec(a.notes||'')||/ · ([a-z]\w*(?:\.\w+)+)$/.exec(a.name||'');return m?m[1]:''}
 function hcIsAuto(a){if(!a||a.source!=='hc')return false;return a.hcAuto===1}
+/* 삼성 헬스가 헬스 커넥트에 넣은 걷기 기록(설정에서 끄면 다시 가져와요) */
+function hcIsSamsungWalk(a){return !!a&&a.source==='hc'&&a.sport==='walk'&&/shealth|samsung|삼성/i.test((a.hcPkg||'')+' '+(a.name||'')+' '+(a.notes||''))}
 /* 시계 앱 기록(가민 커넥트·코로스)은 같은 운동의 다른 기록보다 우선합니다. 우선순위: 가민 3 → 코로스 2 → 그 밖(삼성 헬스 등) 1.
  코로스 안드로이드 앱 패키지: com.yf.smart.coros.dist */
 const actRank=a=>!a?0:a.source==='garmin'?5:a.source==='hc'&&/^com\.garmin\./.test(hcPkgOf(a))?4:a.source==='coros'?3:a.source==='hc'&&/^com\.yf\.smart\.coros/.test(hcPkgOf(a))?2:1;
@@ -9716,7 +9726,7 @@ function actsTidy(){
  const ordered=[...all.values()].sort((a,b)=>actRank(b)-actRank(a));
  for(const a of ordered){
   let why='';if(!a.sampleKey&&!a.userEdit){
-   if(a.parentGarmin&&parents.has(a.parentGarmin))why="parent";else if(!SRC.hc.auto&&hcIsAuto(a))why='auto';else if(garOverlap(a,gars))why='gar'}
+   if(a.parentGarmin&&parents.has(a.parentGarmin))why="parent";else if(!SRC.hc.auto&&hcIsAuto(a))why='auto';else if(SRC.hc.noWalk!==false&&hcIsSamsungWalk(a))why='walk';else if(garOverlap(a,gars))why='gar'}
   if(why)out.push({why,a});else{keep.push(a);const span=actSpan(a);if(actIsGarmin(a)&&span)gars.push([a,span])}
  }
  const hid=out.filter(h=>oldVisible.has(h.a.id)&&!oldHidden.has(h.a.id)).length,back=keep.filter(a=>oldHidden.has(a.id)&&!oldVisible.has(a.id)).length;
@@ -9726,7 +9736,7 @@ function actsTidy(){
   hidSave();saveActs();CACHE.clear();}
  if(UI.detail&&!ACTS.some(x=>x.id===UI.detail))UI.detail=null;if(UI.mapId&&!ACTS.some(x=>x.id===UI.mapId))UI.mapId=null;
  return {hid,back}}
-function hidCount(){const c={auto:0,gar:0,parent:0};HID.forEach(h=>c[h.why]++);return c}
+function hidCount(){const c={auto:0,gar:0,parent:0,walk:0};HID.forEach(h=>c[h.why]=(c[h.why]||0)+1);return c}
 function hcToAct(w){
  if(!w||typeof w!=='object')return null;
  const t0=hcT(w.startDate),t1=hcT(w.endDate);if(!isFinite(t0))return null;
@@ -9919,8 +9929,9 @@ function hcCardHTML(){
  ${has?`<div class="grid2"><div><label class="f" for="hcDays">가져올 기간</label><select id="hcDays">${opt([[7,'최근 7일'],[30,'최근 30일'],[90,'최근 90일']],SRC.hc.days)}</select></div><div></div></div>
  <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="hcsync">권한 확인 · 가져오기</button><button class="btn" data-act="hcopen">헬스 커넥트 설정</button></div>
  <label class="check" style="margin-top:10px"><input type="checkbox" id="hcAuto" ${SRC.hc.auto?'checked':''}> 자동으로 감지된 운동도 가져오기</label>
+ <label class="check"><input type="checkbox" id="hcNoWalk" ${SRC.hc.noWalk!==false?'checked':''}> 삼성 헬스의 걷기 기록은 가져오지 않기</label>
  <div class="small dim">꺼 두면 삼성 헬스가 걷기 등을 알아서 감지해 만든 기록은 빼요. 같은 시간에 같은 종목이 여러 기록으로 있으면 가민, 코로스, 삼성 헬스 순으로 앞선 기록만 남겨요. 뺀 기록은 지우지 않고 따로 보관해요.</div>
- <dl class="kv"><dt>마지막 가져오기</dt><dd>${SRC.hc.last?ago(SRC.hc.last):'아직 없음'}</dd><dt>헬스 커넥트로 받은 운동</dt><dd>${nHc}건</dd><dt>목록에서 뺀 기록</dt><dd>${(c=>c.auto+c.gar?`자동 감지 ${c.auto}건 · 가민·코로스와 겹침 ${c.gar}건`:'없음')(hidCount())}</dd></dl>`
+ <dl class="kv"><dt>마지막 가져오기</dt><dd>${SRC.hc.last?ago(SRC.hc.last):'아직 없음'}</dd><dt>헬스 커넥트로 받은 운동</dt><dd>${nHc}건</dd><dt>목록에서 뺀 기록</dt><dd>${(c=>c.auto+c.gar+(c.walk||0)?`자동 감지 ${c.auto}건 · 가민·코로스와 겹침 ${c.gar}건${c.walk?` · 삼성 헬스 걷기 ${c.walk}건`:''}`:'없음')(hidCount())}</dd></dl>`
  :NATIVE?`<div class="note" role="note" style="margin-top:8px"><span class="grow">⚠️ 이 앱(APK)에 헬스 커넥트 플러그인이 아직 들어 있지 않아요. 아래 방법으로 넣고 다시 빌드하면 이 자리에 ‘가져오기’ 버튼이 생겨요.</span></div>`
  :`<div class="note" role="note" style="margin-top:8px"><span class="grow">ℹ️ 웹 브라우저·홈 화면 앱(PWA)에서는 헬스 커넥트를 읽을 방법이 없어요(브라우저에 통로가 없음). <b>안드로이드 앱(APK)</b>으로 설치하면 쓸 수 있어요.</span></div>`}
  <div id="hcOut" style="margin-top:10px" role="status" aria-live="polite">${srcResHTML(HC_RES)}</div>
@@ -10530,6 +10541,9 @@ function dPopClose(fromPop){const was=!!DPOP;DPOP=null;dPopPaint();
  if(UI.tab==='manage'&&UI.manage==='data'){const b=$('#mgBody');if(b)b.innerHTML=dataHTML()}}
 /* 다른 화면에서 ‘설정하러 가기’를 누르면 데이터 탭의 해당 팝업을 엽니다 */
 function dGo(k){if(sheetOpen())closeSheet();UI.manage='data';saveUI();goTab('manage');dPopOpen(k)}
+document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='hcNoWalk')return;SRC.hc.noWalk=t.checked;srcSave();
+ const r=actsTidy();toast(t.checked?(r.hid?`삼성 헬스 걷기 기록 ${r.hid}건을 목록에서 뺐어요`:'삼성 헬스 걷기 기록은 빼고 가져와요'):(r.back?`삼성 헬스 걷기 기록 ${r.back}건을 다시 목록에 넣었어요`:'다음 가져오기부터 삼성 헬스 걷기 기록도 받아요'));
+ if(UI.tab==='manage')renderManage();else render()});
 document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='hcAuto')return;SRC.hc.auto=t.checked;srcSave();
  const r=actsTidy();toast(t.checked?(r.back?`자동 감지 기록 ${r.back}건을 다시 목록에 넣었어요`:'다음 가져오기부터 자동 감지 기록도 받아요'):(r.hid?`자동 감지 기록 ${r.hid}건을 목록에서 뺐어요`:'자동 감지 기록은 빼고 가져와요'));
  if(UI.tab==='manage')renderManage();else render()});
@@ -13913,6 +13927,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.matches)return
  try{glossInit();fabAutoHide()}catch(e){try{console.error(e)}catch(_){}}
  try{postInit()}catch(e){try{console.error(e)}catch(_){}}
  try{bkInit()}catch(e){try{console.error(e)}catch(_){}}
+ setTimeout(()=>{try{if(SRC.hc.noWalk!==false&&ACTS.some(hcIsSamsungWalk)){const r=actsTidy();if(r&&r.hid)toast(`삼성 헬스 걷기 기록 ${r.hid}건을 목록에서 뺐어요(데이터 › 헬스 커넥트에서 다시 켤 수 있어요)`,4200);render()}}catch(e){}},3500);
  stvReturn().catch(()=>{});crsReturn().catch(()=>{});
  bootLibs(); /* 그래프·지도 라이브러리는 화면이 뜬 뒤에 불러옵니다 */
  setTimeout(autoSyncTick,1200);
