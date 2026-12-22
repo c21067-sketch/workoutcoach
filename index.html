@@ -190,6 +190,7 @@ tbody tr{cursor:pointer}
 /* toast */
 /* 홈 컨디션 칩 */
 .dmore{padding:0}.dmore>summary{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;cursor:pointer;font-weight:700;list-style:none}.dmore>summary::-webkit-details-marker{display:none}.dmore>summary em{font-style:normal;color:var(--tx3);font-weight:500;font-size:13px}.dmore[open]>summary{border-bottom:1px solid var(--line)}.dmore>details.dfold{margin:8px}
+.rk-bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:6px}.rk-b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.rk-b i{display:block;width:100%;max-width:26px;background:#8d6e4a;border-radius:4px 4px 0 0}.rk-b span{font-size:10px;color:var(--tx3);margin-top:3px}
 .hero-cond{margin:12px 0 2px}.hero-cond .row .chip{min-height:40px}.hero-cond.small{display:flex;align-items:center;gap:8px}
 #toast{position:fixed;left:50%;bottom:calc(var(--tab) + var(--sab) + 86px);transform:translateX(-50%) translateY(20px);opacity:0;z-index:99;background:#e9eef2;color:#0b0d10;padding:11px 16px;border-radius:13px;font-weight:650;font-size:14px;max-width:88vw;transition:.25s;pointer-events:none;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
@@ -1539,6 +1540,9 @@ function emptyAnalysis(a,e){
  return {err:String(e&&e.message||e),dur:+a.duration||0,dist:+a.distance||0,avgHr:0,maxHr:0,zones:[0,0,0,0,0],zT:1,tiz:[0,0,0],tT:1,hsT:0,load:0,trimp:0,tss:null,tssKind:null,tssIF:null,loadSrc:'TRIMP',mechTiz:null,srpe:null,kind:null,hard:false,kcal:0,rpe:null,pctMax:0,pctInt:0,hrr:0,dev:null,
  drift:null,speed:0,ei:null,spikes:0,elev:0,avgPower:0,sg:[],loadBy:{},distBy:{},segInt:[],intLabel:INT_LABEL.def}}
 /* 트라이애슬론 기록의 코스 구분(사이클 거리 기준): 목표 기록·권장 강도를 코스에 맞춰 고르는 데 씁니다 */
+function triPRKind(R){const L=R.legs||[],g=sp=>sum(L.filter(x=>x.sport===sp),x=>x.dist||0);const sw=g('swim'),bk=g('bike'),rn=g('run');
+ if(!(sw>0&&bk>0&&rn>0))return null;const tot=(sw+bk+rn)/1000;
+ if(tot>=200&&tot<=245&&bk>=160000)return 'full';if(tot>=100&&tot<=125&&bk>=80000)return 'half';if(tot>=45&&tot<=58&&bk>=35000&&rn>=8000)return 'olympic';if(tot>=20&&tot<=35)return 'sprint';return 'any'}
 function triKind(R){const bk=R.legs&&R.legs.find(x=>x.sport==='bike'),d=bk&&bk.dist||0;return d>=135000?'full':d>=60000?'half':'olympic'}
 
 function segsOf(a){
@@ -2399,13 +2403,72 @@ function loadStatus(){
  return {span,ac,ch,acwr:span>=28&&ch>1?ac/ch:null,last7,prev7,mono,strain:mono!=null?last7*mono:null,runKm7:r7,runKmPrev:rp,runRamp:rp>=8?(r7/rp-1)*100:null,hardH,lastH,spike}}
 /* 직접 적은 몸 상태: 오늘·어제 회복 기록의 컨디션 점수와 메모(몸살·통증 같은 말) */
 const SELF_SICK=/몸살|감기|독감|코로나|발열|열이\s*(나|있|남)|열나|오한|아파|아프|아픈|통증|부상|다쳤|다침|삐었|접질|어지러|어지럼|가슴이?\s*(답답|두근|아파|통증)|숨이?\s*(차|가빠)|구토|설사|장염|몸이?\s*(안\s*좋|무거워|으슬)/;
+/* ‘통증 없음’ ‘안 아파요’ ‘열은 없어요’처럼 없다는 말은 지우고 봐요 */
+function noNeg(t){return String(t||'').replace(/(통증|아픈\s*(곳|데)|부상|열|몸살|감기|어지럼증?|두통|근육통)\s*(은|는|이|가|도)?\s*(전혀\s*|별로\s*|딱히\s*)?(없|안\s*(나|남|났|느껴))[가-힣]*/g,' ').replace(/(전혀|안|않|별로)\s*(아프|아파|아픈|아팠|쑤시|저리|어지럽)[가-힣]*/g,' ').replace(/(아프|아파|아픈|쑤시|저리|어지럽)[가-힣]*\s*(지\s*(는|도)?\s*않|진\s*않)[가-힣]*/g,' ').replace(/(no|without)\s+pain|pain[-\s]?free/gi,' ')}
 function selfState(){try{const t=hToday(),rs=REC.filter(x=>x&&x.date&&x.date<=t&&dayDiff(x.date,t)<=1&&(x.cond||x.memo));if(!rs.length)return null;
  /* 가장 최근 날짜의 기록을 봐요. 같은 날 여러 건이면 나중에 적은 것, 순서를 모르면 더 나쁜 쪽을 따라요 */
- const d0=rs.reduce((m,x)=>x.date>m?x.date:m,''),day=rs.filter(x=>x.date===d0),sev=x=>(x.cond===1||SELF_SICK.test(String(x.memo||'')))?2:x.cond===2?1:0;
- const r=day.some(x=>x.updated)?day.sort((a,b)=>(b.updated||0)-(a.updated||0))[0]:day.sort((a,b)=>sev(b)-sev(a))[0];const when=r.date===t?'오늘':'어제',memo=String(r.memo||'');const m=memo.match(SELF_SICK);
+ const d0=rs.reduce((m,x)=>x.date>m?x.date:m,''),day=rs.filter(x=>x.date===d0),sev=x=>(x.cond===1||SELF_SICK.test(noNeg(x.memo)))?2:x.cond===2?1:0;
+ const r=day.some(x=>x.updated)?day.sort((a,b)=>(b.updated||0)-(a.updated||0))[0]:day.sort((a,b)=>sev(b)-sev(a))[0];const when=r.date===t?'오늘':'어제',memo=noNeg(r.memo);const m=memo.match(SELF_SICK);
  if(r.cond===1||m)return {lv:'crit',cond:r.cond,sick:!!m,t:`${when} 직접 적은 몸 상태: ${r.cond?`컨디션 ${r.cond}/5`:''}${r.cond&&m?' · ':''}${m?`메모 ‘${m[0].trim()}’`:''} — 워치 지표보다 몸이 보내는 신호가 먼저예요`};
  if(r.cond===2)return {lv:'warn',cond:2,t:`${when} 직접 적은 컨디션 2/5 — 오늘은 강도를 낮춰요`};
  return null}catch(e){return null}}
+
+/* ============================================================
+ 러킹 전문 분석: 배낭 무게 · 거리 · 고도 · 시간으로 기록을 비교하고 누적을 관리해요.
+ · 러킹 = 배낭 무게를 적은 걷기·하이킹·러닝, 또는 가민 ‘러킹’ 활동(무게는 직접 적어요)
+ · 짐 운반량(kg·km) = 배낭 무게 × 거리 · 오르막 일(kg·m) = 배낭 무게 × 누적 상승
+ · 러킹 환산 거리 = 거리 × (1 + 배낭/체중) + 상승 100m당 1km (산행 관행 · 참고값)
+============================================================ */
+function isRuck(a){return !!a&&(+a.ruckKg>0||a.sub==='ruck')&&['hike','walk','run'].includes(a.sport)}
+function ruckRow(a){const R=A(a),kg=+a.ruckKg||0,km=(R.dist||0)/1000,gain=Math.round((R.out&&R.out.gain)||R.elev||0),bw=EF.weight||70;
+ return {a,id:a.id,date:a.date,name:a.name,kg,km,dur:R.dur||0,gain,pace:km>0?R.dur/km:null,pct:kg?Math.round(kg/bw*100):0,kgkm:kg*km,kgm:kg*gain,eq:km*(1+kg/bw)+gain/100,load:R.load||0,noW:!kg}}
+function ruckList(){return ACTS.filter(a=>eligible(a)&&!a.noStats&&isRuck(a)).map(ruckRow).sort((x,y)=>Date.parse(y.date)-Date.parse(x.date))}
+function ruckWeekKey(d){const w=wkStart0(new Date(d));return ymd(w)}
+function ruckSum(L){return {n:L.length,km:sum(L,x=>x.km),kgkm:sum(L,x=>x.kgkm),gain:sum(L,x=>x.gain),dur:sum(L,x=>x.dur),maxKg:L.length?Math.max(...L.map(x=>x.kg)):0}}
+const ruckBand=kg=>kg<5?'5kg 미만':kg<10?'5~10kg':kg<15?'10~15kg':kg<20?'15~20kg':'20kg 이상';
+/* 활동 상세: 이번 러킹을 같은 무게대·이전 러킹과 비교 */
+function ruckDetailHTML(a){if(!isRuck(a))return '';const L=ruckList(),me=L.find(x=>x.id===a.id)||ruckRow(a);
+ if(me.noW)return `<div class="card" id="dRuck"><h3>🎒 러킹 분석</h3><div class="small">배낭 무게를 적으면 짐 운반량·환산 거리와 이전 러킹 비교를 보여 드려요.</div><button class="btn pri block" style="margin-top:10px" data-act="ruckset" data-id="${a.id}">배낭 무게 적기</button></div>`;
+ const prev=L.filter(x=>x.id!==a.id&&Date.parse(x.date)<Date.parse(a.date)&&!x.noW);
+ const same=prev.filter(x=>Math.abs(x.kg-me.kg)<=2.5&&x.pace);const bestSame=same.length?same.reduce((b,x)=>x.pace<b.pace?x:b):null;
+ const last=prev[0]||null,f=(v,d=1)=>v==null?'—':(d?r1(v):Math.round(v));
+ const cmp=[];
+ if(last){const dk=me.kg-last.kg,dd=me.km-last.km;cmp.push(`지난 러킹(${fmtDate(last.date)}) 대비 배낭 ${dk>0?'+':''}${r1(dk)}kg · 거리 ${dd>0?'+':''}${r1(dd)}km`);
+  if(dk>last.kg*0.1&&dd>last.km*0.1)cmp.push('⚠️ 무게와 거리를 한꺼번에 늘렸어요. 다음에는 하나만 늘리세요')}
+ if(bestSame&&me.pace)cmp.push(me.pace<=bestSame.pace?`🏅 같은 무게대(±2.5kg)에서 가장 빠른 페이스예요 (이전 최고 ${fmtPace(bestSame.pace)}/km)`:`같은 무게대 최고 페이스 ${fmtPace(bestSame.pace)}/km보다 ${Math.round(me.pace-bestSame.pace)}초/km 느려요`);
+ if(me.pct>20)cmp.push(`배낭이 체중의 ${me.pct}%예요. 흔히 체중의 10~20% 안에서 시작해 천천히 늘려요`);
+ const rows=[me,...prev.slice(0,4)];
+ return `<div class="card" id="dRuck"><h3>🎒 러킹 분석<span class="sub">${ruckBand(me.kg)}</span></h3>
+ <div class="kpis">${kpi(`${r1(me.kg)}<small>kg</small>`,'배낭 무게',`체중의 ${me.pct}%`)}${kpi(`${nf(Math.round(me.kgkm))}<small>kg·km</small>`,'짐 운반량','무게 × 거리')}${kpi(me.pace?fmtPace(me.pace):'—','페이스','/km')}${kpi(`${nf(me.gain)}<small>m</small>`,'누적 상승',me.gain?`오르막 일 ${nf(Math.round(me.kgm))}kg·m`:'')}${kpi(`${r1(me.eq)}<small>km</small>`,'러킹 환산 거리','배낭·오르막 반영')}${kpi(fmtDur(me.dur),'시간')}</div>
+ ${cmp.length?`<ul class="clean small" style="margin-top:8px">${cmp.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+ ${rows.length>1?`<h4>최근 러킹 비교</h4><div class="tw"><table class="tbl small"><thead><tr><th>날짜</th><th>배낭</th><th>거리</th><th>상승</th><th>시간</th><th>페이스</th></tr></thead><tbody>${rows.map(x=>`<tr${x.id===me.id?' style="font-weight:700"':''}><td>${fmtDate(x.date).replace(/\s*\(.+\)$/,'')}</td><td>${r1(x.kg)}kg</td><td>${r1(x.km)}km</td><td>${nf(x.gain)}m</td><td>${fmtDur(x.dur)}</td><td>${x.pace?fmtPace(x.pace):'—'}</td></tr>`).join('')}</tbody></table></div>`:''}
+ <div class="row wrap" style="gap:6px;margin-top:10px"><button class="chip sm" data-act="ruckset" data-id="${a.id}">배낭 무게 고치기</button><button class="chip sm" data-act="ruckall">러킹 기록 모아 보기</button></div>
+ <div class="small dim" style="margin-top:6px">환산 거리는 거리 × (1 + 배낭/체중) + 상승 100m당 1km로 어림한 참고값이에요.</div></div>`}
+/* 누적 관리: 홈 카드와 ‘러킹 기록 모아 보기’ 시트 */
+function ruckCardHTML(){const L=ruckList();if(!L.length)return '';const W=L.filter(x=>daysAgo(x.date)<=7),M=L.filter(x=>daysAgo(x.date)<=28),all=ruckSum(L),w=ruckSum(W),m=ruckSum(M);
+ const noW=L.filter(x=>x.noW).length,warn=ruckWarn();
+ const wk=[];for(let i=7;i>=0;i--){const s=wkStart0();s.setDate(s.getDate()-7*i);const k=ymd(s),e=new Date(s);e.setDate(e.getDate()+7);const LL=L.filter(x=>{const t=Date.parse(x.date);return t>=s.getTime()&&t<e.getTime()});wk.push({k,v:sum(LL,x=>x.kgkm),n:LL.length})}
+ const mx=Math.max(1,...wk.map(x=>x.v));
+ return `<div class="card" id="ruckCard"><h3>🎒 러킹<span class="sub">누적 ${all.n}회 · ${r1(all.km)}km</span></h3>
+ <div class="kpis k4">${kpi(`${w.n}<small>회</small>`,'이번 주',w.km?`${r1(w.km)}km`:'')}${kpi(`${nf(Math.round(m.kgkm))}<small>kg·km</small>`,'4주 짐 운반량',`${r1(m.km)}km`)}${kpi(`${nf(Math.round(m.gain))}<small>m</small>`,'4주 상승','')}${kpi(`${r1(all.maxKg)}<small>kg</small>`,'최고 배낭 무게','')}</div>
+ <h4>주별 짐 운반량 (kg·km)</h4><div class="rk-bars">${wk.map(x=>`<div class="rk-b" title="${x.k} · ${Math.round(x.v)}kg·km · ${x.n}회"><i style="height:${Math.max(x.v?6:0,Math.round(x.v/mx*100))}%"></i><span>${+x.k.slice(5,7)}/${+x.k.slice(8,10)}</span></div>`).join('')}</div>
+ ${warn?`<div class="small" style="margin-top:8px;color:var(--${warn.lv==='warn'?'warn':'tx2'}-tx,var(--tx2))">${warn.lv==='warn'?'⚠️':'ℹ️'} ${esc(warn.t)}</div>`:''}
+ ${noW?`<div class="small mute" style="margin-top:6px">배낭 무게를 안 적은 러킹 ${noW}건이 있어요. 무게를 적으면 비교에 들어가요.</div>`:''}
+ <button class="btn block" style="margin-top:10px" data-act="ruckall">러킹 기록 모아 보기</button></div>`}
+function ruckSheet(){const L=ruckList();if(!L.length){toast('아직 러킹 기록이 없어요. 걷기·하이킹 기록에 배낭 무게를 적으면 러킹으로 모여요',3600);return}
+ const byBand={};L.filter(x=>!x.noW).forEach(x=>{(byBand[ruckBand(x.kg)]=byBand[ruckBand(x.kg)]||[]).push(x)});
+ const bands=Object.keys(byBand).sort((a,b)=>byBand[a][0].kg-byBand[b][0].kg);
+ const best=(arr,f,lo)=>arr.filter(x=>f(x)!=null).reduce((b,x)=>!b||(lo?f(x)<f(b):f(x)>f(b))?x:b,null);
+ const rec=[['최장 거리',best(L,x=>x.km),x=>`${r1(x.km)}km`],['최고 배낭 무게',best(L,x=>x.kg||null),x=>`${r1(x.kg)}kg`],['최대 짐 운반량',best(L,x=>x.kgkm||null),x=>`${nf(Math.round(x.kgkm))}kg·km`],['최대 상승',best(L,x=>x.gain||null),x=>`${nf(x.gain)}m`],['최장 시간',best(L,x=>x.dur||null),x=>fmtDur(x.dur)]].filter(r=>r[1]);
+ openSheet(`<h2>🎒 러킹 기록</h2><div class="small mute">통계에서 뺀 기록은 들어가지 않아요. 같은 무게대끼리 페이스를 비교해요.</div>
+ <h4>개인 최고</h4><dl class="kv">${rec.map(([l,x,f])=>`<dt>${l}</dt><dd>${f(x)} <span class="dim">· ${fmtDate(x.date)}</span></dd>`).join('')}</dl>
+ ${bands.length?`<h4>무게대별 비교</h4><div class="tw"><table class="tbl small"><thead><tr><th>무게대</th><th>횟수</th><th>최장</th><th>최고 페이스</th><th>평균 상승</th></tr></thead><tbody>${bands.map(b=>{const X=byBand[b],bp=best(X,x=>x.pace,true);return `<tr><td>${b}</td><td>${X.length}</td><td>${r1(Math.max(...X.map(x=>x.km)))}km</td><td>${bp?fmtPace(bp.pace):'—'}</td><td>${nf(Math.round(sum(X,x=>x.gain)/X.length))}m</td></tr>`}).join('')}</tbody></table></div>`:''}
+ <h4>전체 기록 (${L.length})</h4>${L.slice(0,60).map(x=>`<button class="act" data-act="calopen" data-id="${x.id}"><span class="ic">🎒</span><span class="grow"><b>${esc(x.name)}</b><span class="meta"><span>${fmtDate(x.date)}</span><span class="num">${x.noW?'무게 미입력':r1(x.kg)+'kg'}</span><span class="num">${r1(x.km)}km</span><span class="num">↑${nf(x.gain)}m</span><span class="num">${fmtDur(x.dur)}</span></span></span><span class="dim">›</span></button>`).join('')}
+ <div class="small dim" style="margin-top:10px">러킹은 무게와 거리를 한 번에 하나씩, 한 주에 10% 안쪽으로 늘리는 게 안전해요. 허리·무릎에 통증이 생기면 무게부터 줄이세요.</div>
+ <button class="btn ghost block" style="margin-top:10px" data-act="closesheet">닫기</button>`)}
+function ruckSetSheet(id){const a=ACTS.find(x=>x.id===id);if(!a)return;
+ openSheet(`<h2>🎒 배낭 무게</h2><div class="small mute">${esc(a.name)} · ${fmtDate(a.date)}</div><label class="f" for="rkKg">배낭 무게 (kg)</label><input id="rkKg" inputmode="decimal" value="${a.ruckKg||''}" placeholder="예: 10"><div class="small dim" style="margin-top:4px">비우고 저장하면 러킹 표시를 지워요.</div>
+ <button class="btn pri block" style="margin-top:12px" data-act="rucksave" data-id="${a.id}">저장</button><button class="btn ghost block" style="margin-top:8px" data-act="closesheet">취소</button>`);setTimeout(()=>{const i=$('#rkKg');if(i)i.focus()},60)}
 /* 러킹: 최근 3일 안 러킹이 이전보다 무게와 거리를 함께 늘렸거나, 거리가 30일 최장의 110%를 넘으면 알려 줘요 */
 function ruckWarn(){try{const rk=ACTS.filter(a=>eligible(a)&&(+a.ruckKg>0)&&daysAgo(a.date)<=42).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
  if(!rk.length||daysAgo(rk[0].date)>3)return null;const c=rk[0],prev=rk.slice(1).filter(a=>daysAgo(a.date)<=30+daysAgo(c.date));if(!prev.length)return null;
@@ -3006,6 +3069,7 @@ function sanitizeAct(x,isLeg){
  if(Array.isArray(x.tags))a.tags=x.tags.slice(0,10).map(t=>strv(t,30)).filter(Boolean);
  if(Array.isArray(x.gearIds))a.gearIds=x.gearIds.slice(0,12).map(g=>strv(g,40)).filter(g=>g&&/^[\w\-]+$/.test(g));
  if(typeof x.wtype==='string'&&Object.hasOwn(WTYPE,x.wtype))a.wtype=x.wtype;
+ {const rk=fin(x.ruckKg,0.1,80);if(rk!==undefined)a.ruckKg=rk}if(x.noStats===true)a.noStats=true; /* 배낭 무게 · 통계 제외 */
  if(x.oneRM&&typeof x.oneRM==='object'){a.oneRM={};Object.keys(x.oneRM).slice(0,40).forEach(k=>{const v=fin(x.oneRM[k],1,1000);if(v!==undefined)a.oneRM[k.slice(0,60)]=v})}
  if(x.wod&&typeof x.wod==='object'){const w=x.wod;a.wod={format:strv(w.format,24)||'—',cap:fin(w.cap,0,86400),rounds:fin(w.rounds,0,1000),extraReps:fin(w.extraReps,0,10000),totalReps:fin(w.totalReps,0,100000),
  movements:Array.isArray(w.movements)?w.movements.slice(0,20).map(t=>strv(t,40)).filter(Boolean):[],result:strv(w.result,80)||''}}
@@ -3219,7 +3283,7 @@ async function handleFiles(files){
  if(res.sports&&!MYSP.list.length){MYSP={list:res.sports.list.filter(k=>MYSP_KEYS.includes(k)),asked:true};mySpSave()}
  if(res.homeOrder&&!UI.hOrder){UI.hOrder=res.homeOrder.filter(k=>typeof k==='string').slice(0,30);saveUI()}
  if(res.deleted){const have=new Set(DELS.map(x=>x.id));res.deleted.forEach(x=>{if(x&&typeof x.id==='string'&&!have.has(x.id))DELS.push({id:x.id.slice(0,80),sig:typeof x.sig==='string'?x.sig.slice(0,200):'',t:+x.t||Date.now()})});DELS=DELS.slice(-3000);DEL_ID=new Set(DELS.map(x=>x.id));DEL_SIG=new Set(DELS.map(x=>x.sig).filter(Boolean));store.set(LS_DEL,DELS)}
- if(res.pose&&res.pose.length){try{const cur=await poseHistLoad();if(!cur.length){POSE_HIST_MEM=res.pose.filter(x=>x&&typeof x==='object').slice(0,200);await DB.put('kv',POSE_HIST_KEY,POSE_HIST_MEM)}}catch(e){}}
+ if(res.pose&&res.pose.length){try{const cur=await poseHistLoad();if(!cur.length){POSE_HIST_MEM=res.pose.filter(x=>x&&typeof x==='object').map(poseNoPhoto).slice(0,200);await DB.put('kv',POSE_HIST_KEY,POSE_HIST_MEM)}}catch(e){}}
  if(res.courses&&typeof courseMetaLoad==='function'){const cm=courseMetaLoad();Object.entries(res.courses).forEach(([k,v])=>{if(!cm[k]&&v&&v.name)cm[k]={name:String(v.name).slice(0,40)}});courseMetaSave(cm)}
  const prev=new Map([...ACTS,...HID.map(h=>h.a)].map(x=>[x.id,x]));
  for(const x of res.acts)if(!res.details?.has(x.id)&&!prev.get(x.id)?.det){delete x.det;delete x.gxm;delete x.gxl;if(!x.track)delete x.gps}
@@ -3297,7 +3361,7 @@ async function buildBackup(ask){
  if(d&&!d.demo)details[a.id]=d;else if(a.det===1)missing++
  }
  if(missing&&ask&&!confirm('상세 기록 '+missing+'건을 찾지 못했어요. 해당 활동은 요약만 포함할까요?'))return null;
- const data={app:'workout-coach',version:5,exported:new Date().toISOString(),settings:{...S},activities:entries,recovery:REC,health:{days:HEALTH.days},plan:PLAN||undefined,gear:typeof gearLoad==='function'?gearLoad():undefined,courses:typeof courseMetaLoad==='function'?courseMetaLoad():undefined,goals:GOALS,sports:MYSP,homeOrder:UI.hOrder||undefined,deleted:DELS,pose:await poseHistLoad().catch(()=>[]),details};
+ const data={app:'workout-coach',version:5,exported:new Date().toISOString(),settings:{...S},activities:entries,recovery:REC,health:{days:HEALTH.days},plan:PLAN||undefined,gear:typeof gearLoad==='function'?gearLoad():undefined,courses:typeof courseMetaLoad==='function'?courseMetaLoad():undefined,goals:GOALS,sports:MYSP,homeOrder:UI.hOrder||undefined,deleted:DELS,pose:(await poseHistLoad().catch(()=>[])).map(poseNoPhoto),details};
  const text=JSON.stringify(data,encodeSeries),name='workout-coach-backup-'+hToday()+'.json',blob=new Blob([text],{type:'application/json'});
  if(blob.size>250*1024*1024)throw Error('전체 백업이 250MB를 넘어요. 원본 파일도 보관해 주세요.');
  return {text,name,blob,n:entries.length,nd:Object.keys(details).length}}
@@ -5761,7 +5825,7 @@ function wxPaint(){if(UI.tab!=='home')return;const c=$('#wxCard');if(c)c.outerHT
 
 /* ---- 판정 ---- */
 function wxHourScore(h){
- if(!h)return 0;let s=100;const f=h.feels!=null?h.feels:h.t;
+ if(!h||(h.t==null&&h.feels==null))return null; /* 기온이 없으면 지수를 내지 않아요 */let s=100;const f=h.feels!=null?h.feels:h.t;
  if(f!=null){if(f<7)s-=(7-f)*2.2;if(f>18)s-=(f-18)*3.4}
  if(h.lgt>0)s-=75;
  if(isRain(h.pty))s-=18+Math.min(30,(h.pcp||0)*4);else if(h.pop!=null&&h.pop>20)s-=(h.pop-20)*.4;
@@ -5771,7 +5835,9 @@ function wxHourScore(h){
  if(h.day===0)s-=12;if(h.uv!=null&&h.uv>=8)s-=8;
  return clamp(Math.round(s),0,100)}
 function wxAssess(m){
- const h=m.cur,nx=m.hours.slice(0,3),out=[],add=(lv,ic,t)=>out.push({lv,ic,t});
+ const h=m.cur,nx=(m.hours||[]).slice(0,3),out=[],add=(lv,ic,t)=>out.push({lv,ic,t});
+ /* 기온·습도·바람이 빠진 응답은 판정하지 않아요(예전에는 빈 값이 100점으로 보였어요) */
+ if(!h||(h.t==null&&h.feels==null)||(h.rh==null&&h.ws==null&&h.t==null))return {lv:'info',missing:true,items:[{lv:'info',ic:'❔',t:'기온 같은 날씨 값이 빠져 있어 야외 운동 판정을 하지 않았어요. 잠시 뒤 다시 받아 보세요'}],score:null};
  const f=h.feels!=null?h.feels:h.t,t=h.t,ws=h.ws||0,g=h.gust||0;
  if(h.lgt>0||nx.some(x=>x.lgt>0))add('crit','⚡','낙뢰 예보 — 야외 운동은 멈추고 실내로. 천둥이 들리면 이미 위험 거리예요');
  const rainNow=isRain(h.pty),snowNow=[3,7].includes(+h.pty)||nx.some(x=>x.sno),pcp=h.rn1!=null?h.rn1:(h.pcp||0),pp=Math.max(0,...nx.map(x=>x.pop||0));
@@ -5801,7 +5867,7 @@ function wxAssess(m){
  return {lv,items:out.sort((a,b)=>({crit:0,warn:1,info:2,good:3}[a.lv]-{crit:0,warn:1,info:2,good:3}[b.lv])),score:wxHourScore(h)}}
 function wxBest(m){
  const hs=m.hours.slice(0,20).filter(h=>{const hr=keyH(h.k);return hr>=5&&hr<=21});let best=null;
- for(let i=0;i<hs.length-1;i++){const a=hs[i],b=hs[i+1];if(keyMs(b.k)-keyMs(a.k)!==36e5)continue;const s=(wxHourScore(a)+wxHourScore(b))/2;if(!best||s>best.s+2)best={s,a,b}}
+ for(let i=0;i<hs.length-1;i++){const a=hs[i],b=hs[i+1];if(keyMs(b.k)-keyMs(a.k)!==36e5)continue;const sa=wxHourScore(a),sb=wxHourScore(b);if(sa==null||sb==null)continue;const s=(sa+sb)/2;if(!best||s>best.s+2)best={s,a,b}}
  return best}
 /* ---- 종목별 복장(체감온도 기준 · 러너는 ‘실제보다 10℃ 따뜻하다’고 생각하고 입는 것이 보통) ---- */
 function gearRun(f,h){
@@ -5854,7 +5920,7 @@ function wxCardHTML(){
  if(!m){
  return `<section class="card wx" id="wxCard" aria-label="날씨 브리핑">${head}${WX_ERR?`<div class="note" role="alert"><span class="grow">⚠️ 날씨를 불러오지 못했어요: ${esc(WX_ERR)}</span><button class="chip sm" data-act="wxreload">다시 시도</button></div>`:`<div class="wx-load"><span class="spin"></span> 현재 위치의 날씨를 확인하는 중…</div>`}</section>`}
  const h=m.cur,A=wxAssess(m),best=wxBest(m),pm10=pmGrade(h.pm10,'pm10'),pm25=pmGrade(h.pm25,'pm25');
- const V={good:['야외 운동 좋아요','var(--good)'],warn:['야외 가능 · 주의','var(--warn)'],crit:['실내 운동 권장','var(--crit)']}[A.lv];
+ const V={good:['야외 운동 좋아요','var(--good)'],warn:['야외 가능 · 주의','var(--warn)'],crit:['실내 운동 권장','var(--crit)'],info:['판정 보류','var(--tx3)']}[A.lv];
  const pr=isRain(h.pty)||isSnow(h.pty)?`${PTY_N[+h.pty]||'강수'} ${h.rn1?r1(h.rn1)+'mm':''}`:(h.pop!=null?`${h.pop}%`:'—');
  const hrs=m.hours.slice(0,12);
  const R=gearRun(h.feels!=null?h.feels:h.t,h),B=gearBike(h),S=gearSwim(h,m);
@@ -5868,7 +5934,7 @@ function wxCardHTML(){
  <div class="wx-loc small mute">📍 ${esc(m.loc.name||'—')} · ${ago(new Date(m.at).toISOString())} 업데이트</div>${age>180?`<div class="note warn small" style="margin:8px 0 0"><span class="grow">⚠️ ${ago(new Date(m.at).toISOString())} 받은 예보라 오늘 운동 판정에는 쓰지 않았어요.</span><button class="chip sm" data-act="wxreload">다시 받기</button></div>`:''}
  <div class="wx-top">
  <div class="wx-now"><div class="wx-ic" aria-hidden="true">${wxIco(h)}</div><div><div class="wx-t num">${fT(h.t)}</div><div class="wx-d">${esc(wxDesc(h))} · 체감 <b>${fT(h.feels)}</b></div><div class="wx-mm small dim">최저 ${fT(m.day.tmin)} / 최고 ${fT(m.day.tmax)}${m.day.sr?` · 일출 ${m.day.sr} · 일몰 ${m.day.ss}`:''}</div></div></div>
- ${ringHTML(A.score,V[1],`<b>${A.score}</b><span>야외 지수</span>`,`야외 운동 지수 ${A.score}점, ${V[0]}`,92)}
+ ${A.score==null?`<div class="small dim" style="max-width:110px">야외 지수<br>판정 보류</div>`:ringHTML(A.score,V[1],`<b>${A.score}</b><span>야외 지수</span>`,`야외 운동 지수 ${A.score}점, ${V[0]}`,92)}
  </div>
  <div class="wx-verdict" style="--vc:${V[1]}"><b>${V[0]}</b><span>${esc((A.items[0]||{}).t||'')}</span></div>
  <div class="wx-stats">
@@ -5879,7 +5945,7 @@ function wxCardHTML(){
  ${wxStat('초미세먼지',pm25?pm25.n:'—',h.pm25!=null?`${Math.round(h.pm25)}㎍/㎥`:'',pm25?pm25.lv:'')}
  ${wxStat('자외선',h.uv!=null?r1(h.uv):'—',h.uv==null?'':h.uv>=8?'매우높음':h.uv>=6?'높음':h.uv>=3?'보통':'낮음',h.uv>=8?'warn':'')}
  </div>
- ${hrs.length?`<div class="wx-hours" role="list" aria-label="시간별 예보">${hrs.map(x=>{const sc=wxHourScore(x);return `<div class="wh${best&&(x.k===best.a.k||x.k===best.b.k)?' best':''}" role="listitem"><span class="wh-h">${keyH(x.k)}시</span><span class="wh-i">${wxIco(x)}</span><b class="num">${fT(x.t)}</b><span class="wh-p${(x.pop||0)>=40?' on':''}">${x.pop!=null?x.pop+'%':''}</span><i class="wh-s" style="--s:${sc}%;--sc:${sc>=70?'var(--good)':sc>=45?'var(--warn)':'var(--crit)'}"></i></div>`}).join('')}</div>`:''}
+ ${hrs.length?`<div class="wx-hours" role="list" aria-label="시간별 예보">${hrs.map(x=>{const sc=wxHourScore(x);return `<div class="wh${best&&(x.k===best.a.k||x.k===best.b.k)?' best':''}" role="listitem"><span class="wh-h">${keyH(x.k)}시</span><span class="wh-i">${wxIco(x)}</span><b class="num">${fT(x.t)}</b><span class="wh-p${(x.pop||0)>=40?' on':''}">${x.pop!=null?x.pop+'%':''}</span><i class="wh-s" style="--s:${sc==null?0:sc}%;--sc:${sc==null?'var(--tx3)':sc>=70?'var(--good)':sc>=45?'var(--warn)':'var(--crit)'}"></i></div>`}).join('')}</div>`:''}
  ${best?`<div class="wx-best"><span class="wx-best-ic">⏱️</span><div><b>추천 시간대 ${bestWin(best)}</b><div class="small mute">체감 ${fT(best.a.feels)} · 강수확률 ${best.a.pop!=null?best.a.pop+'%':'—'} · 바람 ${best.a.ws!=null?r1(best.a.ws)+'m/s':'—'} · 지수 ${Math.round(best.s)}</div></div></div>`:''}
  <h4>👕 종목별 복장</h4>
  ${gRow('🏃','러닝',R,'var(--run)',`체감 ${fT(R.f)}`)}
@@ -5899,7 +5965,7 @@ function wxPrompt(m){
  L.push(`오늘 최저 ${fT(m.day.tmin)} 최고 ${fT(m.day.tmax)} · 일출 ${m.day.sr||'—'} 일몰 ${m.day.ss||'—'} · 내일 최저 ${fT(m.day.tmr&&m.day.tmr.tmin)} 최고 ${fT(m.day.tmr&&m.day.tmr.tmax)}`);
  L.push('향후 시간별(시각 | 날씨 | 기온 | 체감 | 강수확률 | 강수 | 바람):');
  m.hours.slice(0,15).forEach(x=>L.push(`${keyH(x.k)}시 | ${wxDesc(x)} | ${fT(x.t)} | ${fT(x.feels)} | ${x.pop!=null?x.pop+'%':'—'} | ${x.pcp!=null?r1(x.pcp)+'mm':'—'} | ${x.ws!=null?r1(x.ws)+'m/s':'—'}`));
- L.push(`앱 규칙 판정: ${A.lv==='good'?'야외 좋음':A.lv==='warn'?'야외 가능·주의':'실내 권장'} (지수 ${A.score}) · ${A.items.map(x=>x.t).join(' / ')}`);
+ L.push(`앱 규칙 판정: ${A.lv==='info'?'판정 보류(값 누락)':A.lv==='good'?'야외 좋음':A.lv==='warn'?'야외 가능·주의':'실내 권장'} (지수 ${A.score==null?'—':A.score}) · ${A.items.map(x=>x.t).join(' / ')}`);
  if(b)L.push(`앱이 고른 추천 시간대: ${bestWin(b)}`);
  return L.join('\n')}
 async function runWxAI(){
@@ -5970,7 +6036,7 @@ async function wxTest(){
  catch(e){put(`<span class="lvl crit">⛔ 실패</span> ${esc(e.kind==='net'?(NATIVE?'기상청 서버에 닿지 못했어요':'서버에 닿지 못했거나 브라우저가 막았어요. API허브는 설치한 앱에서만 돼요.'):e.message)}`)}}
 
 /* 홈: 위에는 ‘오늘의 권장 · 컨디션’(코치 카드)과 ‘이번 주 진행’만 두고, 나머지 대시보드는 접어 두거나 순서를 바꿀 수 있어요 */
-const HOME_CARDS={plan:['🎯 대회 목표 · 훈련 계획',1],wx:['🌤️ 날씨 · 운동 브리핑',1],recent:['🕒 최근 활동',1],review:['📊 주간 · 월간 리뷰',0],perf:['🎯 성과 대시보드',0],tracker:['📊 훈련 트래커',0],week:['📈 주간 훈련 부하',0],tid:['⚖️ 강도 분포',0],nonEndur:['🏋️ 근력·기타 운동',0],pr:['🏆 개인 기록',0]};
+const HOME_CARDS={plan:['🎯 대회 목표 · 훈련 계획',1],wx:['🌤️ 날씨 · 운동 브리핑',1],recent:['🕒 최근 활동',1],ruck:['🎒 러킹',1],review:['📊 주간 · 월간 리뷰',0],perf:['🎯 성과 대시보드',0],tracker:['📊 훈련 트래커',0],week:['📈 주간 훈련 부하',0],tid:['⚖️ 강도 분포',0],nonEndur:['🏋️ 근력·기타 운동',0],pr:['🏆 개인 기록',0]};
 function homeOrder(){const def=Object.keys(HOME_CARDS),L=(UI.hOrder||[]).filter(k=>HOME_CARDS[k]);def.forEach(k=>{if(!L.includes(k))L.push(k)});return L}
 function hFold(k,html){if(!html)return '';if(UI.hHide&&UI.hHide[k])return '';if(k==='plan'||k==='wx')return html; /* 오늘 쓰는 카드는 접지 않아요 */
  const m=/<h3>([\s\S]*?)(?:<span class="sub"|<\/h3>)/.exec(html);const t=m?m[1].replace(/<[^>]+>/g,'').trim():HOME_CARDS[k][0];
@@ -6009,6 +6075,7 @@ function renderHome(){
  <div class="small dim" style="margin-top:8px">정상급 지구력 선수는 훈련의 약 80%를 첫 번째 역치(VT1) 아래 저강도로 해요(Seiler 2010). 시간 기준으로는 저강도가 85~90%를 넘는 일이 흔해요. 경계: ${vtNote(vt)}</div>`:'<div class="small dim">심박이 기록된 지구력 운동이 있으면 표시돼요.</div>'}
  <h4>5존 체류 시간 · 시간별 심박이 있는 활동만 <span class="dim" style="font-weight:500">(${zoneBasis()})</span></h4>${zoneBar(T.zones,zt)}</div>`,
   nonEndur:()=>typeof nonEndurCardHTML==='function'?nonEndurCardHTML():'',
+  ruck:()=>ruckCardHTML(),
   pr:()=>prCard()};
  const body=homeOrder().map(k=>{let h='';try{h=C[k]()}catch(e){try{console.error(e)}catch(_){}}return hFold(k,h)}).join('');
  el.innerHTML=`${storeNote()}${sportsPickCardHTML()}${postCardHTML()}${bkHomeCardHTML()}
@@ -6204,6 +6271,7 @@ ${R.err?`<div class="note" role="alert"><span class="grow">⚠️ 이 기록은 
  <h4>세그먼트 비교 — ${cmpLabel(a)}</h4><div class="chartbox short"><canvas id="cCmp"></canvas></div>
  <div class="small dim" style="margin-top:4px">그래프의 막대·점을 탭하면 아래 표의 해당 구간이 강조${a.track?'되고 지도 포인트와 연동돼요':'돼요'}.</div>`:hasChart()?'<div class="small dim">구간 데이터가 2개 이상일 때 차트가 표시돼요.</div>':noLib('Chart.js')}
  <div id="segJump"></div></div>`)}
+ ${ruckDetailHTML(a)}
  ${splitCardHTML(a)?dFold('seg',`<div class="card djmp" id="dSeg"><h3>🧾 ${segTitle(a)}</h3>${segTable(a,R)}</div>`):`<div class="card djmp" id="dSeg"><h3>🧾 ${segTitle(a)}</h3>${segTable(a,R)}</div>`}
  <div class="card djmp" id="dMap"${!SP(a.sport).end&&!a.track&&!a.gps?' hidden':''}><h3>🗺 GPS 경로</h3>${!a.track&&a.gps?`<div class="small mute">GPS로 기록한 활동이에요. 지도를 열면 경로를 불러와요.</div><button class="btn block pri" style="margin-top:10px" data-act="tomap" data-id="${a.id}">지도에서 보기</button>`:a.track?`${routeSVG(a)}<div class="small mute">${a.track.length} 포인트${a.trackSample?' · 샘플 궤적':''} · 선 색 = 심박 존</div><button class="btn block pri" style="margin-top:10px" data-act="tomap" data-id="${a.id}">지도에서 보기</button>`:
  `<div class="small mute">${SP(a.sport).end?'실내/GPS 미기록 세션이에요. 실전 코스 느낌을 보려면 샘플 야외 궤적(한강)을 연결할 수 있어요.':'웨이트·크로스핏·클라이밍은 GPS가 필요 없는 종목이에요.'}</div>
@@ -6418,7 +6486,7 @@ function bestE1rm(name,days){const q=String(name||'').replace(/\s+/g,'').toLower
 function bestDist(sport,days){let b=0;ACTS.forEach(a=>{if(!eligible(a)||a.noStats||daysAgo(a.date)>(days||42))return;const R=A(a);const d=(sport==='run'?(R.distBy.run||(a.sport==='run'?R.dist:0)):a.sport===sport?R.dist:0)||0;if(d>b)b=d});return b/1000}
 const half5=v=>Math.round(v*2)/2;
 function goalStatus(g){const W=weekActs(0),dow=(new Date().getDay()+6)%7,left=6-dow;
- if(g.type==='habit'){const done=W.filter(a=>(A(a).dur||0)>=g.min*60*0.8).length,need=Math.max(0,g.n-done);
+ if(g.type==='habit'){const done=W.filter(a=>(A(a).dur||0)>=g.min*60).length,need=Math.max(0,g.n-done);
   return {pct:Math.min(1,done/g.n),now:`이번 주 ${done}/${g.n}회`,title:`주 ${g.n}회 · ${g.min}분 이상`,
    todo:need===0?'이번 주 목표를 채웠어요. 남은 날은 쉬거나 가볍게 움직여도 돼요.':need>left+1?`이번 주는 ${need}회가 남았는데 ${left+1}일 남았어요. 무리하지 말고 할 수 있는 만큼 해요.`:`남은 ${left+1}일 동안 ${need}회 더 하면 돼요. 하루 ${g.min}분이면 충분해요.`}}
  if(g.type==='dist'){const b=bestDist(g.sport,42),sp=SP(g.sport).n,t=g.km;
@@ -7407,7 +7475,7 @@ function painReply(question){const q=String(question||''),chest=/가슴|어지�
   '- 다시 시작할 때는 평소보다 짧고 가볍게, 통증이 다시 생기지 않는지 확인하며 늘리세요.',
   '','이 안내는 진단이 아니에요. 정확한 판단은 의사·물리치료사와 상의하세요.'].join('\n')}
 function buildLocalCoachReview(a,R,question){
- if(question&&PAIN_Q.test(question))return painReply(question);
+ if(question&&PAIN_Q.test(noNeg(question)))return painReply(question);
  const ls=loadStatus(),diags=diagnose(a,R),rx=nextRx(a,R),lines=[];
  const ldLbl=ls.acwr!=null?(ls.acwr>1.5?'최근 부하 급증':ls.acwr>1.3?'부하 높음':ls.acwr<0.8?'부하 낮음':'부하 적정'):'부하 비교 기록 부족(28일 미만)',
   ldTxt=`${ldLbl} — 7일 부하 ${Math.round(ls.last7)}(지난주 ${Math.round(ls.prev7)})${ls.acwr!=null?`, 단기·장기 부하 비율 ${r2(ls.acwr)}`:''}${ls.hardH!=null?`, 마지막 고강도 뒤 ${durWords(ls.hardH*3600)}`:''}`;
@@ -7603,6 +7671,7 @@ function parseSetLine(line){
  const v=nums.map(Number);let kg,reps,sets;
  if(bw){[reps,sets]=v;kg=0}else [kg,reps,sets]=v;
  sets=sets||1;
+ if(!Number.isInteger(sets)||!Number.isInteger(reps))return {err:'횟수와 세트는 2.5처럼 쓰지 말고 정수로 써 주세요(무게만 소수 가능)'};
  if(!(reps>0)||(bw?v.length>2:v.length<2||v.length>3))return {err:bw?'맨몸 운동은 ‘횟수 세트’로 써 주세요':'‘무게 횟수 세트’ 순서로 써 주세요'};
  if(kg>1000||reps>10000||sets>100||(rir!=null&&rir>20))return {err:'숫자가 너무 커요'};
  return {ex,kg,reps,sets,rir}}
@@ -7940,13 +8009,17 @@ document.addEventListener('click',e=>{
  if(act==='sample'){loadSample(v);renderManage();toast('샘플 기록을 반영했어요');return}
  if(act==='clearsamples'){const ns=ACTS.filter(x=>x.sampleKey).length,hs=healthClearSample();if(!ns&&!hs){toast('삭제할 샘플 데이터가 없어요');return}
  ACTS=ACTS.filter(x=>!x.sampleKey);saveActs();CACHE.clear();if(UI.detail&&!ACTS.some(x=>x.id===UI.detail))UI.detail=null;if(UI.mapId&&!ACTS.some(x=>x.id===UI.mapId))UI.mapId=null;render();toast(`샘플 데이터 ${ns}개${hs?`와 건강 샘플 ${hs}일치`:''}를 삭제했어요 · 내 기록 ${ACTS.length}개는 그대로예요`,3000);return}
- if(act==='wipe'){if(!confirm('숨긴 활동을 포함한 모든 운동·회복·건강 기록, GPS 경로와 AI 분석을 삭제할까요? 프로필과 훈련 계획은 유지됩니다.'))return;ACTS=[];rejectedRows.length=0;wipePending=true;HID=[];hidSave();REC=[];CACHE.clear();UI.detail=null;UI.mapId=null;saveActs();saveRec();HEALTH=healthClean(null);healthSave();H_DAY={};H_AI={};H_AI_ST=null;hAiSave();LLM_PC=[];store.del(LS.llmCache);DET_MEM.clear();pendingDetails.clear();renderManage();committed().then(async ok=>{if(!ok)return;try{localStorage.removeItem(LS.acts);localStorage.removeItem(LS_HID);toast('모든 기록을 삭제했어요')}catch{failed('상세 삭제')}});return}
+ if(act==='wipe'){if(!confirm('숨긴 활동을 포함한 모든 운동·회복·건강 기록, GPS 경로, AI 분석과 자세 분석 이력(사진 포함)을 삭제할까요? 프로필과 훈련 계획은 유지됩니다.'))return;POSE_HIST_MEM=[];try{DB.del('kv',POSE_HIST_KEY).catch(()=>{})}catch(e){}ACTS=[];rejectedRows.length=0;wipePending=true;HID=[];hidSave();REC=[];CACHE.clear();UI.detail=null;UI.mapId=null;saveActs();saveRec();HEALTH=healthClean(null);healthSave();H_DAY={};H_AI={};H_AI_ST=null;hAiSave();LLM_PC=[];store.del(LS.llmCache);DET_MEM.clear();pendingDetails.clear();renderManage();committed().then(async ok=>{if(!ok)return;try{localStorage.removeItem(LS.acts);localStorage.removeItem(LS_HID);toast('모든 기록을 삭제했어요')}catch{failed('상세 삭제')}});return}
  if(act==='del'){if(!confirm('이 기록을 삭제할까요?'))return;delMark(ACTS.find(x=>x.id===id));ACTS=ACTS.filter(x=>x.id!==id);saveActs();actsTidy();CACHE.clear();DET_MEM.delete(id);pendingDetails.delete(id);if(UI.detail===id)UI.detail=null;render();committed().then(ok=>{if(ok)toast('삭제됐어요')});return}
  if(act==='editname'){const a=ACTS.find(x=>x.id===id);if(!a)return;
  if(actEditable(a)){actEditSheet(a);return}
  openSheet(`<h2>활동 이름 수정</h2><input id="nmIn" maxlength="120" value="${esc(a.name)}" aria-label="활동 이름"><button class="btn pri block" style="margin-top:12px" data-act="namesave" data-id="${a.id}">저장</button><button class="btn ghost block" style="margin-top:8px" data-act="closesheet">취소</button>`);
  setTimeout(()=>{const i=$('#nmIn');if(i){i.focus();i.select()}},60);return}
  if(act==='actsave'){actEditSave(id);return}
+ if(act==='ruckall'){ruckSheet();return}
+ if(act==='ruckset'){ruckSetSheet(id);return}
+ if(act==='rucksave'){const a=ACTS.find(x=>x.id===id);if(!a)return;const raw=(($('#rkKg')||{}).value||'').trim().replace(',','.'),v=raw?+raw:0;if(raw&&!(v>0&&v<=80)){toast('배낭 무게는 0보다 크고 80kg 이하로 넣어 주세요');return}
+  if(v)a.ruckKg=r1(v);else delete a.ruckKg;a.userEdit=Object.assign({},a.userEdit,{ruck:true});a.updated=Date.now();saveActs();CACHE.clear();COACH_LAST=null;closeSheet();const y=window.scrollY;render();window.scrollTo(0,y);toast(v?`배낭 ${r1(v)}kg로 저장했어요`:'러킹 표시를 지웠어요');return}
  if(act==='nostats'){const a=ACTS.find(x=>x.id===id);if(!a)return;if(v==='1')a.noStats=true;else delete a.noStats;a.updated=Date.now();saveActs();CACHE.clear();COACH_LAST=null;
   const y=window.scrollY;render();window.scrollTo(0,y);toast(v==='1'?'이 기록은 최고 기록·기량·목표 계산에서 빼요':'이 기록을 다시 통계에 넣었어요');return}
  if(act==='vdotok'){const ok=STORE_OKV();if(!ok.includes(id)){ok.push(id);store.set(LS_VOK,ok.slice(-200))}CACHE.clear();const y=window.scrollY;render();window.scrollTo(0,y);toast('맞는 기록으로 표시했어요. 기량 계산에 넣을게요');return}
@@ -9343,7 +9416,7 @@ const planOn=d=>{const D=planData();return D&&D.by[d]?D.by[d]:[]};
 function planWeekOf(d){const D=planData();if(!D)return null;const ws=weekStart(d);return D.weeks.find(w=>w.start===ws)||null}
 /* 그날 한 운동이 계획과 같은 종목이면 ‘완료’로 봅니다 */
 /* 계획의 70% 이상을 했을 때만 ‘완료’, 그 아래는 ‘일부 완료’(planPart) */
-function planRatio(s,b){if(!b)return 0;if(s.km&&b.km)return b.km/s.km;if(s.min&&b.min)return b.min/s.min;return 1}
+function planRatio(s,b){if(!b)return 0;const r=[];if(s.km)r.push((b.km||0)/s.km);if(s.min)r.push((b.min||0)/s.min);return r.length?Math.min(...r):1}
 function planDone(s){const b=planBest(s);return b&&planRatio(s,b)>=0.7?b:null}
 function planPart(s){const b=planBest(s);return b&&planRatio(s,b)<0.7?Object.assign({ratio:planRatio(s,b)},b):null}
 function planBest(s){
@@ -9354,6 +9427,8 @@ function planBest(s){
  if(s.sp==='tri'&&legs.length&&!['swim','bike','run'].every(sp=>legs.some(l=>l.sport===sp&&l.dur>0)))continue;
  const match=a.sport===s.sp?[R]:legs.filter(l=>l.sport===s.sp);
  const dur=sum(match,l=>l.dur);if(!dur||best&&best.sec>=dur)continue;
+ /* 너무 짧거나(3분 미만) 속도가 말이 안 되는 기록(예: 6초에 7.5km)은 완료로 치지 않아요 */
+ const dm=sum(match,l=>l.dist||0),VMAX={run:7,walk:3.5,hike:3.5,bike:25,swim:3,tri:25};if(dur<180||(dm>0&&dm/dur>(VMAX[s.sp]||25)))continue;
  best={a,km:sum(match,l=>l.dist)/1000,min:Math.round(dur/60),sec:dur,hard:match.some(l=>l.hard)}
  }
  return best}
@@ -9367,7 +9442,9 @@ function planAdvice(ctx){
  if(!s0)return {rest:true,dd,say:lv==='crit'?null:'오늘은 계획상 쉬는 날이에요',rx:`계획에 훈련이 없는 날이에요. 푹 쉬거나 가벼운 스트레칭·산책 정도로만 움직이세요.${planNext(t)?` 다음 훈련: ${planNext(t)}`:''}`,ses:null,adj:null};
  const s=Object.assign({},s0);let adj=null,say=null;
  const hardSoon=ls&&ls.hardH!=null&&ls.hardH<24;
- if(s.k==='race'){say='오늘은 대회 날이에요';adj=lv==='crit'?{lv:'warn',t:'컨디션 지표가 낮아요. 초반 페이스를 계획보다 낮춰 시작하고 몸 상태를 보며 올리세요.'}:null}
+ const selfS=selfState();
+ if(s.k==='race'&&selfS&&selfS.lv==='crit'){say='오늘 대회는 몸 상태부터 확인해요';adj={lv:'crit',to:'raceSick',t:selfS.sick?`직접 적은 몸 상태(${selfS.t.replace(/ — .*$/,'').replace(/^(오늘|어제) 직접 적은 몸 상태: /,'')})가 좋지 않아요. 열이나 몸살 기운이 있으면 출전하지 않는 걸 권해요. 열이 있을 때 강하게 달리면 심장과 몸에 무리가 갈 수 있어요. 출전한다면 페이스를 올리지 말고, 어지럽거나 가슴이 답답하면 바로 멈추세요.`:'컨디션을 1점으로 적었어요. 오늘은 기록을 노리지 말고 출전 여부부터 다시 생각해 보세요. 나간다면 페이스를 올리지 말고 몸 상태를 보며 천천히 가세요.'}}
+ else if(s.k==='race'){say='오늘은 대회 날이에요';adj=lv==='crit'||(selfS&&selfS.lv==='warn')?{lv:'warn',t:'컨디션이 낮아요. 초반 페이스를 계획보다 낮춰 시작하고, 후반에도 무리해서 올리지 마세요.'}:null}
  else if(lv==='crit'){adj={lv:'crit',t:`컨디션이 ‘회복 필요’예요 — 오늘 ${jo(s.t,'은','는')} ${s.key?'이번 주 다른 날로 미루고':'건너뛰고'} 쉬거나 Z1 회복 운동 20~30분만 하세요.`,to:'rest'};say='오늘은 계획을 미루고 쉬어 가요'}
  else if((lv==='warn'||hardSoon)&&s.hard){const km=s.km?half(Math.max(3,s.km*0.7)):null,min=Math.round((s.min||40)*0.7/5)*5;
   adj={lv:'warn',t:`${hardSoon&&lv!=='warn'?`어제 고강도 세션 뒤 ${Math.round(ls.hardH)}시간이라`:'컨디션이 ‘주의’라'} 강한 훈련(${s.t}) 대신 저강도 ${km?km+'km':min+'분'}로 낮춰요. 이 훈련은 48시간 뒤로 옮기면 돼요.`,to:'easy',km,min};say='오늘은 계획을 낮춰서, 저강도로'}
@@ -9379,7 +9456,8 @@ function planAdvice(ctx){
   if(sp&&sp.cap!=null){if(planKm>sp.cap+0.25&&planKm>=SPIKE_MIN_KM){cap={km:half(Math.floor(sp.cap*2)/2),longest:sp.longest};why.push(`계획 ${planKm}km는 최근 30일 최장(${r1(sp.longest)}km)의 110%를 넘어, ${cap.km}km까지만 권해요(단일 세션 급증 방지)`)}}
   else if(planKm>5){cap={km:half(Math.max(3,planKm*0.6)),longest:null};why.push('최근 30일 러닝 기록이 없어 급증 여부를 판정할 수 없어요 — 계획보다 짧게 시작하세요')}}
  const fx=Object.assign({},s);
- if(adj&&adj.to==='rest'){fx.k='rest';fx.t='휴식 또는 Z1 회복 20~30분';fx.km=0;fx.min=25;fx.steps=[`완전 휴식, 또는 아주 가볍게 20~30분(심박 ${zoneLo(1)-1}bpm 이하)`,'잠·수분·탄수화물 보충이 오늘의 훈련이에요'];fx.pace=null;fx.hr=[0,zoneLo(1)-1];fx.hard=false}
+ if(adj&&adj.to==='raceSick'){fx.pace=null;fx.hr=[0,easyCap()];fx.steps=['몸 상태가 좋지 않으면 출전하지 않아도 괜찮아요','출전한다면 처음부터 끝까지 편한 강도로 — 페이스를 올리지 마세요','어지럼·가슴 답답함·심한 두근거림이 있으면 바로 멈추고 의료진에게 알리세요'];fx.sick=true}
+ else if(adj&&adj.to==='rest'){fx.k='rest';fx.t='휴식 또는 Z1 회복 20~30분';fx.km=0;fx.min=25;fx.steps=[`완전 휴식, 또는 아주 가볍게 20~30분(심박 ${zoneLo(1)-1}bpm 이하)`,'잠·수분·탄수화물 보충이 오늘의 훈련이에요'];fx.pace=null;fx.hr=[0,zoneLo(1)-1];fx.hard=false}
  else if(adj&&adj.to==='easy'){fx.k='easy';fx.hard=false;fx.km=adj.km||0;fx.min=adj.min;fx.t=s.sp==='run'?`조깅 ${adj.km}km`:`${SP(s.sp==='tri'?'bike':s.sp).n} 저강도 ${adj.min}분`;fx.pace=D.pc&&s.sp==='run'?D.pc.e:null;fx.hr=[0,easyCap()];fx.steps=[`대화가 되는 편한 강도(심박 ${easyCap()}bpm 이하)${fx.pace?` — ${pcR(fx.pace)}`:''}`]}
  else if(adj&&adj.to==='short'&&adj.km){fx.km=adj.km;fx.t=fx.t.replace(/[\d.]+km/,adj.km+'km');fx.min=Math.round((s.min||0)*adj.km/(s.km||adj.km))}
  if(cap&&fx.km>cap.km){const r=cap.km/fx.km;fx.min=Math.round((fx.min||0)*r);fx.t=fx.t.replace(/장거리 [\d.]+km|조깅 [\d.]+km/,m=>m.replace(/[\d.]+km/,cap.km+'km'));fx.km=cap.km;fx.capped=true;if(['interval','tempo','rp'].includes(fx.k))fx.steps=(fx.steps||[]).concat(['거리 상한에 맞게 반복 수나 워밍업·쿨다운을 줄이세요'])}
@@ -9536,7 +9614,8 @@ function notiMsg(off){
  let ht=null,ses=null,dd=null;
  try{ht=hrvTrend(t)}catch(e){}
  try{if(PLAN){ses=planOn(day)[0]||null;dd=dayDiff(day,PLAN.race.date)}}catch(e){}
- if(ses&&ses.k==='race')return {title:'🏁 대회 날이에요',body:cut(`${ses.t.replace('🏁 ','')} — ${(ses.steps||[])[0]||'준비한 만큼 달리세요'}`,220)};
+ if(ses&&ses.k==='race'){const ss=off===0?selfState():null;if(ss&&ss.lv==='crit')return {title:'🔴 오늘 대회는 몸 상태부터 확인해요',body:cut('직접 적은 몸 상태가 좋지 않아요. 열이나 몸살 기운이 있으면 출전하지 않는 걸 권해요. 나간다면 페이스를 올리지 마세요.',220)};
+  return {title:'🏁 대회 날이에요',body:cut(`${ses.t.replace('🏁 ','')} — ${(ses.steps||[])[0]||'준비한 만큼 달리세요'}`,220)}}
  if(off===0){let C=null;try{C=coachToday()}catch(e){}
   /* 어젯밤 데이터가 들어와 있으면 맨 앞에 밝혀요. 없으면 앱을 열 때 반영된다고 알려요 */
   const h=HD(t),last=[h.sleep?`수면 ${hm(h.sleep)}`:'',h.hrv?`HRV ${Math.round(h.hrv)}ms`:'',h.rhr?`안정시 심박 ${Math.round(h.rhr)}`:''].filter(Boolean).join(' · ');
@@ -9940,7 +10019,7 @@ const hcLocal=t=>{const d=new Date(t);return `${ymd(d)}T${String(d.getHours()).p
  · 같은 종목이 같은 시간(짧은 쪽의 절반 이상 겹침)에 여러 기록으로 있으면 가민 → 코로스 → 그 밖의 기록(삼성 헬스 등) 순으로 앞선 것만 남깁니다.
  · 뺀 기록은 지우지 않고 따로 보관해요(LS_HID). 조건이 풀리면(설정을 켜거나 가민 기록을 지우면) 다시 목록으로 돌아옵니다. */
 const LS_HID='tc2.hidden.v1',HID_LOSER={hc:1,strava:1,svfile:1,nrc:1,coros:1};
-let HID=(()=>{try{return asArr(store.get(LS_HID,[])).filter(h=>h&&(h.why==='auto'||h.why==='gar'||h.why==='parent'||h.why==='walk')&&h.a).map(h=>{const a=sanitizeAct(h.a);return a?{why:h.why,a}:null}).filter(Boolean)}catch(e){return []}})();
+let HID=(()=>{try{return asArr(store.get(LS_HID,[])).filter(h=>h&&(h.why==='auto'||h.why==='gar'||h.why==='parent'||h.why==='walk'||h.why==='dup')&&h.a).map(h=>{const a=sanitizeAct(h.a);return a?{why:h.why,a}:null}).filter(Boolean)}catch(e){return []}})();
 const hidSave=saveWorkout;
 function hcPkgOf(a){if(!a)return '';if(a.hcPkg)return a.hcPkg;const m=/헬스 커넥트\(([\w.]+)\)/.exec(a.notes||'')||/ · ([a-z]\w*(?:\.\w+)+)$/.exec(a.name||'');return m?m[1]:''}
 /* 헬스 커넥트(삼성 헬스) 연결 해제: 앱의 헬스 커넥트 권한을 거두고 가져오기를 멈춰요. 받은 기록은 고를 때만 지워요 */
@@ -9964,6 +10043,10 @@ function hcIsSamsungWalk(a){return !!a&&a.source==='hc'&&a.sport==='walk'&&/shea
 const actRank=a=>!a?0:a.source==='garmin'?5:a.source==='hc'&&/^com\.garmin\./.test(hcPkgOf(a))?4:a.source==='coros'?3:a.source==='hc'&&/^com\.yf\.smart\.coros/.test(hcPkgOf(a))?2:1;
 const actIsGarmin=a=>actRank(a)>1;
 const actFam=s=>s==='hike'?'walk':s;
+/* 출처가 다른 같은 운동(예: 스트라바와 헬스 커넥트로 같은 5km): 우선순위가 낮은 쪽을 목록에서 빼요 */
+const dupRank=a=>actRank(a)*10+(!a.source||a.source==='manual'?6:a.source==='fit'||a.source==='gpx'||a.source==='tcx'?5:a.source==='strava'?3:a.source==='hc'?1:2);
+function dupOverlap(a,kept){if(!HID_LOSER[a.source])return false;const s=actSpan(a);if(!s)return false;const r=dupRank(a);
+ return kept.some(([g,gs])=>g!==a&&g.source!==a.source&&dupRank(g)>=r&&actFam(g.sport)===actFam(a.sport)&&Math.abs(gs[0]-s[0])<=5*60e3&&Math.abs((gs[1]-gs[0])-(s[1]-s[0]))<=0.15*Math.max(gs[1]-gs[0],s[1]-s[0])&&(!(a.distance>0&&g.distance>0)||Math.abs(a.distance-g.distance)<=0.15*Math.max(a.distance,g.distance)))}
 function actSpan(a){const t=new Date(a.date).getTime();return isFinite(t)&&a.duration>0?[t,t+a.duration*1000]:null}
 function garOverlap(a,gars){const r=actRank(a);if(!HID_LOSER[a.source]||r>=5)return false;const s=actSpan(a);if(!s)return false;
  return gars.some(([g,gs])=>g!==a&&actRank(g)>r&&actFam(g.sport)===actFam(a.sport)&&Math.min(s[1],gs[1])-Math.max(s[0],gs[0])>=0.5*Math.min(s[1]-s[0],gs[1]-gs[0]))}
@@ -9972,11 +10055,11 @@ function actsTidy(){
  const all=new Map(HID.map(h=>[h.a.id,h.a]));ACTS.forEach(a=>all.set(a.id,a));
  const keep=[],out=[],gars=[];
  const parents=new Set([...all.values()].filter(a=>a.garminId&&a.sport==='tri'&&a.duration>0&&!a.parentGarmin).map(a=>String(a.garminId)));
- const ordered=[...all.values()].sort((a,b)=>actRank(b)-actRank(a));
+ const ordered=[...all.values()].sort((a,b)=>dupRank(b)-dupRank(a)),kept=[];
  for(const a of ordered){
   let why='';if(!a.sampleKey&&!a.userEdit){
-   if(a.parentGarmin&&parents.has(a.parentGarmin))why="parent";else if(!SRC.hc.auto&&hcIsAuto(a))why='auto';else if(SRC.hc.noWalk!==false&&hcIsSamsungWalk(a))why='walk';else if(garOverlap(a,gars))why='gar'}
-  if(why)out.push({why,a});else{keep.push(a);const span=actSpan(a);if(actIsGarmin(a)&&span)gars.push([a,span])}
+   if(a.parentGarmin&&parents.has(a.parentGarmin))why="parent";else if(!SRC.hc.auto&&hcIsAuto(a))why='auto';else if(SRC.hc.noWalk!==false&&hcIsSamsungWalk(a))why='walk';else if(garOverlap(a,gars))why='gar';else if(dupOverlap(a,kept))why='dup'}
+  if(why)out.push({why,a});else{keep.push(a);const span=actSpan(a);if(span)kept.push([a,span]);if(actIsGarmin(a)&&span)gars.push([a,span])}
  }
  const hid=out.filter(h=>oldVisible.has(h.a.id)&&!oldHidden.has(h.a.id)).length,back=keep.filter(a=>oldHidden.has(a.id)&&!oldVisible.has(a.id)).length;
  const changed=keep.length!==ACTS.length||out.length!==HID.length||keep.some(a=>!oldVisible.has(a.id))||out.some(h=>oldHidden.get(h.a.id)!==h.why);
@@ -9985,7 +10068,7 @@ function actsTidy(){
   hidSave();saveActs();CACHE.clear();}
  if(UI.detail&&!ACTS.some(x=>x.id===UI.detail))UI.detail=null;if(UI.mapId&&!ACTS.some(x=>x.id===UI.mapId))UI.mapId=null;
  return {hid,back}}
-function hidCount(){const c={auto:0,gar:0,parent:0,walk:0};HID.forEach(h=>c[h.why]=(c[h.why]||0)+1);return c}
+function hidCount(){const c={auto:0,gar:0,parent:0,walk:0,dup:0};HID.forEach(h=>c[h.why]=(c[h.why]||0)+1);return c}
 function hcToAct(w){
  if(!w||typeof w!=='object')return null;
  const t0=hcT(w.startDate),t1=hcT(w.endDate);if(!isFinite(t0))return null;
@@ -10189,7 +10272,7 @@ function hcCardHTML(){
  <label class="check" style="margin-top:10px"><input type="checkbox" id="hcAuto" ${SRC.hc.auto?'checked':''}> 자동으로 감지된 운동도 가져오기</label>
  <label class="check"><input type="checkbox" id="hcNoWalk" ${SRC.hc.noWalk!==false?'checked':''}> 삼성 헬스의 걷기 기록은 가져오지 않기</label>
  <div class="small dim">꺼 두면 삼성 헬스가 걷기 등을 알아서 감지해 만든 기록은 빼요. 같은 시간에 같은 종목이 여러 기록으로 있으면 가민, 코로스, 삼성 헬스 순으로 앞선 기록만 남겨요. 뺀 기록은 지우지 않고 따로 보관해요.</div>
- <dl class="kv"><dt>마지막 가져오기</dt><dd>${SRC.hc.last?ago(SRC.hc.last):'아직 없음'}</dd><dt>헬스 커넥트로 받은 운동</dt><dd>${nHc}건</dd><dt>목록에서 뺀 기록</dt><dd>${(c=>c.auto+c.gar+(c.walk||0)?`자동 감지 ${c.auto}건 · 가민·코로스와 겹침 ${c.gar}건${c.walk?` · 삼성 헬스 걷기 ${c.walk}건`:''}`:'없음')(hidCount())}</dd></dl>`
+ <dl class="kv"><dt>마지막 가져오기</dt><dd>${SRC.hc.last?ago(SRC.hc.last):'아직 없음'}</dd><dt>헬스 커넥트로 받은 운동</dt><dd>${nHc}건</dd><dt>목록에서 뺀 기록</dt><dd>${(c=>c.auto+c.gar+(c.walk||0)+(c.dup||0)?`자동 감지 ${c.auto}건 · 가민·코로스와 겹침 ${c.gar}건${c.walk?` · 삼성 헬스 걷기 ${c.walk}건`:''}${c.dup?` · 다른 앱과 중복 ${c.dup}건`:''}`:'없음')(hidCount())}</dd></dl>`
  :NATIVE?`<div class="note" role="note" style="margin-top:8px"><span class="grow">⚠️ 이 앱(APK)에 헬스 커넥트 플러그인이 아직 들어 있지 않아요. 아래 방법으로 넣고 다시 빌드하면 이 자리에 ‘가져오기’ 버튼이 생겨요.</span></div>`
  :`<div class="note" role="note" style="margin-top:8px"><span class="grow">ℹ️ 웹 브라우저·홈 화면 앱(PWA)에서는 헬스 커넥트를 읽을 방법이 없어요(브라우저에 통로가 없음). <b>안드로이드 앱(APK)</b>으로 설치하면 쓸 수 있어요.</span></div>`}
  <div id="hcOut" style="margin-top:10px" role="status" aria-live="polite">${srcResHTML(HC_RES)}</div>
@@ -12145,7 +12228,9 @@ function fitUtf8Fixed(str,len){
 /* 계획 세션 → 가민 FIT 워크아웃 스텝 배열 변환 */
 function planToFitSteps(s,D){
  const steps=[];
- const sportCode=s.sp==='bike'?2:s.sp==='swim'?5:1;
+ /* 브릭(사이클 + 러닝)은 종목을 ‘일반’으로 두고 사이클·러닝 단계를 시간대로 나눠 넣어요 */
+ const brick=s.sp==='tri'&&/사이클\s*(\d+)\s*분\s*\+\s*러닝\s*(\d+)\s*분/.exec(s.t||'');
+ const sportCode=brick||s.sp==='tri'?0:s.sp==='bike'?2:s.sp==='swim'?5:1;
  const add=(o)=>steps.push(Object.assign({name:'Step',durType:5,durVal:0,tgtType:2,tgtVal:0,low:0,high:0,intensity:0},o));
  const paceTgt=(loS,hiS)=>{/* 초/km(빠른쪽 loS, 느린쪽 hiS) → mm/s (low=느린속도, high=빠른속도) */
   const slow=Math.max(loS,hiS),fast=Math.min(loS,hiS);
@@ -12158,6 +12243,12 @@ function planToFitSteps(s,D){
  const easyT=ePace?paceTgt(ePace[0],ePace[1]):hrTgt(zoneLo(1),easyCap());
  const mainT=s.pace?paceTgt(s.pace[0],s.pace[1]):(s.hr&&s.hr[1]?hrTgt(s.hr[0]||zoneLo(1),s.hr[1]):(s.sp==='bike'&&S.ftp&&s.hard?powTgt(S.ftp*0.88,S.ftp*0.94):{tgtType:2,tgtVal:0,low:0,high:0}));
  const joined=(s.steps||[]).join(' | ');
+ if(brick){
+  const bm=+brick[1],rm=+brick[2];
+  steps.push({name:'Bike',durType:0,durVal:bm*60000,tgtType:1,tgtVal:0,low:Math.max(60,zoneLo(1))+100,high:Math.min(220,easyCap())+100,intensity:0});
+  steps.push({name:'Run (brick)',durType:0,durVal:rm*60000,tgtType:1,tgtVal:0,low:Math.max(60,zoneLo(1))+100,high:Math.min(220,easyCap())+100,intensity:0});
+  return {sportCode,name:s.t||'Brick',steps};
+ }
  if(s.sp==='run'&&(s.k==='interval'||s.k==='tempo'||s.k==='rp')){
   const wuM=joined.match(/워밍업[^0-9]*([\d.]+)\s*km/);
   const cdM=joined.match(/쿨다운[^0-9]*([\d.]+)\s*km/);
@@ -12269,8 +12360,13 @@ function buildFitWorkout(session,D){
 }
 async function exportPlanFit(dateStr,idx){
  const ss=planOn(dateStr);
- const s=ss[+idx||0];
+ let s=ss[+idx||0];
  if(!s){toast('내보낼 계획 운동이 없어요');return}
+ /* 오늘 계획이 컨디션 때문에 바뀌었으면(저강도로 낮춤·휴식) 바뀐 내용으로 만들어요 */
+ if(dateStr===hToday()&&!(+idx)){let C=null;try{C=coachToday()}catch(e){}const P=C&&C.plan;
+  if(P&&P.fin&&P.ses&&P.ses.t===s.t){if(P.fin.k==='rest'){toast('오늘은 컨디션 때문에 쉬는 날로 바뀌었어요. 워크아웃 파일을 만들지 않을게요',3600);return}
+   if(P.fin.sick){toast('오늘은 몸 상태 때문에 대회 페이스 파일을 만들지 않을게요',3600);return}
+   if(P.adj||P.fin.capped){s=Object.assign({},P.fin,{d:s.d,sp:P.fin.sp||s.sp});toast('컨디션에 맞춰 바뀐 오늘 계획으로 만들어요',2400)}}}
  const u8=buildFitWorkout(s,planData());
  const fname=`coach-${dateStr}-${s.sp||'run'}.fit`;
  try{
@@ -12355,6 +12451,8 @@ function gearClean(x){
   maxKm:Math.max(0,+(x.maxKm||0)||0),
   maxH:Math.max(0,+(x.maxH||0)||0),
   retired:!!x.retired,
+  retiredAt:x.retired?(+x.retiredAt||null):null,
+  since:/^\d{4}-\d\d-\d\d$/.test(x.since||'')?x.since:null,
   note:String(x.note||'').trim().slice(0,120),
   created:+x.created||Date.now()
  };
@@ -12372,7 +12470,9 @@ function gearForAct(a,list){
  if(!list.length)return {ids:[],mode:'auto'};
  if(Array.isArray(a.gearIds)){return {ids:a.gearIds.filter(id=>list.some(g=>g.id===id)),mode:'manual'}}
  const legs=a.legs&&a.legs.length?a.legs.map(l=>l.sport):[a.sport];
- const auto=list.filter(g=>!g.retired&&g.def&&(g.sport==='all'||legs.includes(g.sport))).map(g=>g.id);
+ /* 자동 연결: 장비를 쓰기 시작한 날(since) 이후, 은퇴한 장비는 은퇴한 때까지의 활동만 */
+ const d=ymd(new Date(a.date)),t=Date.parse(a.date);
+ const auto=list.filter(g=>g.def&&(g.sport==='all'||legs.includes(g.sport))&&(!g.since||d>=g.since)&&(!g.retired||(g.retiredAt&&t<=g.retiredAt))).map(g=>g.id);
  return {ids:auto,mode:'auto'};
 }
 function gearStats(){
@@ -12436,6 +12536,7 @@ function gearEditSheet(id){
  <div class="grid2"><div><label class="f" for="gInitH">기존 누적 시간 (h)</label><input id="gInitH" type="number" step="0.5" min="0" value="${g.initH||''}" placeholder="0"></div>
  <div><label class="f" for="gMaxH">교체 목표 시간 (h)</label><input id="gMaxH" type="number" step="5" min="0" value="${g.maxH||''}" placeholder="0"></div></div>
  <label class="f" for="gNote">메모 (선택)</label><input id="gNote" maxlength="120" value="${esc(g.note)}" placeholder="예: 구매일, 훈련용/레이스용">
+ <label class="f" for="gSince">사용 시작일 <span class="dim">(이날부터의 활동만 자동 연결)</span></label><input id="gSince" type="date" value="${g.since||(cur?'':hToday())}" max="${hToday()}">
  <label class="check"><input type="checkbox" id="gDef" ${g.def?'checked':''}> 해당 종목 활동에 자동으로 연결</label>
  ${cur?`<label class="check"><input type="checkbox" id="gRet" ${g.retired?'checked':''}> 은퇴 처리 (자동 연결 중단 · 기록은 유지)</label>`:''}
  <div class="btns" style="margin-top:12px"><button class="btn" data-act="closesheet">취소</button><button class="btn pri" data-act="gearsave" data-id="${esc(g.id)}">저장</button></div>
@@ -12721,8 +12822,9 @@ const X23={
    id:id||uid(),name:nm,type:$('#gType')?.value||'other',sport:$('#gSport')?.value||'all',
    initKm:parseFloat($('#gInitKm')?.value)||0,maxKm:parseFloat($('#gMaxKm')?.value)||0,
    initH:parseFloat($('#gInitH')?.value)||0,maxH:parseFloat($('#gMaxH')?.value)||0,
-   note:$('#gNote')?.value||'',def:!!$('#gDef')?.checked,retired:!!$('#gRet')?.checked
+   note:$('#gNote')?.value||'',def:!!$('#gDef')?.checked,retired:!!$('#gRet')?.checked,since:$('#gSince')?.value||null
   });
+  {const old=list.find(x=>x.id===item.id);if(old)item.created=old.created||item.created;item.retiredAt=item.retired?((old&&old.retired&&old.retiredAt)||Date.now()):null}
   const i=list.findIndex(x=>x.id===item.id);
   if(i>=0)list[i]=item;else list.push(item);
   gearSave(list);closeSheet();render();toast(`"${item.name}" 저장됨`);
@@ -12851,6 +12953,8 @@ function barPathCardHTML(bp){
 /* 24-B. 자세 분석 이력 저장 (IndexedDB) & 비포/애프터 비교 */
 const POSE_HIST_KEY='pose-history-v1';
 let POSE_HIST_MEM=null,POSE_UI={mode:'video',grp:'',cmpId:''};
+/* 백업에는 자세 분석 수치만 넣고, 사람이 찍힌 사진(대표 사진·프레임)은 빼요 */
+function poseNoPhoto(x){if(!x||typeof x!=='object')return x;const o={};for(const k in x){if(/thumb|snap|img|image|photo|frame|url|video/i.test(k))continue;o[k]=x[k]}return o}
 async function poseHistLoad(){
  if(Array.isArray(POSE_HIST_MEM))return POSE_HIST_MEM;
  try{const v=await DB.get('kv',POSE_HIST_KEY);POSE_HIST_MEM=Array.isArray(v)?v:[]}catch(e){POSE_HIST_MEM=[]}
@@ -14040,7 +14144,7 @@ function computePRHall(){
    }
    if(R.swim&&R.swim.swolf>15)setBest(swim,'swSwolf','최고 SWOLF',R.swim.swolf,`${Math.round(R.swim.swolf)}`,a,lt);
   }else if(a.sport==='tri'&&R.dur>0){
-   const tk=triKind(R);
+   const tk=triPRKind(R);if(!tk)continue; /* 수영·사이클·러닝이 모두 있고 거리가 맞을 때만 철인3종 기록으로 올려요 */
    if(tk==='olympic')setBest(tri,'triOly','올림픽 51.5K',R.dur,fmtDur(R.dur),a,lt);
    else if(tk==='half')setBest(tri,'triHalf','하프 70.3',R.dur,fmtDur(R.dur),a,lt);
    else if(tk==='full')setBest(tri,'triFull','풀 140.6',R.dur,fmtDur(R.dur),a,lt);
