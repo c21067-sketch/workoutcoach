@@ -1046,7 +1046,9 @@ function parseDur(v){if(typeof v==='number')return v;v=String(v||'').trim();if(!
 /* 프로필 칸: 범위보다 너무 작은 값은 ‘분’(그래도 작으면 ‘시간’)으로 읽습니다(10K PR에 47 → 47분, 풀코스 목표에 15 → 15시간) */
 function parseDurFor(key,text){let v=parseDur(text);const L=SET_LIM[key];if(v>0&&L&&v<L[0]){if(v*60>=L[0]&&v*60<=L[1])v*=60;else if(v*3600>=L[0]&&v*3600<=L[1])v*=3600}return v}
 function fmtPace(sPerUnit){if(!sPerUnit||!isFinite(sPerUnit))return '—';const m=Math.floor(sPerUnit/60),s=Math.round(sPerUnit%60);return s===60?`${m+1}:00`:`${m}:${String(s).padStart(2,'0')}`}
-const km=m=>m>=10000?nf(m/1000,1):nf(m/1000,2);
+/* 거리(m → km): 가민 등에서 받은 거리를 소수점 둘째 자리까지 그대로 보여 줘요(12.25km → 12.25, 12.20km → 12.2) */
+const km=m=>(m==null||!isFinite(m))?'—':Number(m/1000).toLocaleString('ko-KR',{maximumFractionDigits:2,minimumFractionDigits:0});
+const kmv=k=>km(k*1000);
 const WD=['일','월','화','수','목','금','토'];
 function fmtDate(iso,withTime){const d=new Date(iso);if(isNaN(d))return '—';const s=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} (${WD[d.getDay()]})`;return withTime?s+` ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`:s}
 function hav(a,b){const R=6371000,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t;const x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
@@ -2187,7 +2189,7 @@ function fbPlan(a,R,W){
   const L=planOn(ymd(new Date(a.date)));if(!L||!L.length)return out;
   const s=L.find(x=>x.sp===a.sport&&x.k!=='rest');if(!s)return out;
   const bits=[],notes=[];let lv='good';
-  if(s.km>0&&R.dist>0){const p=R.dist/1000/s.km*100;bits.push(`거리 ${r1(R.dist/1000)}km / 계획 ${s.km}km(${Math.round(p)}%)`);
+  if(s.km>0&&R.dist>0){const p=R.dist/1000/s.km*100;bits.push(`거리 ${km(R.dist)}km / 계획 ${s.km}km(${Math.round(p)}%)`);
    if(p>115){lv='warn';notes.push('계획보다 길었어요. 늘어난 만큼 다음 날을 가볍게 하세요')}else if(p<80){lv='info';notes.push('계획보다 짧게 마쳤어요')}}
   else if(s.min>0&&R.dur>0){const p=R.dur/60/s.min*100;bits.push(`시간 ${Math.round(R.dur/60)}분 / 계획 ${s.min}분(${Math.round(p)}%)`);
    if(p>120){lv='warn';notes.push('계획보다 길었어요')}else if(p<75){lv='info';notes.push('계획보다 짧게 마쳤어요')}}
@@ -2248,9 +2250,9 @@ function diagnose(a,R){
  if(rs&&rs.cad){if(rs.cad<165)add('info',`평균 케이던스 ${rs.cad}spm — 지금 케이던스에서 5~10% 올리면 무릎·고관절 부하가 줄어든다는 연구가 있어요(Heiderscheit 2011). 다만 부상·기록까지 좋아지는지는 근거가 아직 부족하고(Anderson 2022), ‘180’ 같은 고정 목표는 근거가 약해요.`);else add('good',`케이던스 ${rs.cad}spm · 보폭 ${rs.stride?r2(rs.stride):'—'}m`)}
  /* 단일 세션 거리 급증: 이 러닝을 그 전 30일 최장 러닝과 비교 */
  try{const list=runSessions(),me=list.find(x=>x.id===a.id);if(me&&me.km>=SPIKE_MIN_KM){const k=spikeOf(me,list);
-  if(k.cat===0)add('good',`러닝 ${r1(me.km)}km — 그 전 30일 최장(${r1(k.ref)}km)의 110% 안이라 단일 세션 급증이 아니에요`);
-  else if(k.cat)add(k.cat===3?'crit':'warn',`러닝 ${r1(me.km)}km — 그 전 30일 최장(${r1(k.ref)}km)보다 ${Math.round(k.pct)}% 길었어요(단일 세션 급증 · ${SPIKE_N[k.cat]}). 5,205명 코호트에서 이 구간의 과사용 부상 위험률은 10% 이하로 늘린 때의 약 ${SPIKE_HRR[k.cat]}배였어요(Frandsen 2025)`);
-  else add('info',`러닝 ${r1(me.km)}km — 그 전 30일 안에 비교할 러닝이 없어 급증 여부는 판정하지 않았어요. 오래 쉬었다면 짧게 시작하세요`)}}catch(e){}
+  if(k.cat===0)add('good',`러닝 ${kmv(me.km)}km — 그 전 30일 최장(${r1(k.ref)}km)의 110% 안이라 단일 세션 급증이 아니에요`);
+  else if(k.cat)add(k.cat===3?'crit':'warn',`러닝 ${kmv(me.km)}km — 그 전 30일 최장(${r1(k.ref)}km)보다 ${Math.round(k.pct)}% 길었어요(단일 세션 급증 · ${SPIKE_N[k.cat]}). 5,205명 코호트에서 이 구간의 과사용 부상 위험률은 10% 이하로 늘린 때의 약 ${SPIKE_HRR[k.cat]}배였어요(Frandsen 2025)`);
+  else add('info',`러닝 ${kmv(me.km)}km — 그 전 30일 안에 비교할 러닝이 없어 급증 여부는 판정하지 않았어요. 오래 쉬었다면 짧게 시작하세요`)}}catch(e){}
  }
  const sw=a.sport==='swim'?R.swim:R.legs&&(R.legs.find(x=>x.sport==='swim')||{}).swim;
  if(sw&&sw.swolf){const b=a.sport==='swim'?swolfBase(a,sw.pool):null,df=b?sw.swolf-b:null;
@@ -2290,7 +2292,7 @@ function nextRx(a,R){
     if(m>0)q=fade>=4?`다음 인터벌은 ${pf(m*0.98)}로 시작해 보세요 — 이번 평균(${pf(m)})보다 2% 느리게 출발해 마지막 반복까지 같은 속도로. 그래도 처지면 쉬는 시간을 늘리는 게 먼저예요.`:`다음 인터벌은 반복을 1회 늘리거나 목표를 ${pf(m*1.01)}로(이번 평균 ${pf(m)}보다 1% 빠르게) — 한 번에 하나만 바꾸세요.`}}catch(e){}
   out.push(q||'이번 반복이 고르게 끝났다면 다음 인터벌에서는 반복을 1회 늘리거나 목표 페이스를 1~2% 올려 보세요. 끝으로 갈수록 느려졌다면 쉬는 시간을 늘리는 게 먼저예요.')}
  if(W.k==='long')out.push(`장거리 다음 날은 쉬거나 30분 안쪽의 ${jo(wtN('recovery',a.sport),'이','가')} 좋아요.`);
- if((a.sport==='run'||a.sport==='tri')&&daysAgo(a.date)<=14){try{const sp=runSpike();if(sp&&sp.cap!=null&&sp.longest>=SPIKE_MIN_KM)out.push(`다음 러닝은 ${r1(sp.cap)}km 이하로 — 최근 30일 최장(${r1(sp.longest)}km)의 110%를 넘지 않으면 단일 세션 급증을 피할 수 있어요(Frandsen 2025). 더 길게 가려면 10%씩 여러 번에 나눠 늘리세요.`)}catch(e){}}
+ if((a.sport==='run'||a.sport==='tri')&&daysAgo(a.date)<=14){try{const sp=runSpike();if(sp&&sp.cap!=null&&sp.longest>=SPIKE_MIN_KM)out.push(`다음 러닝은 ${r1(sp.cap)}km 이하로 — 최근 30일 최장(${kmv(sp.longest)}km)의 110%를 넘지 않으면 단일 세션 급증을 피할 수 있어요(Frandsen 2025). 더 길게 가려면 10%씩 여러 번에 나눠 늘리세요.`)}catch(e){}}
  if((W.k==='easy'||W.k==='recovery')&&R.hsT&&R.tiz[0]/R.tT<0.85)out.push(`다음 ${jo(wtN(W.k,a.sport),'은','는')} 심박 ${W.k==='recovery'?`${zoneLo(1)-1}bpm(Z1)`:`${easyCap(R.vt)}bpm(VT1 아래)`}을 넘지 않게 — 숨이 차지 않고 대화가 되는 속도면 충분해요.`);
  if(R.hard)out.push(`다음 고강도 세션까지 48시간 이상 두세요. 그 사이에는 저강도(${low})나 휴식 — 고강도 뒤 자율신경 회복에는 48시간 이상이 걸려요(Stanley 2013).`);
  else if(R.kind==='thr')out.push('역치 강도 뒤에는 24~48시간 지나서 다음 강도 훈련을 넣으세요(Stanley 2013).');
@@ -2433,7 +2435,7 @@ function ruckDetailHTML(a){if(!isRuck(a))return '';const L=ruckList(),me=L.find(
  const same=prev.filter(x=>Math.abs(x.kg-me.kg)<=2.5&&x.pace);const bestSame=same.length?same.reduce((b,x)=>x.pace<b.pace?x:b):null;
  const last=prev[0]||null,f=(v,d=1)=>v==null?'—':(d?r1(v):Math.round(v));
  const cmp=[];
- if(last){const dk=me.kg-last.kg,dd=me.km-last.km;cmp.push(`지난 러킹(${fmtDate(last.date)}) 대비 배낭 ${dk>0?'+':''}${r1(dk)}kg · 거리 ${dd>0?'+':''}${r1(dd)}km`);
+ if(last){const dk=me.kg-last.kg,dd=me.km-last.km;cmp.push(`지난 러킹(${fmtDate(last.date)}) 대비 배낭 ${dk>0?'+':''}${r1(dk)}kg · 거리 ${dd>0?'+':''}${kmv(dd)}km`);
   if(dk>last.kg*0.1&&dd>last.km*0.1)cmp.push('⚠️ 무게와 거리를 한꺼번에 늘렸어요. 다음에는 하나만 늘리세요')}
  if(bestSame&&me.pace)cmp.push(me.pace<=bestSame.pace?`🏅 같은 무게대(±2.5kg)에서 가장 빠른 페이스예요 (이전 최고 ${fmtPace(bestSame.pace)}/km)`:`같은 무게대 최고 페이스 ${fmtPace(bestSame.pace)}/km보다 ${Math.round(me.pace-bestSame.pace)}초/km 느려요`);
  if(me.pct>20)cmp.push(`배낭이 체중의 ${me.pct}%예요. 흔히 체중의 10~20% 안에서 시작해 천천히 늘려요`);
@@ -2441,7 +2443,7 @@ function ruckDetailHTML(a){if(!isRuck(a))return '';const L=ruckList(),me=L.find(
  return `<div class="card" id="dRuck"><h3>🎒 러킹 분석<span class="sub">${ruckBand(me.kg)}</span></h3>
  <div class="kpis">${kpi(`${r1(me.kg)}<small>kg</small>`,'배낭 무게',`체중의 ${me.pct}%`)}${kpi(`${nf(Math.round(me.kgkm))}<small>kg·km</small>`,'짐 운반량','무게 × 거리')}${kpi(me.pace?fmtPace(me.pace):'—','페이스','/km')}${kpi(`${nf(me.gain)}<small>m</small>`,'누적 상승',me.gain?`오르막 일 ${nf(Math.round(me.kgm))}kg·m`:'')}${kpi(`${r1(me.eq)}<small>km</small>`,'러킹 환산 거리','배낭·오르막 반영')}${kpi(fmtDur(me.dur),'시간')}</div>
  ${cmp.length?`<ul class="clean small" style="margin-top:8px">${cmp.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
- ${rows.length>1?`<h4>최근 러킹 비교</h4><div class="tw"><table class="tbl small"><thead><tr><th>날짜</th><th>배낭</th><th>거리</th><th>상승</th><th>시간</th><th>페이스</th></tr></thead><tbody>${rows.map(x=>`<tr${x.id===me.id?' style="font-weight:700"':''}><td>${fmtDate(x.date).replace(/\s*\(.+\)$/,'')}</td><td>${r1(x.kg)}kg</td><td>${r1(x.km)}km</td><td>${nf(x.gain)}m</td><td>${fmtDur(x.dur)}</td><td>${x.pace?fmtPace(x.pace):'—'}</td></tr>`).join('')}</tbody></table></div>`:''}
+ ${rows.length>1?`<h4>최근 러킹 비교</h4><div class="tw"><table class="tbl small"><thead><tr><th>날짜</th><th>배낭</th><th>거리</th><th>상승</th><th>시간</th><th>페이스</th></tr></thead><tbody>${rows.map(x=>`<tr${x.id===me.id?' style="font-weight:700"':''}><td>${fmtDate(x.date).replace(/\s*\(.+\)$/,'')}</td><td>${r1(x.kg)}kg</td><td>${kmv(x.km)}km</td><td>${nf(x.gain)}m</td><td>${fmtDur(x.dur)}</td><td>${x.pace?fmtPace(x.pace):'—'}</td></tr>`).join('')}</tbody></table></div>`:''}
  <div class="row wrap" style="gap:6px;margin-top:10px"><button class="chip sm" data-act="ruckset" data-id="${a.id}">배낭 무게 고치기</button><button class="chip sm" data-act="ruckall">러킹 기록 모아 보기</button></div>
  <div class="small dim" style="margin-top:6px">환산 거리는 거리 × (1 + 배낭/체중) + 상승 100m당 1km로 어림한 참고값이에요.</div></div>`}
 /* 누적 관리: 홈 카드와 ‘러킹 기록 모아 보기’ 시트 */
@@ -2449,8 +2451,8 @@ function ruckCardHTML(){const L=ruckList();if(!L.length)return '';const W=L.filt
  const noW=L.filter(x=>x.noW).length,warn=ruckWarn();
  const wk=[];for(let i=7;i>=0;i--){const s=wkStart0();s.setDate(s.getDate()-7*i);const k=ymd(s),e=new Date(s);e.setDate(e.getDate()+7);const LL=L.filter(x=>{const t=Date.parse(x.date);return t>=s.getTime()&&t<e.getTime()});wk.push({k,v:sum(LL,x=>x.kgkm),n:LL.length})}
  const mx=Math.max(1,...wk.map(x=>x.v));
- return `<div class="card" id="ruckCard"><h3>🎒 러킹<span class="sub">누적 ${all.n}회 · ${r1(all.km)}km</span></h3>
- <div class="kpis k4">${kpi(`${w.n}<small>회</small>`,'이번 주',w.km?`${r1(w.km)}km`:'')}${kpi(`${nf(Math.round(m.kgkm))}<small>kg·km</small>`,'4주 짐 운반량',`${r1(m.km)}km`)}${kpi(`${nf(Math.round(m.gain))}<small>m</small>`,'4주 상승','')}${kpi(`${r1(all.maxKg)}<small>kg</small>`,'최고 배낭 무게','')}</div>
+ return `<div class="card" id="ruckCard"><h3>🎒 러킹<span class="sub">누적 ${all.n}회 · ${kmv(all.km)}km</span></h3>
+ <div class="kpis k4">${kpi(`${w.n}<small>회</small>`,'이번 주',w.km?`${kmv(w.km)}km`:'')}${kpi(`${nf(Math.round(m.kgkm))}<small>kg·km</small>`,'4주 짐 운반량',`${kmv(m.km)}km`)}${kpi(`${nf(Math.round(m.gain))}<small>m</small>`,'4주 상승','')}${kpi(`${r1(all.maxKg)}<small>kg</small>`,'최고 배낭 무게','')}</div>
  <h4>주별 짐 운반량 (kg·km)</h4><div class="rk-bars">${wk.map(x=>`<div class="rk-b" title="${x.k} · ${Math.round(x.v)}kg·km · ${x.n}회"><i style="height:${Math.max(x.v?6:0,Math.round(x.v/mx*100))}%"></i><span>${+x.k.slice(5,7)}/${+x.k.slice(8,10)}</span></div>`).join('')}</div>
  ${warn?`<div class="small" style="margin-top:8px;color:var(--${warn.lv==='warn'?'warn':'tx2'}-tx,var(--tx2))">${warn.lv==='warn'?'⚠️':'ℹ️'} ${esc(warn.t)}</div>`:''}
  ${noW?`<div class="small mute" style="margin-top:6px">배낭 무게를 안 적은 러킹 ${noW}건이 있어요. 무게를 적으면 비교에 들어가요.</div>`:''}
@@ -2459,11 +2461,11 @@ function ruckSheet(){const L=ruckList();if(!L.length){toast('아직 러킹 기�
  const byBand={};L.filter(x=>!x.noW).forEach(x=>{(byBand[ruckBand(x.kg)]=byBand[ruckBand(x.kg)]||[]).push(x)});
  const bands=Object.keys(byBand).sort((a,b)=>byBand[a][0].kg-byBand[b][0].kg);
  const best=(arr,f,lo)=>arr.filter(x=>f(x)!=null).reduce((b,x)=>!b||(lo?f(x)<f(b):f(x)>f(b))?x:b,null);
- const rec=[['최장 거리',best(L,x=>x.km),x=>`${r1(x.km)}km`],['최고 배낭 무게',best(L,x=>x.kg||null),x=>`${r1(x.kg)}kg`],['최대 짐 운반량',best(L,x=>x.kgkm||null),x=>`${nf(Math.round(x.kgkm))}kg·km`],['최대 상승',best(L,x=>x.gain||null),x=>`${nf(x.gain)}m`],['최장 시간',best(L,x=>x.dur||null),x=>fmtDur(x.dur)]].filter(r=>r[1]);
+ const rec=[['최장 거리',best(L,x=>x.km),x=>`${kmv(x.km)}km`],['최고 배낭 무게',best(L,x=>x.kg||null),x=>`${r1(x.kg)}kg`],['최대 짐 운반량',best(L,x=>x.kgkm||null),x=>`${nf(Math.round(x.kgkm))}kg·km`],['최대 상승',best(L,x=>x.gain||null),x=>`${nf(x.gain)}m`],['최장 시간',best(L,x=>x.dur||null),x=>fmtDur(x.dur)]].filter(r=>r[1]);
  openSheet(`<h2>🎒 러킹 기록</h2><div class="small mute">통계에서 뺀 기록은 들어가지 않아요. 같은 무게대끼리 페이스를 비교해요.</div>
  <h4>개인 최고</h4><dl class="kv">${rec.map(([l,x,f])=>`<dt>${l}</dt><dd>${f(x)} <span class="dim">· ${fmtDate(x.date)}</span></dd>`).join('')}</dl>
- ${bands.length?`<h4>무게대별 비교</h4><div class="tw"><table class="tbl small"><thead><tr><th>무게대</th><th>횟수</th><th>최장</th><th>최고 페이스</th><th>평균 상승</th></tr></thead><tbody>${bands.map(b=>{const X=byBand[b],bp=best(X,x=>x.pace,true);return `<tr><td>${b}</td><td>${X.length}</td><td>${r1(Math.max(...X.map(x=>x.km)))}km</td><td>${bp?fmtPace(bp.pace):'—'}</td><td>${nf(Math.round(sum(X,x=>x.gain)/X.length))}m</td></tr>`}).join('')}</tbody></table></div>`:''}
- <h4>전체 기록 (${L.length})</h4>${L.slice(0,60).map(x=>`<button class="act" data-act="calopen" data-id="${x.id}"><span class="ic">🎒</span><span class="grow"><b>${esc(x.name)}</b><span class="meta"><span>${fmtDate(x.date)}</span><span class="num">${x.noW?'무게 미입력':r1(x.kg)+'kg'}</span><span class="num">${r1(x.km)}km</span><span class="num">↑${nf(x.gain)}m</span><span class="num">${fmtDur(x.dur)}</span></span></span><span class="dim">›</span></button>`).join('')}
+ ${bands.length?`<h4>무게대별 비교</h4><div class="tw"><table class="tbl small"><thead><tr><th>무게대</th><th>횟수</th><th>최장</th><th>최고 페이스</th><th>평균 상승</th></tr></thead><tbody>${bands.map(b=>{const X=byBand[b],bp=best(X,x=>x.pace,true);return `<tr><td>${b}</td><td>${X.length}</td><td>${kmv(Math.max(...X.map(x=>x.km)))}km</td><td>${bp?fmtPace(bp.pace):'—'}</td><td>${nf(Math.round(sum(X,x=>x.gain)/X.length))}m</td></tr>`}).join('')}</tbody></table></div>`:''}
+ <h4>전체 기록 (${L.length})</h4>${L.slice(0,60).map(x=>`<button class="act" data-act="calopen" data-id="${x.id}"><span class="ic">🎒</span><span class="grow"><b>${esc(x.name)}</b><span class="meta"><span>${fmtDate(x.date)}</span><span class="num">${x.noW?'무게 미입력':r1(x.kg)+'kg'}</span><span class="num">${kmv(x.km)}km</span><span class="num">↑${nf(x.gain)}m</span><span class="num">${fmtDur(x.dur)}</span></span></span><span class="dim">›</span></button>`).join('')}
  <div class="small dim" style="margin-top:10px">러킹은 무게와 거리를 한 번에 하나씩, 한 주에 10% 안쪽으로 늘리는 게 안전해요. 허리·무릎에 통증이 생기면 무게부터 줄이세요.</div>
  <button class="btn ghost block" style="margin-top:10px" data-act="closesheet">닫기</button>`)}
 function ruckSetSheet(id){const a=ACTS.find(x=>x.id===id);if(!a)return;
@@ -2473,8 +2475,8 @@ function ruckSetSheet(id){const a=ACTS.find(x=>x.id===id);if(!a)return;
 function ruckWarn(){try{const rk=ACTS.filter(a=>eligible(a)&&(+a.ruckKg>0)&&daysAgo(a.date)<=42).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
  if(!rk.length||daysAgo(rk[0].date)>3)return null;const c=rk[0],prev=rk.slice(1).filter(a=>daysAgo(a.date)<=30+daysAgo(c.date));if(!prev.length)return null;
  const cd=A(c).dist||0,pk=Math.max(...prev.map(a=>+a.ruckKg)),pd=Math.max(...prev.map(a=>A(a).dist||0));
- if(+c.ruckKg>pk*1.1&&cd>pd*1.1&&pd>0)return {lv:'warn',t:`러킹: 배낭 무게(${r1(+c.ruckKg)}kg, 이전 최고 ${r1(pk)}kg)와 거리(${r1(cd/1000)}km, 이전 최장 ${r1(pd/1000)}km)를 한꺼번에 늘렸어요 — 무게와 거리는 한 번에 하나씩 늘리세요`};
- if(pd>0&&cd>pd*1.1&&cd>=3000)return {lv:'info',t:`러킹 거리 ${r1(cd/1000)}km — 최근 30일 최장(${r1(pd/1000)}km)의 110%를 넘었어요. 짐을 진 거리는 천천히 늘리세요`};
+ if(+c.ruckKg>pk*1.1&&cd>pd*1.1&&pd>0)return {lv:'warn',t:`러킹: 배낭 무게(${r1(+c.ruckKg)}kg, 이전 최고 ${r1(pk)}kg)와 거리(${km(cd)}km, 이전 최장 ${km(pd)}km)를 한꺼번에 늘렸어요 — 무게와 거리는 한 번에 하나씩 늘리세요`};
+ if(pd>0&&cd>pd*1.1&&cd>=3000)return {lv:'info',t:`러킹 거리 ${km(cd)}km — 최근 30일 최장(${km(pd)}km)의 110%를 넘었어요. 짐을 진 거리는 천천히 늘리세요`};
  return null}catch(e){return null}}
 function fatigue(){
  const f=[];let score=0;
@@ -2485,7 +2487,7 @@ function fatigue(){
  const sp=ls.spike;
  if(sp&&sp.cur){const hrs=(Date.now()-sp.cur.s.t)/36e5; /* 급증 세션 뒤 3일은 ‘쉬운 날’ 신호(중간 이상은 그것만으로 주의 단계), 그 뒤 일주일까지는 알림만 */
   if(hrs<=72){score+=sp.cur.cat>=2?2:1;f.push({lv:sp.cur.cat===3?'crit':'warn',t:spikeText(sp.cur)})}else f.push({lv:'info',t:spikeText(sp.cur)})}
- else if(sp&&sp.cap!=null&&sp.longest>=SPIKE_MIN_KM)f.push({lv:'info',t:`다음 러닝 권장 상한 ${r1(sp.cap)}km — 최근 30일 최장 ${r1(sp.longest)}km의 110% 안이면 단일 세션 급증을 피할 수 있어요`});
+ else if(sp&&sp.cap!=null&&sp.longest>=SPIKE_MIN_KM)f.push({lv:'info',t:`다음 러닝 권장 상한 ${r1(sp.cap)}km — 최근 30일 최장 ${kmv(sp.longest)}km의 110% 안이면 단일 세션 급증을 피할 수 있어요`});
  if(ls.acwr!=null){
  if(ls.acwr>1.5){score+=1;f.push({lv:'warn',t:`단기·장기 부하 비율(ACWR) ${r2(ls.acwr)} — 1.5 초과, 최근 부하가 평소보다 급하게 늘었어요(참고 신호 · 부상 예측력은 논쟁이 있어요)`})}
  else if(ls.acwr>1.3){f.push({lv:'info',t:`단기·장기 부하 비율(ACWR) ${r2(ls.acwr)} — 흔히 쓰는 범위(0.8~1.3)를 넘었어요(참고 신호)`})}
@@ -6061,7 +6063,7 @@ function renderHome(){
   perf:()=>perfDashboardCard(P),
   tracker:()=>`<div> <div class="chips">${[[7,'7일'],[28,'28일'],[90,'90일'],[0,'전체']].map(([d,l])=>`<button class="chip ${UI.period===d?'on':''}" data-act="period" data-v="${d}">${l}</button>`).join('')}</div>
   <div class="card"><h3>📊 훈련 트래커<span class="sub">${T.n}세션</span></h3>
-  <div class="kpis">${kpi(`${nf(T.dist/1000,1)}<small>km</small>`,'누적 거리','',{ic:'dist',c:'var(--run)',sp:wkSeries(a=>A(a).dist)})}${kpi(fmtDur(T.dur),'누적 시간','',{ic:'time',c:'var(--swim)',sp:wkSeries(a=>A(a).dur)})}${kpi(`${nf(T.elev)}<small>m</small>`,'누적 상승','',{ic:'elev',c:'var(--climb)'})}
+  <div class="kpis">${kpi(`${km(T.dist)}<small>km</small>`,'누적 거리','',{ic:'dist',c:'var(--run)',sp:wkSeries(a=>A(a).dist)})}${kpi(fmtDur(T.dur),'누적 시간','',{ic:'time',c:'var(--swim)',sp:wkSeries(a=>A(a).dur)})}${kpi(`${nf(T.elev)}<small>m</small>`,'누적 상승','',{ic:'elev',c:'var(--climb)'})}
   ${kpi(`${nf(T.vol/1000,1)}<small>t</small>`,'웨이트 볼륨','',{ic:'vol',c:'var(--str)'})}${kpi(nf(T.load),'누적 훈련 부하',`${EF.loadMode==='tss'?'통합 TSS':'TRIMP'} · 주별 추이`,{ic:'load',c:'var(--acc)',sp:wkSeries(a=>A(a).load)})}${kpi(`${nf(T.kcal)}`,'누적 kcal','',{ic:'kcal',c:'var(--cf)'})}</div>
   <div class="small dim" style="margin-top:8px">작은 선은 최근 8주 주별 추이예요.</div>
   <h4>종목별 거리</h4>${ord.map(k=>`<div class="hbar"><span>${SP(k).i} ${SP(k).n}</span><span class="t"><i style="width:${T.distBy[k]/mx*100}%;background:${SP(k).c}"></i></span><span class="v">${km(T.distBy[k])} km</span></div>`).join('')||'<div class="small dim">거리 기록 없음</div>'}
@@ -8180,7 +8182,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(bk){simSet('bike',bk.dur);if(bk.dist)simSet('bikeDist',bk.dist)}
  if(rn){simSet('run',rn.dur);if(rn.dist)simSet('runDist',rn.dist)}
  if(t1)simSet('t1',t1.dur);if(t2)simSet('t2',t2.dur);simSet('tread',!!a.indoor);renderSim();toast('트라이 기록을 불러왔어요')}
- else{simSet('sSport',a.sport);simSet('sDist',r1((R.dist||0)/1000));simSet('sTime',R.dur);simSet('sIndoor',!!a.indoor);renderSim();toast('기록을 불러왔어요')}}
+ else{simSet('sSport',a.sport);simSet('sDist',r2((R.dist||0)/1000));simSet('sTime',R.dur);simSet('sIndoor',!!a.indoor);renderSim();toast('기록을 불러왔어요')}}
  if(t.id==='fileIn'&&t.files.length)handleFiles(t.files);
 });
 $('#v-acts').addEventListener('click',e=>{const tr=e.target.closest('#segTbl tbody tr');if(!tr||!UI.detail)return;const a=ACTS.find(x=>x.id===UI.detail);if(a)focusSeg(a,+tr.dataset.seg)});
@@ -9453,7 +9455,7 @@ function planAdvice(ctx){
  /* 단일 세션 급증 상한(실제 기록 기준): 러닝 거리가 최근 30일 최장의 110%를 넘으면 줄입니다 */
  let cap=null;
  if(s.sp==='run'&&s.k!=='race'&&s.km){const sp=ls&&ls.spike||runSpike();const planKm=adj&&adj.km?adj.km:s.km;
-  if(sp&&sp.cap!=null){if(planKm>sp.cap+0.25&&planKm>=SPIKE_MIN_KM){cap={km:half(Math.floor(sp.cap*2)/2),longest:sp.longest};why.push(`계획 ${planKm}km는 최근 30일 최장(${r1(sp.longest)}km)의 110%를 넘어, ${cap.km}km까지만 권해요(단일 세션 급증 방지)`)}}
+  if(sp&&sp.cap!=null){if(planKm>sp.cap+0.25&&planKm>=SPIKE_MIN_KM){cap={km:half(Math.floor(sp.cap*2)/2),longest:sp.longest};why.push(`계획 ${planKm}km는 최근 30일 최장(${kmv(sp.longest)}km)의 110%를 넘어, ${cap.km}km까지만 권해요(단일 세션 급증 방지)`)}}
   else if(planKm>5){cap={km:half(Math.max(3,planKm*0.6)),longest:null};why.push('최근 30일 러닝 기록이 없어 급증 여부를 판정할 수 없어요 — 계획보다 짧게 시작하세요')}}
  const fx=Object.assign({},s);
  if(adj&&adj.to==='raceSick'){fx.pace=null;fx.hr=[0,easyCap()];fx.steps=['몸 상태가 좋지 않으면 출전하지 않아도 괜찮아요','출전한다면 처음부터 끝까지 편한 강도로 — 페이스를 올리지 마세요','어지럼·가슴 답답함·심한 두근거림이 있으면 바로 멈추고 의료진에게 알리세요'];fx.sick=true}
@@ -9485,8 +9487,8 @@ function planCardHTML(C){
  const P=C&&C.plan||planAdvice({lv:C?C.lv:'good',ls:C&&C.F?C.F.ls:null})||{},w=planWeekOf(t),f=P.fin,ph=w?PLAN_PHASE[w.phase]:null;
  const doneKm=w?sum(w.ses,s=>{const d=planDone(s);return d&&s.sp==='run'?d.km:0}):0,doneN=w?w.ses.filter(s=>planDone(s)).length:0;
  let body;
- if(P.done){const d=P.done;body=`<div class="pl-now ok"><div class="pl-t">✓ 오늘 훈련 완료</div><div class="small mute">계획 ${esc(P.ses.t)} → 실제 ${esc(d.a.name)} ${d.km?r1(d.km)+'km · ':''}${d.min}분</div><button class="btn block" style="margin-top:8px" data-act="open" data-id="${d.a.id}">오늘 운동 분석 보기</button></div>`}
- else if(P.part&&f){const d=P.part;body=`<div class="pl-now warn"><div class="pl-t">◐ 일부 완료 · ${esc(P.ses.t)}</div><div class="small mute">계획 ${P.ses.km?P.ses.km+'km':(P.ses.min||'')+'분'} → 실제 ${esc(d.a.name)} ${d.km?r1(d.km)+'km · ':''}${d.min}분 (${Math.round(d.ratio*100)}%)</div><div class="small" style="margin-top:4px">나머지는 오늘 더 하거나 다른 날로 옮겨도 돼요.</div><button class="btn block" style="margin-top:8px" data-act="open" data-id="${d.a.id}">이 운동 분석 보기</button></div>`}
+ if(P.done){const d=P.done;body=`<div class="pl-now ok"><div class="pl-t">✓ 오늘 훈련 완료</div><div class="small mute">계획 ${esc(P.ses.t)} → 실제 ${esc(d.a.name)} ${d.km?kmv(d.km)+'km · ':''}${d.min}분</div><button class="btn block" style="margin-top:8px" data-act="open" data-id="${d.a.id}">오늘 운동 분석 보기</button></div>`}
+ else if(P.part&&f){const d=P.part;body=`<div class="pl-now warn"><div class="pl-t">◐ 일부 완료 · ${esc(P.ses.t)}</div><div class="small mute">계획 ${P.ses.km?P.ses.km+'km':(P.ses.min||'')+'분'} → 실제 ${esc(d.a.name)} ${d.km?kmv(d.km)+'km · ':''}${d.min}분 (${Math.round(d.ratio*100)}%)</div><div class="small" style="margin-top:4px">나머지는 오늘 더 하거나 다른 날로 옮겨도 돼요.</div><button class="btn block" style="margin-top:8px" data-act="open" data-id="${d.a.id}">이 운동 분석 보기</button></div>`}
  else if(P.rest||!f)body=`<div class="pl-now"><div class="pl-t">😴 쉬는 날</div><div class="small mute">${esc(P.rx||'계획에 훈련이 없는 날이에요.')}</div></div>`;
  else body=`<div class="pl-now ${P.adj?P.adj.lv:''}"><div class="pl-t">${(PLAN_KIND[f.k]||['•'])[0]} ${esc(f.t)}</div>
   ${P.tgt?`<div class="pl-tg num">${esc(P.tgt)}</div>`:''}
@@ -11863,7 +11865,7 @@ function buildCourses(){
   g.items.sort((x,y)=>y.t-x.t);
   const custom=meta[g.id]&&meta[g.id].name;
   const firstNm=(g.items[g.items.length-1]?.a.name||'').replace(/\s*[·-]\s*\d{4}.*/,'').slice(0,18);
-  g.name=custom||(firstNm?`${firstNm} (${r1(g.dist/1000)}km)`:`${SP(g.sport).n} ${r1(g.dist/1000)}km 코스`);
+  g.name=custom||(firstNm?`${firstNm} (${km(g.dist)}km)`:`${SP(g.sport).n} ${km(g.dist)}km 코스`);
   g.best=ranked[0]||g.items[0];
   byId.set(g.id,g);
   g.items.forEach(x=>byAct.set(x.a.id,g));
@@ -14238,10 +14240,10 @@ function widgetPayload(){
  ACTS.forEach(a=>{if(!eligible(a))return;const t=Date.parse(a.date);if(!(t>=wk0))return;
   let R;try{R=A(a)}catch(e){return}const i=Math.min(6,Math.floor((t-wk0)/864e5));
   week.km+=(R.dist||0)/1000;week.sec+=R.dur||0;week.load+=R.load||0;week.n++;days[i]+=R.load||Math.round((R.dur||0)/60)});
- week.km=r1(week.km);week.sec=Math.round(week.sec);week.load=Math.round(week.load);
+ week.km=r2(week.km);week.sec=Math.round(week.sec);week.load=Math.round(week.load);
  const L=ACTS.find(eligible);let last=null;
  if(L){let R={};try{R=A(L)}catch(e){}const s=SP(L.sport);
-  last={name:String(L.name||s.n).slice(0,60),icon:s.i||'🏅',t:Date.parse(L.date)||0,km:R.dist?r1(R.dist/1000):0,dur:Math.round(R.dur||+L.duration||0)}}
+  last={name:String(L.name||s.n).slice(0,60),icon:s.i||'🏅',t:Date.parse(L.date)||0,km:R.dist?r2(R.dist/1000):0,dur:Math.round(R.dur||+L.duration||0)}}
  const h=HD(hToday());
  const rec=(k,n)=>{let d=hToday();for(let i=0;i<n;i++){const x=+HD(d)[k];if(isFinite(x)&&x>0)return {v:Math.round(x),day:d};d=dayAdd(d,-1)}return null};
  let wx=null;try{if(WX&&WX.cur){const W=wxAssess(WX);if(W&&isFinite(W.score))wx={score:Math.round(W.score),lv:W.lv,at:WX.at||0}}}catch(e){}
