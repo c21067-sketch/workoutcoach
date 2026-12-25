@@ -10409,9 +10409,9 @@ const dawnActive=()=>dawnCan()&&!!DAWN.want&&!!(DAWN_ST&&(DAWN_ST.bg||(DAWN_ST.g
 /* 새벽 작업이 가민에서 직접 받을 수 있게, 앱에 넣은 가민 키를 폰의 키 저장소에 암호화해 넘겨요(키가 바뀌었을 때만) */
 let DAWN_GERR='';
 async function dawnGarSync(){if(!dawnCan()||!VAULT_LOADED)return; /* 연결 설정을 읽기 전의 빈 키로 폰에 넘긴 키를 지우지 않게 */const on=!!DAWN.want&&dawnGarWant();let fp='off';
- if(on){try{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(GAR.apiKey+'|'+GAR.base));fp=[...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){fp='k'+String(GAR.apiKey).length}}
+ if(on){try{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(GAR.apiKey+'|'+GAR.base+'|'+(garTokenLive()?GAR.jwtExp:0)));fp=[...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){fp='k'+String(GAR.apiKey).length}}
  if(store.get('tc2.dawn.gfp','')===fp&&DAWN_ST&&DAWN_ST.garmin&&!!DAWN_ST.garmin.on===on)return;
- const was=dawnActive();try{await capCall('CoachWidget','dawnGarmin',on?{on:true,key:GAR.apiKey,base:GAR.base}:{on:false});store.set('tc2.dawn.gfp',fp);DAWN_GERR='';await dawnStatus()}catch(e){DAWN_GERR=String(e&&e.message||e).replace(/[A-Za-z0-9_\-]{24,}/g,'…').slice(0,120)}
+ const was=dawnActive();try{await capCall('CoachWidget','dawnGarmin',on?{on:true,key:GAR.apiKey,base:GAR.base,jwt:garTokenLive()?GAR.jwt:'',jwtExp:String(garTokenLive()?GAR.jwtExp:0),ua:String(navigator.userAgent||'').slice(0,300)}:{on:false} /* 앱이 받아 둔 유효한 토큰도 넘겨 새벽에 토큰을 새로 받지 않게 */);store.set('tc2.dawn.gfp',fp);DAWN_GERR='';await dawnStatus()}catch(e){DAWN_GERR=String(e&&e.message||e).replace(/[A-Za-z0-9_\-]{24,}/g,'…').slice(0,120)}
  if(was!==dawnActive()){NOTI.sig='';DAWN_LAST='';setTimeout(()=>notiSchedule(true).catch(()=>{}),50)}}
 async function dawnStatus(){if(!dawnCan())return null;try{DAWN_ST=await capCall('CoachWidget','dawnStatus',{})}catch(e){DAWN_ST={err:String(e&&e.message||e).slice(0,140)}}return DAWN_ST}
 function dawnItems(){const t=hToday(),out=[];
