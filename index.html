@@ -1236,7 +1236,7 @@ const store={
  if(!STORE_STATE.warned){STORE_STATE.warned=true;setTimeout(()=>toast(quota?'저장 공간이 가득 찼어요. JSON으로 내보낸 뒤 GPS가 큰 기록을 정리하세요.':'이 브라우저에서는 기기에 저장할 수 없어요. 창을 닫으면 기록이 사라집니다.',4500),0)}
  return false}},
  del(k){delete MEM[k];delete STORE_STATE.full[k];STORE_STATE.quota=!!Object.keys(STORE_STATE.full).length;try{localStorage.removeItem(k)}catch(e){}}};
-let vaultQueue=Promise.resolve(),vaultReady=false,vaultKey=null,vaultNative=false;
+let vaultQueue=Promise.resolve(),vaultReady=false,vaultKey=null,vaultNative=false,VAULT_LOADED=false; /* VAULT_LOADED: 연결 설정(가민 키 등)을 다 읽어 GAR에 넣은 뒤 */
 const vaultData=Object.create(null);
 function secureSet(k,v){vaultData[k]=JSON.parse(JSON.stringify(v));return vaultSave()}
 function vaultSave(){
@@ -1282,7 +1282,7 @@ async function vaultInit(){
  }
  if(native&&migrate&&dbLive){await DB.del('kv','vault-data');await DB.del('kv','vault-key')}
  GAR=garLoad();LLM=llmLoad();SRC=srcLoad();CRS=crsLoad();WXC=Object.assign({},WXC_DEF,store.get(LS_WXC,{}));if(WXC.loc==='kma')WXC.loc='gps'; /* 예전 기본 위치는 없앴어요 */MAPC=mapcLoad();
- for(const k of keys)delete MEM[k]
+ for(const k of keys)delete MEM[k];VAULT_LOADED=true
 }
 
 /* ── 프로필·설정 ──────────────────────────────────────────────────────────
@@ -3992,6 +3992,7 @@ function garReadForm(){
  GAR.remember=$('#garRem').checked;GAR.autoSync=$('#garAuto').checked;{const de=$('#garDet');if(de)GAR.autoDetail=de.checked}GAR.syncIntervalMin=+$('#garInt').value||30;GAR.days=+$('#garDays').value||90;
  if(before!==JSON.stringify([GAR.mode,GAR.apiKey,GAR.endpoint,GAR.proxyToken,GAR.base])){GAR.fail=0;GAR.lastResult=null;GAR.last=null;DET_NO='';DET_TRIED.clear();DET_ERR.clear()} /* 연결 대상이 바뀌면 실패 기록과 증분 기준을 초기화 */
  garSave();garPaintMeta();
+ try{if(typeof dawnPush==='function'&&dawnCan())setTimeout(()=>dawnPush().catch(()=>{}),300)}catch(e){}
 }
 
 /* ============================================================
@@ -10406,10 +10407,11 @@ const dawnCan=()=>NATIVE&&capHas('CoachWidget')&&capHas('Health');
 const dawnGarWant=()=>typeof GAR!=='undefined'&&GAR.mode==='direct'&&!!GAR.remember&&!!String(GAR.apiKey||'').trim();
 const dawnActive=()=>dawnCan()&&!!DAWN.want&&!!(DAWN_ST&&(DAWN_ST.bg||(DAWN_ST.garmin&&DAWN_ST.garmin.on)));
 /* 새벽 작업이 가민에서 직접 받을 수 있게, 앱에 넣은 가민 키를 폰의 키 저장소에 암호화해 넘겨요(키가 바뀌었을 때만) */
-async function dawnGarSync(){if(!dawnCan())return;const on=!!DAWN.want&&dawnGarWant();let fp='off';
+let DAWN_GERR='';
+async function dawnGarSync(){if(!dawnCan()||!VAULT_LOADED)return; /* 연결 설정을 읽기 전의 빈 키로 폰에 넘긴 키를 지우지 않게 */const on=!!DAWN.want&&dawnGarWant();let fp='off';
  if(on){try{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(GAR.apiKey+'|'+GAR.base));fp=[...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){fp='k'+String(GAR.apiKey).length}}
  if(store.get('tc2.dawn.gfp','')===fp&&DAWN_ST&&DAWN_ST.garmin&&!!DAWN_ST.garmin.on===on)return;
- const was=dawnActive();try{await capCall('CoachWidget','dawnGarmin',on?{on:true,key:GAR.apiKey,base:GAR.base}:{on:false});store.set('tc2.dawn.gfp',fp);await dawnStatus()}catch(e){}
+ const was=dawnActive();try{await capCall('CoachWidget','dawnGarmin',on?{on:true,key:GAR.apiKey,base:GAR.base}:{on:false});store.set('tc2.dawn.gfp',fp);DAWN_GERR='';await dawnStatus()}catch(e){DAWN_GERR=String(e&&e.message||e).replace(/[A-Za-z0-9_\-]{24,}/g,'…').slice(0,120)}
  if(was!==dawnActive()){NOTI.sig='';DAWN_LAST='';setTimeout(()=>notiSchedule(true).catch(()=>{}),50)}}
 async function dawnStatus(){if(!dawnCan())return null;try{DAWN_ST=await capCall('CoachWidget','dawnStatus',{})}catch(e){DAWN_ST={err:String(e&&e.message||e).slice(0,140)}}return DAWN_ST}
 function dawnItems(){const t=hToday(),out=[];
@@ -10425,24 +10427,28 @@ async function dawnPush(){if(!dawnCan())return;try{await dawnGarSync()}catch(e){
  const on=dawnActive(),j=JSON.stringify({on,noti:!!NOTI.on,time:NOTI.time,post:on&&!!DAWN.post,items:on?dawnItems():[],base:on?dawnBase():{}});
  if(j===DAWN_LAST)return;try{await capCall('CoachWidget','dawnPlan',{json:j});DAWN_LAST=j}catch(e){DAWN_LAST=''}}
 function dawnWhen(ms){if(!ms)return '—';const d=new Date(ms);return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
-function dawnCardHTML(){if(!dawnCan())return '';const st=DAWN_ST;let stat;
+function dawnNightLine(st){let n=null;try{n=st&&st.night?JSON.parse(st.night):null}catch(e){}if(!n||!n.day)return '';const v=[];
+ if(n.sleepMin)v.push(`수면 ${Math.floor(n.sleepMin/60)}시간 ${n.sleepMin%60}분`);if(n.hrv)v.push(`HRV ${Math.round(n.hrv)}ms`);if(n.rhr)v.push(`안정시 심박 ${Math.round(n.rhr)}`);
+ if(!v.length)return '';const src=String(n.src||'').startsWith('garmin')?'가민':'헬스 커넥트';return `<div class="small mute" style="margin-top:4px">새벽에 받은 값(${esc(String(n.day).slice(5).replace('-','/'))}, ${src}): ${v.join(' · ')}</div>`}
+function dawnCardHTML(){if(!dawnCan())return '';const st=DAWN_ST;let stat;const gOn=!!(st&&st.garmin&&st.garmin.on);
+ const garHint=dawnGarWant()?'':'<div class="small dim" style="margin-top:4px">헬스 커넥트 없이도 돼요. 가민 카드에서 Personal API 키를 넣고 ‘이 기기에 키 저장’을 켜면 새벽에 가민에서 직접 받아요.</div>';
  if(!st)stat='<span class="small dim">상태를 확인하는 중이에요…</span>';
- else if(st.err&&st.hc==null)stat=`<span class="lvl warn">⚠️ ${esc(st.err)}</span>`;
- else if(!st.hc)stat='<span class="lvl warn">⚠️ 이 휴대폰에서 헬스 커넥트를 쓸 수 없어요</span>';
- else if(!st.feature)stat='<span class="lvl warn">⚠️ 이 휴대폰의 헬스 커넥트는 아직 백그라운드 읽기를 지원하지 않아요. Play 스토어에서 헬스 커넥트와 시스템 업데이트를 해 주세요.</span>';
- else if(!st.bg&&!(st.garmin&&st.garmin.on))stat='<span class="lvl warn">백그라운드 읽기 권한이 아직 없어요</span><div class="small mute" style="margin-top:4px">아래 버튼을 누르면 헬스 커넥트 화면이 열려요. ‘백그라운드에서 데이터 액세스’를 허용해 주세요.</div><button class="btn pri block" style="margin-top:8px" data-act="dawnperm">백그라운드 읽기 허용하기</button><button class="btn block" style="margin-top:8px" data-act="dawnset">헬스 커넥트에서 직접 켜기</button><div class="small dim" style="margin-top:4px">허용 창이 뜨지 않으면 ‘직접 켜기’를 눌러 헬스 커넥트의 ‘운동 코치’ 권한 화면에서 <b>백그라운드에서 데이터 액세스</b>(또는 ‘백그라운드에서 읽기’)를 켜 주세요.</div>';
+ else if(st.err&&st.hc==null&&!gOn)stat=`<span class="lvl warn">⚠️ ${esc(st.err)}</span>${garHint}`;
+ else if(!st.hc&&!gOn)stat='<span class="lvl warn">⚠️ 이 휴대폰에서 헬스 커넥트를 쓸 수 없어요</span>'+garHint;
+ else if(!st.feature&&!gOn)stat='<span class="lvl warn">⚠️ 이 휴대폰의 헬스 커넥트는 아직 백그라운드 읽기를 지원하지 않아요. Play 스토어에서 헬스 커넥트와 시스템 업데이트를 해 주세요.</span>'+garHint;
+ else if(!st.bg&&!gOn)stat='<span class="lvl warn">백그라운드 읽기 권한이 아직 없어요</span><div class="small mute" style="margin-top:4px">아래 버튼을 누르면 헬스 커넥트 화면이 열려요. ‘백그라운드에서 데이터 액세스’를 허용해 주세요.</div><button class="btn pri block" style="margin-top:8px" data-act="dawnperm">백그라운드 읽기 허용하기</button><button class="btn block" style="margin-top:8px" data-act="dawnset">헬스 커넥트에서 직접 켜기</button><div class="small dim" style="margin-top:4px">허용 창이 뜨지 않으면 ‘직접 켜기’를 눌러 헬스 커넥트의 ‘운동 코치’ 권한 화면에서 <b>백그라운드에서 데이터 액세스</b>(또는 ‘백그라운드에서 읽기’)를 켜 주세요.</div>'+garHint;
  else if(!DAWN.want)stat='<span class="small dim">꺼져 있어요.</span>';
- else stat=`<span class="lvl good">✅ 켜져 있어요 · 다음 새벽 동기화 ${dawnWhen(st.nextAt)}</span>${st.lastRun?`<div class="small mute" style="margin-top:4px">마지막 실행 ${dawnWhen(st.lastRun)} · ${esc(st.lastMsg||'')}</div>`:''}${st.exact===false?'<div class="small dim" style="margin-top:4px">이 휴대폰은 정확한 시각 알람을 허용하지 않아 몇 분 늦을 수 있어요.</div>':''}${st.bg?'':'<div class="small dim" style="margin-top:4px">헬스 커넥트 백그라운드 읽기는 꺼져 있어 가민 값만 써요. <button class="chip sm" data-act="dawnperm">헬스 커넥트도 허용</button></div>'}`;
- const g=st&&st.garmin,garLine=!dawnCan()?'':dawnGarWant()?(g&&g.on?`<div class="small" style="margin-top:6px">⌚ 가민: 앱에 넣은 키로 새벽에 직접 받아요${g.lastOk?` · 마지막 성공 ${dawnWhen(g.lastOk)}`:''}${g.lastErr?` · <span class="dim">${esc(g.lastErr)}</span>`:''}</div>`:'<div class="small dim" style="margin-top:6px">⌚ 가민 키를 새벽 작업에 넘기는 중이에요…</div>'):(typeof GAR!=='undefined'&&GAR.mode==='direct'&&GAR.apiKey&&!GAR.remember?'<div class="small dim" style="margin-top:6px">⌚ 가민 카드의 ‘이 기기에 키 저장’을 켜면 새벽에 가민에서도 직접 받아요.</div>':'');
+ else stat=`<span class="lvl good">✅ 켜져 있어요 · 다음 새벽 동기화 ${dawnWhen(st.nextAt)}</span>${st.lastRun?`<div class="small mute" style="margin-top:4px">마지막 실행 ${dawnWhen(st.lastRun)} · ${esc(st.lastMsg||'')}</div>`:''}${dawnNightLine(st)}${st.exact===false?'<div class="small dim" style="margin-top:4px">이 휴대폰은 정확한 시각 알람을 허용하지 않아 몇 분 늦을 수 있어요.</div>':''}${!st.hc?'<div class="small dim" style="margin-top:4px">이 휴대폰에서는 헬스 커넥트를 쓸 수 없어 가민 값만 써요.</div>':!st.feature?'<div class="small dim" style="margin-top:4px">헬스 커넥트가 백그라운드 읽기를 지원하지 않아 가민 값만 써요.</div>':st.bg?'':'<div class="small dim" style="margin-top:4px">헬스 커넥트 백그라운드 읽기는 꺼져 있어 가민 값만 써요. <button class="chip sm" data-act="dawnperm">헬스 커넥트도 허용</button></div>'}`;
+ const g=st&&st.garmin,garLine=!dawnCan()?'':dawnGarWant()?(g&&g.on?`<div class="small" style="margin-top:6px">⌚ 가민: 앱에 넣은 키로 새벽에 직접 받아요${g.lastOk?` · 마지막 성공 ${dawnWhen(g.lastOk)}${g.lastGot?`(${esc(g.lastGot)})`:''}`:''}</div>${g.lastErr?`<div class="small dim" style="margin-top:2px">⌚ ${g.lastTry?dawnWhen(g.lastTry)+' ':''}가민 단계에서 멈춤: ${esc(g.lastErr)}</div>`:''}`:DAWN_GERR?`<div class="small" style="margin-top:6px"><span class="lvl warn">⌚ 가민 키를 새벽 작업에 넘기지 못했어요</span> <span class="dim">${esc(DAWN_GERR)}</span></div>`:'<div class="small dim" style="margin-top:6px">⌚ 가민 키를 새벽 작업에 넘기는 중이에요…</div>'):(typeof GAR!=='undefined'&&GAR.mode==='direct'&&GAR.apiKey&&!GAR.remember?'<div class="small dim" style="margin-top:6px">⌚ 가민 카드의 ‘이 기기에 키 저장’을 켜면 새벽에 가민에서도 직접 받아요.</div>':typeof GAR!=='undefined'&&GAR.mode==='proxy'&&GAR.endpoint?'<div class="small dim" style="margin-top:6px">⌚ 가민 중계 서버 방식은 새벽에 받지 못해요. 가민 카드에서 직접 연결(Personal API 키)로 바꾸면 새벽에 가민에서 직접 받아요.</div>':'');
  const miss=st&&st.hc&&st.bg?['sleep','hrv','rhr','exercise'].filter(k=>st[k]===false).map(k=>({sleep:'수면',hrv:'HRV',rhr:'안정시 심박',exercise:'운동'})[k]):[];
  return `<div style="margin:10px 0 4px;padding-top:10px;border-top:1px solid var(--line,rgba(127,127,127,.2))"><h4 style="margin:0 0 6px">🌙 새벽 동기화 <span class="dim small">(앱이 꺼져 있어도)</span></h4>
- <div class="small mute">알림 시각에 휴대폰이 헬스 커넥트에서 어젯밤 수면·HRV·안정시 심박을 직접 읽어 아침 알림과 위젯을 새로 써요. 아침 알림을 꺼 두면 새벽 6시에 위젯만 바꿔요.</div>
+ <div class="small mute">알림 시각에 휴대폰이 가민(키를 넣었을 때)과 헬스 커넥트에서 어젯밤 수면·HRV·안정시 심박을 직접 받아 아침 알림과 위젯을 새로 써요. 헬스 커넥트 없이 가민만으로도 돼요. 아침 알림을 꺼 두면 새벽 6시에 위젯만 바꿔요.</div>
  <div id="dawnStat" style="margin-top:8px" role="status" aria-live="polite">${stat}</div>${garLine}
  ${miss.length?`<div class="small dim" style="margin-top:4px">${miss.join('·')} 읽기 권한이 없어 그 값은 빠져요. 데이터 화면의 헬스 커넥트 연결에서 허용할 수 있어요.</div>`:''}
  <label class="check"><input type="checkbox" id="dawnWant" ${DAWN.want?'checked':''}> <span>새벽 동기화 쓰기</span></label>
  <label class="check"><input type="checkbox" id="dawnPost" ${DAWN.post?'checked':''}> <span>새 운동이 들어오면 바로 알림 <span class="dim small">(30분마다 확인)</span></span></label>
- ${st&&st.bg?'<button class="btn block" style="margin-top:6px" data-act="dawnrun">지금 한 번 해 보기</button>':''}
- <div class="small dim" style="margin-top:6px">헬스 커넥트에 들어온 기록만 읽어요. 가민·코로스 앱에서 헬스 커넥트 연동을 켜 두면 워치 기록도 함께 들어와요. 컨디션 점수는 앱을 열 때 계산해요.</div></div>`}
+ ${st&&(st.bg||gOn)?'<button class="btn block" style="margin-top:6px" data-act="dawnrun">지금 한 번 해 보기</button>':''}
+ <div class="small dim" style="margin-top:6px">가민 키가 있으면 가민에서 직접 받고, 새 운동도 가민 활동 목록에서 확인해요. 헬스 커넥트는 들어온 기록만 읽어요. 컨디션 점수는 앱을 열 때 계산해요.</div></div>`}
 function dawnHelpSheet(quick){
  openSheet(`<h2>🌙 백그라운드 읽기 직접 켜기</h2><div class="small mute">${quick?'헬스 커넥트가 허용 창을 띄우지 않고 바로 돌려보냈어요. 한 번 거절했거나 휴대폰이 이 권한을 설정 화면에서만 받는 경우예요.':'아직 백그라운드 읽기가 허용되지 않았어요.'} 아래 순서로 직접 켜 주세요.</div>
  <ol class="gsteps"><li>아래 <b>헬스 커넥트에서 직접 켜기</b>를 누르세요. ‘운동 코치’ 권한 화면이 열려요. 첫 화면이 열리면 <b>앱 권한</b> → <b>운동 코치</b>로 들어가세요.</li>
@@ -10510,7 +10516,7 @@ const X16={
   /* 창이 1.5초 안에 바로 닫혔으면 헬스 커넥트가 묻지 않고 돌려보낸 거예요 → 직접 켜는 화면으로 안내 */
   dawnHelpSheet(Date.now()-t0<1500)},
  dawnset:async()=>{try{DAWN_ST=await capCall('CoachWidget','dawnSettings',{})}catch(e){toast('헬스 커넥트 설정을 열지 못했어요. 휴대폰 설정에서 ‘헬스 커넥트’를 찾아 주세요',5000)}closeSheet();DAWN.want=true;dawnSave();await dawnRefresh();toast(DAWN_ST&&DAWN_ST.bg?'새벽 동기화를 켰어요':'아직 백그라운드 읽기가 꺼져 있어요',3500)},
- dawnrun:async()=>{toast('헬스 커넥트에서 어젯밤 데이터를 읽는 중…');try{DAWN_ST=await capCall('CoachWidget','dawnRun',{})}catch(e){}const c=document.getElementById('notiSet');if(c)c.outerHTML=notiCardHTML();toast('시험 알림을 보냈어요. 알림창을 확인해 주세요',3500)},
+ dawnrun:async()=>{toast(DAWN_ST&&DAWN_ST.garmin&&DAWN_ST.garmin.on?'가민에서 어젯밤 데이터를 받는 중…':'헬스 커넥트에서 어젯밤 데이터를 읽는 중…');try{await dawnGarSync()}catch(e){}try{DAWN_ST=await capCall('CoachWidget','dawnRun',{})}catch(e){}const c=document.getElementById('notiSet');if(c)c.outerHTML=notiCardHTML();toast('시험 알림을 보냈어요. 알림창을 확인해 주세요',3500)},
  notitest:async()=>{const st=await notiPerm(true);if(st!=='granted'){toast(st==='denied'?'알림 권한이 꺼져 있어요. 기기·브라우저 설정에서 허용해 주세요':'알림 권한을 허용해야 보낼 수 있어요',4200);const el=$('#notiStat');if(el)el.innerHTML=notiStatHTML();return}
   let m;try{m=notiMsg(0)}catch(e){m={title:'운동 코치',body:'테스트 알림이에요.'}}
   try{const ok=await notiShow(m);toast(ok?'테스트 알림을 보냈어요':('알림을 띄우지 못했어요'+(NOTI.err?': '+NOTI.err:'')),3200)}catch(e){toast('알림을 띄우지 못했어요: '+(e.message||e),4200)}}};
@@ -10522,9 +10528,10 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t)return;
  if(t.id==='dawnPost'){DAWN.post=t.checked;dawnSave();DAWN_LAST='';await dawnPush();return}
  if(t.id==='notiTime'){NOTI.time=/^([01]\d|2[0-3]):[0-5]\d$/.test(t.value)?t.value:'07:00';notiSave();await notifyPlan();if(NOTI.on)toast(`알림 시각을 ${NOTI.time}로 바꿨어요`)}});
 /* 앱을 열 때·화면으로 돌아올 때·1분마다(데이터가 바뀐 경우에만) 예약을 새로 씁니다 */
-setTimeout(()=>{notiPerm(false).then(()=>dawnStatus()).then(()=>notiSchedule()).then(()=>dawnPush()).catch(()=>{})},2500);
+setTimeout(async()=>{for(let i=0;i<60&&!VAULT_LOADED;i++)await new Promise(r=>setTimeout(r,500)); /* 가민 키를 읽기 전에 새벽 작업을 건드리지 않아요 */
+ notiPerm(false).then(()=>dawnStatus()).then(()=>notiSchedule()).then(()=>dawnPush()).catch(()=>{})},2500);
 setInterval(()=>{if(dawnCan())dawnPush().catch(()=>{})},10*60000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&dawnCan()){const was=!!(DAWN_ST&&DAWN_ST.bg);setTimeout(()=>dawnStatus().then(()=>{if(!!(DAWN_ST&&DAWN_ST.bg)!==was)dawnRefresh()}).catch(()=>{}),800)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&dawnCan()){const was=!!(DAWN_ST&&DAWN_ST.bg);setTimeout(()=>dawnStatus().then(()=>{if(!!(DAWN_ST&&DAWN_ST.bg)!==was)return dawnRefresh();return dawnPush()}).catch(()=>{}),800)}});
 setInterval(()=>{if(NOTI.on)notiSchedule().catch(()=>{})},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&NOTI.on)setTimeout(()=>notiSchedule().catch(()=>{}),4000)});
 
