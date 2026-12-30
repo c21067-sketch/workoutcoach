@@ -2000,7 +2000,7 @@ function analyze(a){
  if(R.drift&&R.drift.type==='pa'&&!R.legs){const hh=halfHill(a,R),ref=R.fast?'사람이 낼 수 없는 빠르기가 섞인 기록이라':R.left?'움직이지 않은 시간이 절반이 넘어':swimMix(a)?'영법이나 드릴이 섞여 있어':R.drift.unk?'벽에서 쉰 시간이 섞여 있어':dist>0&&elev/(dist/1000)>15?'언덕이 많은 코스라':a.sub==='trail'&&!(elev>0)?'산길이라':hh!=null&&Math.abs(hh)>=HALF_HILL?`오르막이 ${hh>0?'후반':'전반'}에 몰린 코스라`:(a.sport==='walk'||a.sport==='hike')&&R.drift.pct>=5?'걷기는 일정한 속도로 하는 훈련이 아니라서':a.sport==='bike'&&!a.indoor&&!/^(indoor|virtual)$/.test(a.sub||'')?'야외 자전거는 바람·경사를 타서':a.sport==='bike'&&R.drift.sp1>0&&Math.max(R.drift.hr1,R.drift.hr2)<vtHr().vt1&&Math.abs(R.drift.sp2/R.drift.sp1-1)>=.15&&(R.drift.sp2<R.drift.sp1?R.drift.hr2>R.drift.hr1*.97:R.drift.hr2<R.drift.hr1*1.03)?'실내 자전거의 속도는 저항·기어에 따라 달라져서':R.drift.mix&&a.sport!=='swim'?'랩 안에 멈춘 시간이 섞여 있어':'';
   if(ref)R.drift=Object.assign({},R.drift,{ref,lv:'info',st:`${ref} 속도만으로 판단하지 않고 참고로만 봐요`})}
  /* 디커플링은 앞 10분쯤·끝 5분쯤을 뺀 창에서 재요. 그 창 안에서는 속도가 3%도 달라지지 않았어도, 처음부터 끝까지를 절반으로 나눈 페이스 배분이 ‘후반에 크게 느려졌어요’(기록 측정 +5% 넘게 · 장거리 +8% 넘게)인 기록에 ‘끝까지 고르게 버텼어요’라고 하면 한 화면에서 반대로 읽혀요 */
- if(R.drift&&R.drift.type==='pa'&&!R.drift.ref&&!R.legs&&/끝까지 고르게 버텼어요$/.test(R.drift.st))try{const k=wtOf(a,R).k,hp=k==='race'?halfSplit(a,R):k==='long'?halfSplit(a,R,1):null;if(hp&&r1((hp.t2-hp.t1)/hp.t1*100)>(k==='race'?5:8)||paceFade(a,R,wtOf(a,R))>0){const dv=r1(R.drift.sp2/R.drift.sp1*100-100);R.drift=Object.assign({},R.drift,{lv:'info',st:dv<0&&R.drift.hr2<R.drift.hr1?`5% 미만 — 속도가 ${-dv}% 느려졌지만 심박도 함께 내려갔어요`:'5% 미만 — 속도와 심박의 비율은 거의 그대로였어요'})}}catch(e){}
+ if(R.drift&&R.drift.type==='pa'&&!R.drift.ref&&!R.legs&&/끝까지 고르게 버텼어요$/.test(R.drift.st))try{const k=wtOf(a,R).k,hp=k==='race'?halfSplit(a,R):k==='long'?halfSplit(a,R,1):null;if(hp&&r1((hp.t2-hp.t1)/hp.t1*100)>(k==='race'?5:8)||paceFade(a,R,wtOf(a,R))>0||fbPacing(a,R,wtOf(a,R)).some(x=>/구간마다 차이가 컸어요/.test(x.t))){const dv=r1(R.drift.sp2/R.drift.sp1*100-100); /* 스플릿 줄이 ‘구간마다 차이가 컸어요’라고 하는 기록에도 ‘끝까지 고르게 버텼어요’라고 하지 않아요(AH03-011) */R.drift=Object.assign({},R.drift,{lv:'info',st:dv<0&&R.drift.hr2<R.drift.hr1?`5% 미만 — 속도가 ${-dv}% 느려졌지만 심박도 함께 내려갔어요`:'5% 미만 — 속도와 심박의 비율은 거의 그대로였어요'})}}catch(e){}
  if(R.fast){R.ei=null;for(const q of [R.run,R.out])if(q)q.stride=null} /* 차를 탔거나 GPS가 튄 기록의 ‘보폭 8.5m’·‘효율지수 10.35’를 말하지 않아요 */
  R.segInt=sg.map(s=>segIntensity(s,s.sport,a,ctx));
  R.intLabel=a.sport==='climb'&&sg.some(s=>/^\s*5\./.test(String(s.grade||'')))?'난이도(5.x를 V등급으로 바꾼 값)':INT_LABEL[a.sport]||(a.sport==='bike'&&sg.some(s=>s.power&&s.avgHr)?'효율지수 (W ÷ bpm)':INT_LABEL.def);
@@ -2336,7 +2336,7 @@ function wtStruct(a,R){
  bl=bl.filter(([x,y])=>(y-x+1)*d.step<=1200);
  if(bl.length>=3){const av=(c,z)=>bl.map(([x,y])=>{let s=0,n=0;for(let b=x;b<=y;b++)if(c&&c[b]>z){s+=c[b];n++}return n?s/n:0}),[p,q]=wtCore(av(d.sp,-1),av(d.hr,0),bl.map(()=>true),null,bl.map(([x,y])=>y-x+1));bl.splice(q+1);bl.splice(0,p)}
  if(bl.length>=3){const du=bl.map(([x,y])=>(y-x+1)*d.step),mu=sum(du)/du.length,cv=Math.sqrt(sum(du,x=>(x-mu)*(x-mu))/du.length)/mu;
- if(cv<0.6){const seg=(x,y)=>{let hs=0,hc=0,dist=0,z0=NaN,z1=NaN,nv=0,d1=0;for(let b=x;b<=y;b++){if(d.al&&!isNaN(d.al[b])){if(isNaN(z0))z0=d.al[b];z1=d.al[b]}if(d.hr&&d.hr[b]>0){hs+=d.hr[b];hc++}if(!isNaN(d.sp[b])){dist+=d.sp[b]*d.step;nv++}}if(nv<y-x+1&&d.ds){let i=x-1,j=y;if(!(d.ds[i]>=0))i=x;while(i<j&&isNaN(d.ds[i]))i++;while(j>i&&isNaN(d.ds[j]))j--;const q=(d.ds[j]-d.ds[i])/(j-i)*(y-x+1);if(q>0)d1=q}return {d:d1||dist,d0:dist,t:(y-x+1)*d.step,hr:hc?hs/hc:0,z:z1-z0||0}};
+ if(cv<0.6){const seg=(x,y)=>{let hs=0,hc=0,dist=0,z0=NaN,z1=NaN,nv=0,d1=0;for(let b=x;b<=y;b++){if(d.al&&!isNaN(d.al[b])){if(isNaN(z0))z0=d.al[b];z1=d.al[b]}if(d.hr&&d.hr[b]>0){hs+=d.hr[b];hc++}if(!isNaN(d.sp[b])){dist+=d.sp[b]*d.step;nv++}}if(nv<y-x+1&&d.ds){let i=x-1,j=y;if(!(d.ds[i]>=0))i=x;while(i<j&&isNaN(d.ds[i]))i++;while(j>i&&isNaN(d.ds[j]))j--;const q=(d.ds[j]-d.ds[i])/(j-i)*(y-x+1);if(q>0)d1=q}return {d:d1||dist,d0:dist,t:(y-x+1)*d.step,hr:hc?hs/hc:0,z:z1-z0||0,nv,nb:y-x+1}};
  const rest=[];for(let i=1;i<bl.length;i++){const x=bl[i-1][1]+1,y=bl[i][0]-1;if(y>=x)rest.push(seg(x,y))}
  /* 산길·언덕길에서 오르막이라 느려진 것은 쉰 게 아니에요: 느린 구간이 빠른 구간보다 3% 넘게 가파르거나 심박이 3bpm도 안 낮으면 인터벌로 보지 않아요(앱 규칙). 이름이나 직접 고른 유형이 인터벌이면 그대로 봐요 */
  if((a.sport==='run'&&!iv||rideOut(a))&&rest.length){const R1=bl.map(([x,y])=>seg(x,y)),g=L=>{const q=sum(L,r=>r.d);return q>0?sum(L,r=>r.z)/q*100:0},h=L=>{const B=L.filter(r=>r.hr>0),t=sum(B,r=>r.t);return t>0?sum(B,r=>r.hr*r.t)/t:0},h1=h(R1),h0=h(rest);const up=g(rest)-g(R1)>=3&&!(a.sport!=='run'&&h0>0&&h1>h0+3),hi=h1>0&&h0>0&&h0>h1-(a.sport==='run'?3:-3);if(iv?up&&hi:up||hi)return b0} /* 자전거는 짧은 반복에서 심박이 늦게 따라오니, ‘쉬는’ 쪽 심박이 3bpm 넘게 더 높을 때만이에요. 이름이 인터벌이어도 오르막이면서 심박까지 더 높은 쪽을 쉬는 구간이라고 하지 않아요(U04-003) */
@@ -2425,7 +2425,7 @@ const REP_SHORT=120,REP_BRK=75,REP_THR=360; /* 쉬는 시간이 75초 이하면(
 function repStat(st){const N=st&&st.reps||[],L=N.filter(r=>r.d>0&&r.t>0),v=L.map(r=>r.d/r.t),m=v.length?sum(v)/v.length:0;if(N.length<2||!(m>0))return null;
  const hb=A=>{const B=(A||[]).filter(r=>r.hr>0);return B.length?Math.round(sum(B,r=>r.hr)/B.length):0},h1=hb(N),h2=hb(st.rest),ds=L.map(r=>r.d),rs=(st.rest||[]).filter(r=>r.t>0),rl=rs.length?sum(rs,r=>r.t)/rs.length:0,brk=rl>0&&rl<=REP_BRK;
  const rT=sum(rs,r=>r.t),rv=rT>0?sum(rs,r=>r.d||0)/rT:0; /* 쉬는 구간의 속도가 반복의 85%를 넘으면(1.18배도 안 느리면) 쉰 게 아니라 조금 늦춘 것이라, 쉬는 시간을 늘리라는 말을 하지 않아요(랩으로 인터벌을 가릴 때 쓰는 1.18배와 같은 값) */
- return {m,cv:r1(Math.sqrt(sum(v,x=>(x-m)*(x-m))/v.length)/m*100),fade:r1((v[0]-v[v.length-1])/v[0]*100),odd:Math.max(...ds)>Math.min(...ds)*1.3,hot:v[0]>m*1.02,h1,h2,rl,brk,flt:st.src==='series'&&rv>0&&m<rv*1.18,drop:h1&&h2&&!brk&&!st.au?h1-h2:null,au:st.au,len:sum(N,r=>r.t)/N.length}}
+ return {m,cv:r1(Math.sqrt(sum(v,x=>(x-m)*(x-m))/v.length)/m*100),fade:r1((v[0]-v[v.length-1])/v[0]*100),odd:Math.max(...ds)>Math.min(...ds)*1.3,hot:v[0]>m*1.02,h1,h2,rl,brk,flt:st.src==='series'&&rv>0&&m<rv*1.18,drop:h1&&h2&&!brk&&!st.au?h1-h2:null,au:st.au,len:sum(N,r=>r.t)/N.length,few:st.src==='series'&&sum(N,r=>r.nv||0)<sum(N,r=>r.nb||0)*0.98&&Math.min(...N.map(r=>r.nv||0))<30}} /* few: 띄엄띄엄 저장한 기록(반복 안에 속도 값이 빈 칸이 2% 넘음)이고 반복 하나에 속도 값이 30개도 안 되면, 반복의 처음과 끝이 값 한두 개만큼 어긋나 첫·마지막 반복의 속도 차이를 믿기 어려워요(앱 기준 — 정답이 있는 가상 기록 900개로 잼). 이때는 ‘마지막 반복이 더 빨랐어요’라고 하지 않아요(AH03-007) */
 const RACE_LONG=10800; /* 세 시간이 넘으면 전력을 다해도 평균 심박이 내려가요. ‘기록 측정이면 최대심박의 82% 이상’을 이보다 긴 기록에는 대지 않아요(앱 규칙) */
 /* 유형별 맞춤 피드백 */
 function wtFeedback(a,R,W){
@@ -2436,13 +2436,13 @@ function wtFeedback(a,R,W){
  const q=repStat(st);
  if(st&&st.reps.length>=2){
  if(q){const {m,cv,fade}=q,ad=sum(st.reps,r=>r.d)/st.reps.length;
- add('info',`인터벌 ${st.reps.length}회 · 한 번에 평균 ${ad>=1000?r1(ad/1000)+'km':(sp==='swim'?Math.round(ad):Math.round(ad/10)*10)+'m'} · ${fmtDur(sum(st.reps,r=>r.t)/st.reps.length)} · 평균 ${pf(q.odd?sum(st.reps,r=>r.d)/sum(st.reps,r=>r.t):m)}${st.src==='series'?' (속도 그래프로 셈 — 45초보다 짧은 반복은 빠질 수 있어요)':st.au?' (시계의 자동 랩으로 셈 — 반복과 어긋날 수 있어요)':''}`);
+ add('info',`인터벌 ${st.reps.length}회 · 한 번에 평균 ${ad>=1000?r1(ad/1000)+'km':(sp==='swim'?Math.round(ad):Math.round(ad/10)*10)+'m'} · ${fmtDur(sum(st.reps,r=>r.t)/st.reps.length)} · 평균 ${pf(q.odd?sum(st.reps,r=>r.d)/sum(st.reps,r=>r.t):m)}${st.src==='series'?' (속도 그래프로 셈 — 1분 안팎이거나 더 짧은 반복은 빠질 수 있어요)':st.au?' (시계의 자동 랩으로 셈 — 반복과 어긋날 수 있어요)':''}`);
  if(rideOut(a))add('info',`반복끼리 속도 차이 ${cv}% — 야외 자전거는 바람·경사를 타서 참고로만 보세요. 반복이 고르게 됐는지는 파워나 심박으로 보는 게 정확해요`);
  else if(q.au)add('info','시계가 거리마다 저절로 나눈 랩이라 반복과 쉼이 한 랩에 섞였을 수 있어, 반복끼리 속도는 견주지 않았어요. 반복마다 랩 버튼을 누르면 반복별로 봐 드려요');
  else if(q.odd)add('info','반복 길이가 서로 달라서 반복끼리 속도는 견주지 않았어요 — 짧은 반복이 긴 반복보다 빠른 것은 자연스러워요');
- else{add(cv<=3&&fade<4?'good':cv<=6?'info':'warn',`반복끼리 속도 차이 ${cv}% — ${cv>6?`반복마다 속도 차이가 커요. ${q.hot?'첫 반복을 조금 늦춰 끝까지 같은 속도로 가 보세요':'다음에는 모든 반복을 같은 속도로 맞춰 보세요'}`:fade>=4?'들쭉날쭉하지는 않았지만 마지막 반복은 느려졌어요':fade<=-4?'들쭉날쭉하지 않았고 마지막 반복은 더 빨랐어요':cv<=3?'모든 반복의 속도가 고르게 이어졌어요':'대체로 고른 편이에요'}`);
+ else{add(cv<=3&&fade<4&&!q.few?'good':cv<=6?'info':'warn',`반복끼리 속도 차이 ${cv}% — ${cv>6?`반복마다 속도 차이가 커요. ${q.hot?'첫 반복을 조금 늦춰 끝까지 같은 속도로 가 보세요':'다음에는 모든 반복을 같은 속도로 맞춰 보세요'}`:fade>=4?'들쭉날쭉하지는 않았지만 마지막 반복은 느려졌어요':fade<=-4&&!q.few?'들쭉날쭉하지 않았고 마지막 반복은 더 빨랐어요':cv<=3&&!q.few?'모든 반복의 속도가 고르게 이어졌어요':'대체로 고른 편이에요'}`);
  if(fade>=4)add('warn',`마지막 반복이 첫 반복보다 ${fade}% 느려졌어요 — 반복 수를 줄이거나 쉬는 시간을 늘려 보세요`);
- else if(fade<=-2)add('good',`마지막 반복이 첫 반복보다 ${-fade}% 빨랐어요${R.rpe>=9||q.drop!=null&&q.drop<15&&!q.flt&&(q.len<REP_SHORT||!(q.h1<(R.vt||vtHr()).vt2))?'':' — 여유가 있었다면 다음엔 목표 페이스를 조금 올려도 돼요'}`)}}
+ else if(fade<=-2&&!q.few)add('good',`마지막 반복이 첫 반복보다 ${-fade}% 빨랐어요${R.rpe>=9||q.drop!=null&&q.drop<15&&!q.flt&&(q.len<REP_SHORT||!(q.h1<(R.vt||vtHr()).vt2))?'':' — 여유가 있었다면 다음엔 목표 페이스를 조금 올려도 돼요'}`)}}
  if(q&&q.drop!=null){const dd=q.drop;add(dd>=20?'good':'info',`반복 중 평균 심박 ${q.h1} → 쉬는 구간 ${q.h2}bpm (${dd<0?`${-dd}bpm 올라감`:`${dd}bpm 내려옴`})${dd<15&&!q.flt&&(q.len<REP_SHORT||!(q.h1<(R.vt||vtHr()).vt2))?' — 쉬는 구간에서 심박이 덜 내려왔어요. 쉬는 시간을 조금 늘려 보세요':''}`)} /* 반복 심박이 VT2 아래면(걷다 뛰다·역치 반복처럼 쉬는 구간을 일부러 짧게 잡는 세션) 심박이 조금만 내려오는 것이 본래 모양이라, 쉬는 시간을 늘리라고 하지 않고 숫자만 보여 줘요 */
   else if(q&&q.brk&&q.h1&&q.h2)add('info',`반복 중 평균 심박 ${q.h1} · 쉬는 구간 ${q.h2}bpm — 쉬는 시간이 평균 ${Math.round(q.rl)}초로 짧아 심박이 많이 내려오지 않는 구성이에요`)}
  else add('info','인터벌로 분류했지만 반복 구간을 찾지 못했어요. 워치에서 반복마다 랩을 나누면 반복별로 분석해 드려요.');
@@ -2529,7 +2529,7 @@ function raceWu(a,R,f){if(a.sport!=='run'||!f&&stdRace(R.dist))return null;let L
 const stdRace=d=>[5000,10000,21097.5,42195].some(x=>Math.abs(d-x)<=x*.03); /* 대회 거리에 맞는 기록은 몸풀기·정리가 섞인 것으로 보지 않아요 */
 /* 본 운동 랩(워밍업·쿨다운 표시가 있으면 빼고, 없으면 몸풀기·정리로 보이는 앞뒤 랩을, 그것도 없고 랩이 5개 이상이면 첫·끝 랩을 뺌) */
 function fbMainLaps(R){
- let L=(R.sg||[]).filter(s=>s.distance>0&&s.duration>=30);if(L.length<3)return [];
+ let L=(R.sg||[]).filter(s=>s.distance>0&&s.duration>=30);if(L.length<3)return [];if(R.run&&L.length===3){const u=s=>s.distance/s.duration;if(u(L[0])<u(L[1])*.92&&u(L[2])<u(L[1])*.92)return []} /* 랩이 몸풀기·본 운동·정리 셋뿐이면 본 운동 랩은 하나라 랩끼리 견줄 수 없어요 */
  const lab=L.filter(s=>!WU_RE.test(s.label||'')&&!CD_RE.test(s.label||''));
  const wc=R.run&&lab.length===L.length?wuCore(L.map(s=>({d:s.distance,t:s.duration,h:s.avgHr||0}))):null;
  if(wc){const u=s=>s.distance/s.duration;L=L.slice(wc.i,wc.j+1);const m=median(L.map(u));if(L.length&&u(L[0])<m*.97)L.shift();if(L.length&&u(L[L.length-1])<m*.97)L.pop()} /* 몸풀기에서 본 운동으로 넘어가는 랩은 두 속도가 섞여 있어 빼요 */
@@ -2572,15 +2572,16 @@ function fbPurpose(a,R,W){
    if(!q.odd&&!q.au&&!rideOut(a)){ck(cv<=6,`반복 편차 ${cv}%`,`반복끼리 속도 차이 ${cv}% (기준 6% 이내)`,'','',cv<=8);
     ck(fade<4,fade>=4?`마지막 −${fade}%`:'끝까지 유지',fade===0?'마지막 반복이 첫 반복과 같은 속도 (기준 4% 미만 감속)':`마지막 반복이 첫 반복보다 ${fade>0?fade+'% 느림':-fade+'% 빠름'} (기준 4% 미만 감속)`,'','',fade<6)}
    if(dd!=null)ck(dd>=15,`회복 ${dd===0?'':dd<0?'+':'−'}${Math.abs(dd)}bpm`,dd<0?`쉬는 구간 심박이 ${-dd}bpm 올라감 (기준 15bpm 이상 내려옴)`:`쉬는 구간 심박 회복 ${dd}bpm (기준 15bpm 이상)`,'','',dd>=11)}
-  if(R.hsT&&q&&q.len>=REP_THR){const th=Math.round((R.tiz[1]+R.tiz[2])/60);if(a.sport!=='swim'||th>=20)ck(th>=20,`역치 이상 ${th}분`,`역치 이상 강도 ${th}분 (한 번이 6분 이상인 긴 반복은 20분 이상이 기준)`,`역치 이상 강도가 ${th}분으로 짧았어요 — 한 번이 6분 이상인 긴 반복은 역치 강도(심박 ${Math.round(vt.vt2*0.95)}~${vt.vt2}bpm)를 모두 더해 20~40분쯤 이어 가는 훈련이에요`,'info',th>=15,1)}
-  else if(R.hsT&&q&&q.len>=REP_SHORT){const hi=Math.round(R.tiz[2]/60);if(a.sport!=='swim'||hi>=8)ck(hi>=8,`고강도 ${hi}분`,`고강도(VT2 위) 누적 ${hi}분 (기준 8분 이상)`,`고강도(VT2 위) 누적이 ${hi}분으로 짧았어요 — 최대산소섭취량 자극에는 고강도 누적 10~30분 안팎이 흔히 쓰여요(예: 4 × 4분 ~ 4 × 8분, Seiler 2013). ${q&&!q.odd&&q.fade>=4?'다만 이번에는 끝에서 느려졌으니, 더 늘리기 전에 끝까지 같은 속도로 마치는 것부터 맞춰 보세요':q.len>=240?'반복을 1~2회 늘려 보세요':'반복을 늘리거나 한 번의 길이를 2~4분 이상으로 늘려 보세요'}`,'info',hi>=6,1)}}
+  var hp=0;const hpart=R.hsT>0&&R.dur>=600&&R.hsT<(R.dur-Math.min(haltSec(a,R)||0,R.dur*0.9))*0.7; /* 심박이 운동 시간의 70%도 기록되지 않았으면(진단의 ‘심박이 기록된 시간은 …뿐이에요’와 같은 기준) 고강도·역치 ‘분’이 실제보다 적게 세어져요. 그 분이 기준에 못 미쳐도 ‘짧았어요 — 반복을 늘리…’라고 하지 않아요. 적게 세고도 기준을 채웠으면 그대로 말해요(AH03-013) */
+  if(R.hsT&&q&&q.len>=REP_THR){const th=Math.round((R.tiz[1]+R.tiz[2])/60);if(hpart&&th<20)hp=1;else if(a.sport!=='swim'||th>=20)ck(th>=20,`역치 이상 ${th}분`,`역치 이상 강도 ${th}분 (한 번이 6분 이상인 긴 반복은 20분 이상이 기준)`,`역치 이상 강도가 ${th}분으로 짧았어요 — 한 번이 6분 이상인 긴 반복은 역치 강도(심박 ${Math.round(vt.vt2*0.95)}~${vt.vt2}bpm)를 모두 더해 20~40분쯤 이어 가는 훈련이에요`,'info',th>=15,1)}
+  else if(R.hsT&&q&&q.len>=REP_SHORT){const hi=Math.round(R.tiz[2]/60);if(hpart&&hi<8)hp=1;else if(a.sport!=='swim'||hi>=8)ck(hi>=8,`고강도 ${hi}분`,`고강도(VT2 위) 누적 ${hi}분 (기준 8분 이상)`,`고강도(VT2 위) 누적이 ${hi}분으로 짧았어요 — 최대산소섭취량 자극에는 고강도 누적 10~30분 안팎이 흔히 쓰여요(예: 4 × 4분 ~ 4 × 8분, Seiler 2013). ${q&&!q.odd&&q.fade>=4?'다만 이번에는 끝에서 느려졌으니, 더 늘리기 전에 끝까지 같은 속도로 마치는 것부터 맞춰 보세요':q.len>=240?'반복을 1~2회 늘려 보세요':'반복을 늘리거나 한 번의 길이를 2~4분 이상으로 늘려 보세요'}`,'info',hi>=6,1)}}
  else if(k==='race'){
   const wz=raceWu(a,R),hs=wz||raceWu(a,R,1)?null:halfSplit(a,R);if(hs){const p=r1((hs.t2-hs.t1)/hs.t1*100),hh=halfHill(a,R)||0;if(!(p>2?hh>=HALF_HILL:hh<=-HALF_HILL))ck(p<=2,`후반 ${p>0?'+':''}${p}%`,`전반 대비 후반 시간 ${p>0?'+':''}${p}% (기준 +2% 이내)`,'','',p<=4)}
   if(R.hsT&&R.dur>=600&&R.dur<RACE_LONG&&R.pctMax<=1.05&&(a.sport==='run'||a.sport==='bike'))ck(Math.round(R.pctMax*100)>=82,`최대심박의 ${Math.round(R.pctMax*100)}%`,`평균 심박이 최대심박의 ${Math.round(R.pctMax*100)}% (전력이라면 82% 이상)`,'','',Math.round(R.pctMax*100)>=79); /* 수영은 물속 심박이 낮고 손목 측정이 불안정해 보지 않아요 */
   if(a.sport==='run'&&R.dist>=3000&&S.pr10k&&!hillRun(a,R)&&!wz){const d10=Math.round(riegel(R.dur,R.dist,10000))-S.pr10k;ck(d10<=0,d10<=0?'PR 페이스':`PR ${fmtSigned(d10)}`,`10K 환산 기록이 PR 대비 ${fmtSigned(d10)}`,'','',d10<=S.pr10k*0.03)}}
  if(!C.length)return null;
  const ok=C.filter(c=>c.ok).length,near=C.filter(c=>c.near).length,fr=(ok+near*0.5)/C.length;
- return {k,name,C,ok,near,guess,n:C.length,fr,lv:ok===C.length?'good':fr>=0.6?'info':'warn'}}
+ return {k,name,C,ok,near,guess,n:C.length,fr,lv:ok===C.length?'good':fr>=0.6?'info':'warn',...(hp?{hp:1}:{})}}
 /* 사용자가 유형을 고르지도 이름에 적지도 않아 심박(또는 느낀 힘듦)만 보고 짐작한 기록의 총평은 ‘목적에 맞게’라고 칭찬하지 않고 본 것만 말해요(F16-A (나)). 유형을 강도로 정한 뒤 그 유형에 맞았다고 하면 늘 맞는 말이 되니까요 */
 const FB_SEEN={easy:'편한 강도',long:'편한 강도',recovery:'아주 가벼운 강도',tempo:'템포·역치 강도',race:'높은 강도'};
 /* 한 줄 총평 */
@@ -2589,7 +2590,7 @@ function fbVerdict(a,R,W,P,D){
  /* 운동한 날 메모에 멈춰야 하는 신호나 쉬어야 하는 통증·몸살을 적었으면, 기록이 좋아도 “좋은 흐름”이라고 하지 않아요 */
  try{const me=selfOf(recDay(ymd(new Date(a.date)))),p=me&&me.lv==='crit'&&me.pain;if(p)return {lv:'crit',me:1,t:`운동한 날 ${painSaid(p).replace(/적어 주셨어요\.$/,'적으셨어요')} — ${p.lv==='red'?'기록보다 몸이 보낸 신호가 먼저예요. 아직 진료를 받지 않았다면 운동을 멈추고 먼저 확인하세요':needDoc(p)?'기록보다 의사 확인이 먼저예요':'기록보다 회복이 먼저예요'}`}}catch(e){}
  if(P&&P.n>=2&&!D.some(d=>d.lv==='crit')){const bad=P.C.filter(c=>!c.ok),good=P.C.filter(c=>c.ok),miss=bad.filter(c=>!c.near),wn=D.some(d=>d.lv==='warn'&&fbCat(d)!=='meta');
-  if(!bad.length&&brf)return {lv:'info',t:`${brf} ${P.name} 목적을 채웠는지는 판단하지 않았어요`};
+  if(!bad.length&&(brf||P.hp))return {lv:'info',t:`${brf||'심박이 일부만 기록돼'} ${P.name} 목적을 채웠는지는 판단하지 않았어요`}; /* 심박이 일부만 기록돼 강도 체크를 뺀 인터벌은 ‘목적에 맞게 잘 마쳤어요’라고도 하지 않아요 */
   if(!bad.length&&P.guess&&a.sport==='run'&&ACTS.filter(x=>x.sport==='run'&&!x.noStats&&x.id!==a.id&&Date.parse(x.date)<Date.parse(a.date)).length<3)return {lv:'info',t:P.k==='tempo'||P.k==='race'?`조금 힘들게 달린 러닝이었어요 — ${good.slice(0,2).map(c=>c.s).join(' · ')}. 달리기를 막 시작했다면 다음에는 옆 사람과 말할 수 있을 만큼 천천히 달려 보세요`:`편하게 달린 러닝이었어요 — ${good.slice(0,2).map(c=>c.s).join(' · ')}`}; /* 견줄 기록이 거의 없고 유형도 심박으로 짐작했을 때는 ‘목적에 맞게’라고 하지 않아요 */
   const seen=P.guess?`${R.hsT||a.avgHr?'심박으로':'느낀 힘듦(RPE)으로'} 보면 ${FB_SEEN[P.k]||'이 유형의 강도'}`:'';
   if(seen&&!miss.length)return {lv:'info',t:bad.length?`${seen}${bad.some(c=>/저강도|역치|고강도|최대심박|RPE/.test(c.s))?'에 가까웠':'였'}어요 — ${bad.slice(0,2).map(c=>c.s).join(' · ')}만 기준에서 조금 벗어났어요`:`${seen}였어요 — ${good.slice(0,2).map(c=>c.s).join(' · ')}${wn?' · 다만 아래 주의 항목도 확인하세요':''}`};
@@ -2693,7 +2694,8 @@ function fbPacing(a,R,W){
  const mv=W.k==='tempo'&&!foot&&a.sport!=='run'?fbMainLaps(R).map(s=>s.distance/s.duration):[],mm=mv.length?sum(mv)/mv.length:0,mcv=mv.length>=3?r1(Math.sqrt(sum(mv,x=>(x-mm)*(x-mm))/mv.length)/mm*100):null; /* 본 운동 랩끼리의 변동 — 목적 체크의 ‘본 운동 편차’와 같은 값 */ /* 조깅·회복은 페이스가 목표가 아니고, 마지막 한 구간만 느린 것은 마무리 감속일 수 있어요 */
  const fast0=v[0]>m*1.05,kick=!wc&&n>=5&&v[n-1]>m*1.03&&fadeAt<0&&!mx;
  /* 멈춘 시간(신호·급수)이 1분 넘게 들어 있으면 스플릿 차이를 페이스 조절 탓으로 보지 않아요 */
- const ds=a._det&&a._det.sp,vs=stopV(a);let rest=stopUnk(a,R);const ru=rest;if(ds){for(const x of ds)if(x<vs)rest+=a._det.step}else{rest=Math.max(rest,lapStop(L.map(s=>({distance:s.d,duration:s.t}))));const ms=+a.movingTime>0?R.dur-a.movingTime:0;if(ms>=60)rest=Math.min(rest,ms)}
+ const ds=a._det&&a._det.sp,vs=stopV(a);let rest=stopUnk(a,R),ru=rest;if(ds){for(const x of ds)if(x<vs)rest+=a._det.step}else{rest=Math.max(rest,lapStop(L.map(s=>({distance:s.d,duration:s.t}))));const ms=+a.movingTime>0?R.dur-a.movingTime:0;if(ms>=60)rest=Math.min(rest,ms)}
+ if(a.sport==='swim')try{const z=swimRests(a,R.sg),wr=z?sum(z.o,x=>x[1]-x[0]):0,S=a._det&&swimLens(a,a._det),ac=S?sum(S.L,x=>x.act?x.du:0):0;if(wr>=60&&sum(sp,s=>s.t)>(ac>0?ac:R.dur-wr)*1.03){rest=Math.max(rest,wr);if(!cd)ru=ru||wr}}catch(e){} /* 풀 수영: 벽에서 쉰 시간(길이 기록의 쉼·거리 0인 랩)이 1분 넘고 스플릿에 그 시간이 들어 있으면(스플릿 시간의 합이 헤엄친 시간보다 3% 넘게 김) 달리기의 신호 대기처럼 ‘멈춘 시간’으로 봐요 — 쉼이 없는 마지막 구간을 ‘힘을 남겨 두고 마무리했어요’, 쉼이 든 구간을 ‘처졌어요’라고 하지 않게(AJ03-004) */
  if(rideOut(a)){out.push({cat:'pace',lv:'info',t:`${ul} 스플릿 ${n}구간의 변동 ${r1(cv)}% — 야외 자전거는 바람·경사를 타서 참고로만 보세요 (가장 빠른 ${iF+1}번째 ${pf(v[iF])} · 가장 느린 ${iS+1}번째 ${pf(v[iS])})`});return out}
  const q3=Math.max(1,Math.floor(n/3)),rise=fadeAt<0&&!cdX&&sum(v.slice(-q3))>sum(v.slice(0,q3))*1.06; /* 뒤 1/3이 앞 1/3보다 6% 넘게 빠르면 일부러 올린 것일 수 있어 주의로 보지 않아요 */
  const ccv=wl&&W.k==='tempo'?(()=>{const u=v.slice(wl.i,wl.j+1),k=sum(u)/u.length;return u.length>=3&&k>0?r1(Math.sqrt(sum(u,x=>(x-k)*(x-k))/u.length)/k*100):null})():null; /* 앞뒤의 느린 구간을 뺀 변동 — 그 구간이 몸풀기·정리일 수 있는 템포 러닝에서만(F16-003) */
@@ -2943,8 +2945,8 @@ function nextRx(a,R){
   else if(hold)q=doc?'다음 인터벌의 반복 수와 속도는 지금 늘리지 마세요. 강한 운동은 의사에게 확인한 뒤에만 하세요.':'대회를 앞둔 때라 반복 수와 속도를 늘리지 말고, 강도 훈련은 계획에 있는 것만 하세요.'; /* 인터벌을 한 기록에도 다른 기록과 같은 조심 말을 해요 */
   else try{const st=!R.legs&&(W.auto&&W.auto.reps?W.auto:wtStruct(a,R));
    const s=repStat(st);if(s&&rideOut(a))q=s.drop!=null&&s.drop<15&&!s.flt&&(s.len<REP_SHORT||!(s.h1<(R.vt||vtHr()).vt2))?'다음 인터벌은 강도와 반복 수를 그대로 두고 쉬는 시간만 조금 늘려 보세요. 쉴 때 심박이 더 내려오면 그때 반복을 1회 늘리세요. 야외에서는 바람·경사 때문에 속도보다 파워나 심박으로 목표를 잡는 게 정확해요.':R.rpe>=9?`다음 인터벌은 강도와 반복 수를 그대로 두고 한 번 더 해 보세요 — 이번에 ${jo('RPE '+R.rpe,'으로','로')} 아주 힘들었어요. 같은 운동이 덜 힘들어지면 그때 반복을 1회 늘리세요.`:'다음 인터벌은 반복을 1회 늘리거나 강도를 조금 올려 보세요 — 한 번에 하나만 바꾸세요. 야외에서는 바람·경사 때문에 속도보다 파워나 심박으로 목표를 잡는 게 정확해요.';else if(s){const sp=a.sport,per=sp==='swim'?100:1000,{m,fade}=s,pf=x=>sp==='bike'?`${r1(x*3.6)}km/h`:`${fmtPace(per/x)}/${sp==='swim'?'100m':'km'}`;
-    q=s.au?'다음 인터벌은 같은 구성으로 한 번 더 해 보세요. 반복마다 랩 버튼을 누르면 반복별로 보고 다음 목표를 잡아 드려요.':s.odd?(s.drop!=null&&s.drop<15&&!s.flt&&(s.len<REP_SHORT||!(s.h1<(R.vt||vtHr()).vt2))?'다음 인터벌은 같은 구성에 쉬는 시간만 조금 늘려 한 번 더 해 보세요. 쉴 때 심박이 더 내려오면 그때 반복을 1회만 늘리세요.':'다음 인터벌은 같은 구성으로 한 번 더 해 보고, 끝까지 여유가 있으면 반복을 1회만 늘리세요.'):s.cv>6&&fade<4?`다음 인터벌은 모든 반복을 이번 평균(${pf(m)})에 맞춰 보세요. 고르게 되면 그때 반복을 1회 늘리거나 1% 빠르게 해 보세요.`:fade<4&&s.drop!=null&&s.drop<15&&!s.flt&&(s.len<REP_SHORT||!(s.h1<(R.vt||vtHr()).vt2))?`다음 인터벌은 속도(${pf(m)})와 반복 수를 그대로 두고 쉬는 시간만 조금 늘려 보세요. 쉴 때 심박이 더 내려오면 그때 반복을 1회 늘리세요.`:fade>=4?`다음 인터벌은 ${pf(m*0.98)}로 시작해 보세요 — 이번 평균(${pf(m)})보다 2% 느리게 출발해 마지막 반복까지 같은 속도로 가 보세요. 그래도 처지면 쉬는 시간을 늘리는 게 먼저예요.`:R.rpe>=9?`다음 인터벌은 속도(${pf(m)})와 반복 수를 그대로 두고 한 번 더 해 보세요 — 이번에 ${jo('RPE '+R.rpe,'으로','로')} 아주 힘들었어요. 같은 운동이 덜 힘들어지면 그때 반복을 1회 늘리세요.`:s.flt?`다음 인터벌은 속도(${pf(m)})와 반복 수를 그대로 두고 같은 구성으로 한 번 더 해 보세요 — 쉬는 구간도 빠르게 달린 인터벌이라, 끝까지 고르게 되는지부터 보세요.`:`다음 인터벌은 반복을 1회 늘리거나 목표를 ${pf(m*1.01)}로(이번 평균 ${pf(m)}보다 1% 빠르게) 잡아 보세요 — 한 번에 하나만 바꾸세요.`}}catch(e){}
-  if(/^(?:다음 인터벌은 반복을 1회 늘리거나.*)?$/.test(q)&&(a.sport==='run'||a.sport==='tri')&&daysAgo(a.date)<=14)try{const p=runSpike(),c=p&&(p.rec||p.cur);if(c&&(Date.now()-c.s.t)/36e5<=72)q='다음 인터벌은 반복 수와 속도를 더 올리지 말고 이번과 같게 하세요 — 러닝 거리를 갑자기 늘린 지 사흘이 안 됐어요(앱 기준).'}catch(e){} /* 바로 아래 ‘며칠은 그보다 짧게 달리고’와 부딪히지 않게 */
+    q=s.au?'다음 인터벌은 같은 구성으로 한 번 더 해 보세요. 반복마다 랩 버튼을 누르면 반복별로 보고 다음 목표를 잡아 드려요.':s.odd?(s.drop!=null&&s.drop<15&&!s.flt&&(s.len<REP_SHORT||!(s.h1<(R.vt||vtHr()).vt2))?'다음 인터벌은 같은 구성에 쉬는 시간만 조금 늘려 한 번 더 해 보세요. 쉴 때 심박이 더 내려오면 그때 반복을 1회만 늘리세요.':'다음 인터벌은 같은 구성으로 한 번 더 해 보고, 끝까지 여유가 있으면 반복을 1회만 늘리세요.'):s.cv>6&&fade<4?`다음 인터벌은 모든 반복을 이번 평균(${pf(m)})에 맞춰 보세요. 고르게 되면 그때 반복을 1회 늘리거나 1% 빠르게 해 보세요.`:fade<4&&s.drop!=null&&s.drop<15&&!s.flt&&(s.len<REP_SHORT||!(s.h1<(R.vt||vtHr()).vt2))?`다음 인터벌은 속도(${pf(m)})와 반복 수를 그대로 두고 쉬는 시간만 조금 늘려 보세요. 쉴 때 심박이 더 내려오면 그때 반복을 1회 늘리세요.`:fade>=4?`다음 인터벌은 ${pf(m*0.98)}로 시작해 보세요 — 이번 평균(${pf(m)})보다 2% 느리게 출발해 마지막 반복까지 같은 속도로 가 보세요. 그래도 처지면 쉬는 시간을 늘리는 게 먼저예요.`:R.rpe>=9?`다음 인터벌은 속도(${pf(m)})와 반복 수를 그대로 두고 한 번 더 해 보세요 — 이번에 ${jo('RPE '+R.rpe,'으로','로')} 아주 힘들었어요. 같은 운동이 덜 힘들어지면 그때 반복을 1회 늘리세요.`:s.flt?`다음 인터벌은 속도(${pf(m)})와 반복 수를 그대로 두고 같은 구성으로 한 번 더 해 보세요 — 쉬는 구간도 빠르게 달린 인터벌이라, 끝까지 고르게 되는지부터 보세요.`:s.few?'':`다음 인터벌은 반복을 1회 늘리거나 목표를 ${pf(m*1.01)}로(이번 평균 ${pf(m)}보다 1% 빠르게) 잡아 보세요 — 한 번에 하나만 바꾸세요.`}}catch(e){}
+  if(/^$|반복을 1회/.test(q)&&(a.sport==='run'||a.sport==='tri')&&daysAgo(a.date)<=14)try{const p=runSpike(),c=p&&(p.rec||p.cur);if(c&&(Date.now()-c.s.t)/36e5<=72)q=/^(?:다음 인터벌은 (?:반복을 1회 늘리거나|같은 구성으로 한 번 더 해 보고,).*)?$/.test(q)?'다음 인터벌은 반복 수와 속도를 더 올리지 말고 이번과 같게 하세요 — 러닝 거리를 갑자기 늘린 지 사흘이 안 됐어요(앱 기준).':q.replace(/ [^.]*그때 반복을 1회[^.]*\.$/,'')}catch(e){} /* 반복 길이가 서로 다른 인터벌의 ‘여유가 있으면 반복을 1회만 늘리세요’도 같은 말로 바꾸고, ‘…그때 반복을 1회 늘리세요’로 끝나는 말은 그 끝 문장만 떼요(CK03-001) */ /* 바로 아래 ‘며칠은 그보다 짧게 달리고’와 부딪히지 않게 */
   out.push(q||'이번 반복이 고르게 끝났다면 다음 인터벌에서는 반복을 1회 늘리거나 목표 '+(a.sport==='bike'?'속도나 파워를':'페이스를')+' 1~2% 올려 보세요. 끝으로 갈수록 느려졌다면 쉬는 시간을 늘리는 게 먼저예요.')}
  if(W.k==='long'&&!(W.auto&&!W.man&&W.auto.src==='sport'&&R.dur<5100))out.push(`장거리 다음 날은 쉬거나 30분 안쪽의 ${jo(wtN('recovery',a.sport),'이','가')} 좋아요.`);
  let jump=false; /* 거리가 갑자기 는 뒤 72시간은 피로 카드·오늘의 권장도 쉬운 날로 봐요. ‘내일 강도 훈련을 넣을 수 있어요’가 같이 나오지 않게 해요 */
@@ -3215,7 +3217,7 @@ const PS_K=[
  ['bp','light',/고혈압(?!\s*가족력)|혈압\s*약|혈압이?\s*(?:많이\s*|너무\s*|좀\s*|조금\s*)?(?:높|올랐|올라)/],
  ['sugar','light',/당뇨(?!\s*(?:전\s*단계|식단|가족력))|인슐린(?!\s*(?:저항|감수|민감))/],
  ['preg','light',/임신(?!\s*(?:준비|계획|테스트|가능|전|시도))|임산부(?!석|\s*(?:배려|좌석))|만삭|입덧|출산\s*(?:예정|앞)|(?:산후\s*조리원?|조리원)\s*(?:[을를은도에]\s*)?(?:예약|알아|신청|계약|상담|투어|구경|답사|견학|등록|비교|고르|고민|찾아|정했|정하|추천|방문\s*예정)(?![^.!?\n]*(?:입소|퇴소|입실|퇴실|지내|연장|생활|들어왔|들어와|들어갔|옮겼|옮겨|(?:곳|데|여기|조리원)(?:으로|로|에)\s*(?:왔|와\s*있|있)))/],
- ['post','light',/(?:^|[^가-힣]|첫|둘째|셋째|자연)출산(?!\s*(?:준비|휴가|율|업))|제왕\s*절개|(?:^|[^가-힣])산후(?!\s*조리원?\s*(?:[을를은도에]\s*)?(?:예약|알아|신청|계약|상담|투어|구경|답사|견학|등록|비교|고르|고민|찾아|정했|정하|추천|방문\s*예정)(?![^.!?\n]*(?:입소|퇴소|입실|퇴실|지내|연장|생활|들어왔|들어와|들어갔|옮겼|옮겨|(?:곳|데|여기|조리원)(?:으로|로|에)\s*(?:왔|와\s*있|있))))|(?<![0-9０-９몇십여]\s{0,2})(?<!(?:^|\s|십|백)[일이삼사오육칠팔구]\s{0,2})분만|유산했|유산\s*(?:후|수술)|계류\s*유산|(?:아기|애기?|아이)\s*낳/],
+ ['post','light',/(?:^|[^가-힣]|첫|둘째|셋째|자연)출산(?!\s*(?:준비|휴가|율|업|예정|가방|교실|용품))(?<!(?:제품|신작|작품|앨범)\s?출산)|제왕\s*절개(?!\s*(?:[를을은는로]\s*)?(?:예약|예정|날짜|일정|하기로))|(?:^|[^가-힣])산후(?!\s*조리원?\s*(?:[을를은도에]\s*)?(?:예약|알아|신청|계약|상담|투어|구경|답사|견학|등록|비교|고르|고민|찾아|정했|정하|추천|방문\s*예정)(?![^.!?\n]*(?:입소|퇴소|입실|퇴실|지내|연장|생활|들어왔|들어와|들어갔|옮겼|옮겨|(?:곳|데|여기|조리원)(?:으로|로|에)\s*(?:왔|와\s*있|있))))|(?<![0-9０-９몇십여]\s{0,2})(?<!(?:^|\s|십|백)[일이삼사오육칠팔구]\s{0,2})분만|유산했|유산\s*(?:후|수술)|계류\s*유산|(?:아기|애기?|아이)\s*낳/],
  ['amen','light',/생리[^.,!?\n]{0,4}?(?:[2-9]|\d{2}|두|세|네|석|넉|서너|몇)\s*(?:달|개월)[^.,!?\n]{0,4}?(?:없|안|끊|못)|(?:[2-9]|두|세|석|몇)\s*(?:달|개월)[^.,!?\n]{0,6}?생리[^.,!?\n]{0,4}?(?:없|안|끊|못)|무생리|생리[를는]?\s*안\s*(?:한|하)[^.,!?\n]{0,6}?(?:[2-9]|두|세|네|석|넉)\s*(?:달|개월)|무월경|생리가?\s*(?:끊|멈췄|멈춤)/],
  ['eat','light',/[1-7]\d{2}\s*(?:칼로리|kcal|킬로칼로리)\s*(?:만|밖에|씩|이하|미만|로)[^.,!?\n]{0,6}?(?:먹|섭취|버티|제한|살)|굶[^.,!?\n]{0,8}?(?:살|체중|빼|감량|다이어트)|(?:살|체중|빼|감량|다이어트)[^.,!?\n]{0,10}?굶/],
  ['epi','light',/간질\s*(?:약|병|환자|발작|이\s*있|있|을\s*앓)|뇌전증|경련\s*발작/],
@@ -3269,7 +3271,7 @@ function psCond(t,only){let soft=null; /* only: 이 상태(k)만 찾기 */
   if(bs&&+bs[1]>=200&&!soft)soft=mk('sugar','light',bs[0]);
   for(const [k,lv,re] of PS_K){const m=re.exec(sen);if(!m||(/^p(?:reg|ost)$/.test(k)?PS_K_NO2:PS_K_NO).test(sen.slice(m.index+m[0].length)))continue;
    /* 몇 해 전 출산(일곱 달부터)과 세 해가 넘은 병 이야기는 지금 상태로 보지 않아요 */
-   if(re===KID_K&&MB_WHO.test(sen)||k==='post'&&MB_WB.test(sen))continue;if(k==='post'&&psOldBirth(sen)||k==='dis'&&psAgo(sen,3)&&!/항암|치료\s*(?:중|받고)|재발|전이|투병|말기|콩팥|신장|이식|투석/.test(sen))continue;
+   if((re===KID_K||k==='dis'&&/투석|신부전|콩팥|신장/.test(m[0]))&&MB_WHO.test(sen)||k==='post'&&MB_WB.test(sen))continue;if(k==='post'&&psOldBirth(sen)||k==='dis'&&psAgo(sen,3)&&!/항암|치료\s*(?:중|받고)|재발|전이|투병|말기|콩팥|신장|이식|투석/.test(sen))continue;
    if(k==='booze'&&/안\s*(?:마|먹)|무알|취소|참았|않/.test(sen))continue;if(k==='sleep'&&/낮잠|쪽잠/.test(sen))continue;if(k==='tired'&&/잤|잠들|자버|뻗/.test(sen))continue;
    if(lv==='rest'&&!(k==='heart'&&PS_AGO.test(sen)))return mk(k,lv,m[0]);if(!soft)soft=mk(k,'light',m[0])}}
  return soft}
@@ -3634,50 +3636,64 @@ const MB_P='(?:(?:시|외|친)?(?:엄마|아빠|어머님?|아버님?|어머니|
  MB_FRO=/(?:작년|예전|옛날|어릴|어렸|(?:\d{1,2}|몇|한|두|세|네)\s*(?:년|개월)\s*전)[^.!?\n]{0,24}?(?:골절|깁스|부러|금이?\s*[간갔])[^.!?\n]*?(?:[었았했갔]|던|적)/,mbOld=x=>MB_OLD.test(x.replace(/(?:작년|예전|옛날|어릴\s*때|(?:\d{1,2}|몇|한|두|세|네)\s*(?:년|달|개월)\s*전)(?:에|부터)?\s*[^.!?\n]{0,12}?(?:다[쳤친]|수술|시술|아[팠프파픈]|부상|삐|접질|부러|골절)[가-힣]*/,' ')),
  MB_DOC=/의사(?!소통|결정)|주치의|병원|(?:정형외|재활의학|신경외|흉부외|통증의학|응급의학|심장내|순환기내|호흡기내|류마티스내|산부인|이비인후|소아|피부|신경|(?<![가-힣])[내외안치])과(?=에|의|는|도|\s|$)|한의원|한의사|물리\s*치료|도수\s*치료|치료사|전문의|원장|응급실|진료|진찰|검진|검사\s*(?:에서|결과)/,
  MB_DOC2=/선생님|교수님|쌤|샘이/,MB_X='(?:운동|달리기|러닝|런닝|조깅|마라톤|훈련|인터벌|등산|대회|(?:뛰|달리)는\\s*(?:것|거|건|게|운동))',
- MB_ADV='(?:(?:절대로?|당분간|아직은?|이제|일단|좀|잠시|잠깐|며칠|한동안|무리한|격한|심한|강한|센|이번|다음|한|두|세|석|넉|네|삼|사|오|육|[가-힣\\d~]*(?:일|주|주일|달|개월|동안|동안은|간|간은|까지|까지는|정도|정도는|은|는))\\s*){0,4}',
- MB_RUN=new RegExp('(?:뛰|달리|걷|(?:운동|훈련|러닝|런닝|조깅|달리기|마라톤|인터벌|전력\\s*질주|고강도|등산|수영|무리)(?:은|는|을|를|도)?\\s*'+MB_ADV+'하|(?:대회|마라톤|시합|레이스|경기)(?:에|엔|에는|는|은|를|을)?\\s*'+MB_ADV+'(?:나가|뛰|출전하|참가하))(?:지|질)\\s*(?:는|를|도|은|좀)?\\s*(?:말(?!고\\s*(?:계속|꾸준))|마[시라래세])|'+MB_X+'\\s*(?:은|는|을|를|도|이|가)?\\s*'+MB_ADV+'(?:금지|중단|중지|그만|멈추|멈춰|쉬라|쉬래|쉬랬|쉬재|쉬자[고네]|쉬어야|쉬셔야|쉬시라|안\\s*[된돼됩]|자제|삼가|피하[라래]|미루[라래]|접으[라래]|끊으[라래])|(?:뛰|달리|운동하|훈련하|무리하)면\\s*'+MB_ADV+'(?:안\\s*[된돼됩]|큰일)|'+MB_X+'\\s*(?:은|는)?\\s*(?:\\d{1,2}|한|두|세|석|네|넉|삼|사|육)\\s*(?:주일?|달|개월|일)\\s*(?:뒤|후|지나|있다)(?:에|부터|서)?'),
+ MB_ADV='(?:(?:절대로?|당분간|아직은?|이제|일단|좀|진료|외래|잠시|잠깐|며칠|한동안|무리한|격한|심한|강한|센|이번|다음|한|두|세|석|넉|네|삼|사|오|육|[가-힣\\d~]*(?:일|주|주일|달|개월|동안|동안은|간|간은|까지|까지는|정도|정도는|은|는))\\s*){0,4}',
+ MB_RUN=new RegExp('(?:뛰|달리|걷|(?:운동|훈련|러닝|런닝|조깅|달리기|마라톤|인터벌|전력\\s*질주|고강도|등산|수영|무리)(?:은|는|을|를|도)?\\s*'+MB_ADV+'하|(?:대회|마라톤|시합|레이스|경기)(?:에|엔|에는|는|은|를|을)?\\s*'+MB_ADV+'(?:나가|뛰|출전하|참가하))(?:지|질)\\s*(?:는|를|도|은|좀)?\\s*(?:말(?!고\\s*(?:계속|꾸준))|마[시라래세])|'+MB_X+'\\s*(?:은|는|을|를|도|이|가)?\\s*'+MB_ADV+'(?:금지|중단|중지|그만|멈추|멈춰|쉬라|쉬래|쉬랬|쉬재|쉬자[고네]|쉬어야|쉬셔야|쉬시라|안\\s*[된돼됩]|자제|삼가|피하[라래]|미루[라래]|접으[라래]|끊으[라래]|이르(?:대|답니다|다네|다[고구]\\s*(?:하|했|그러)))|(?:뛰|달리|운동하|훈련하|무리하)면\\s*'+MB_ADV+'(?:안\\s*[된돼됩]|큰일)|'+MB_X+'\\s*(?:은|는)?\\s*(?:\\d{1,2}|한|두|세|석|네|넉|삼|사|육)\\s*(?:주일?|달|개월|일)\\s*(?:뒤|후|지나|있다)(?:에|부터|서)?'),
  MB_REST=/(?<!숨[을도은]?\s*(?:[가-힣]{1,4}\s+){0,2}|들이|들어|내|몰아)(?:쉬라[고는네니]|쉬래|쉬랬|쉬재|쉬자[고네]|쉬시[라래]|쉬도록|쉬[어셔]야\s*(?:한대|한다|된대|된다|돼|할\s*(?:것|거)\s*같대)|쉬는\s*(?:게|것이|편이)\s*(?:좋대|좋다|낫대|낫다))|절대\s*안정|안정[을]?\s*(?:취하|하)[라래]/,
  MB_NEG=/쉬지\s*(?:는\s*)?(?:말|않|마)|(?:멈추|중단하|그만두|그만하|포기하|미루)지\s*(?:는\s*)?(?:말|마|않)|(?:말라|쉬라|금지라|안\s*된다|멈추라|중단하라|그만하라)(?:고|는|던|란)?\s*(?:말(?:씀)?(?:은|도|이)?\s*|소리는?\s*|얘기는?\s*|하지는?\s*|까지는?\s*|건\s*|것은?\s*)?(?:안|않|없|아니)|금지[가는도]?\s*[^.!?\n]{0,6}?(?:풀|해제|아니|아님|끝)/,
  MB_OKP=/(?:뛰어|달려|운동해|시작해|해)도\s*(?:된[다대]|돼[도요]|좋[다대]|괜찮)|천천히\s*(?:뛰|달리|시작)|(?:뛰|달리|시작하)래/,
  MB_FR=/골절|(?:^|[^가-힣])(?:반|통|석고)?\s*깁스|뼈[가도]?\s*나[갔간]|(?:뼈|가락|발등|발목|손목|정강이|쇄골|갈비|무릎|팔|다리|척추|엑스레이[^.!?\n]{0,12}?|의사[^.!?\n]{0,12}?|병원[^.!?\n]{0,12}?)[가-힣]{0,3}\s*(?:실금|금(?:이|도)?\s*(?:갔|간|가서))|실금[이도]?\s*[갔간](?=[^.!?\n]*(?:뼈|가락|발|손|팔|다리|무릎|갈비))|(?:뼈|팔|다리|발목|손목|[발손]가락|갈비|쇄골|정강이|코뼈|어깨|골반)[^.,!?\n]{0,4}?부러[졌진져]/,
- MB_FRN=/골절(?:은|이|도)?\s*(?:[^.!?\n]{0,8}?(?:아니|아닌|아녔|없|안\s)|예방|보험|걱정|조심|위험|주의|방지)|금(?:은|이|도)?\s*안\s|안\s*(?:갔|부러)|이상\s*없|괜찮|깁스[를도]?\s*(?:풀|푼|뺐|뺀|뗐|뗀|제거|안\s)|나[았아은]|붙었|부러질|줄\s*알|뻔|깁스(?:한|했던)\s*(?:사람|친구|분|환자)|골절\s*(?:관련|영상|기사|뉴스|책|환자|이야기|얘기)/,
- MB_TH=/절박\s*유산|습관성\s*유산|유산\s*(?:위험|가능성|징후|증상|방지|끼|기(?=[가도는]|\s|$)|(?:될|할)\s*(?:수|까|지도))|조산\s*(?:위험|가능성|징후|증상|방지|끼|기(?=[가도는]|\s|$)|(?:될|할)\s*(?:수|까|지도))|조기\s*진통|전치\s*태반|태반\s*(?:조기\s*박리|[이가]?\s*(?:많이\s*|좀\s*|조금\s*|너무\s*)?(?:낮|내려|아래))|경부[^.,!?\n]{0,14}?(?:짧|무력|열[렸려]|벌어)|자궁[이]?\s*(?:자꾸\s*|자주\s*|계속\s*)?(?:수축|열[렸려])|(?:아기집|자궁|태반|융모막)[^.,!?\n]{0,12}?(?:피\s*고임|혈종)/,
+ MB_FRN=/골절(?:은|이|도)?\s*(?:[^.!?\n]{0,8}?(?:아니|아닌|아녔|없|안\s)|예방|보험|걱정|조심|위험|주의|방지)|금(?:은|이|도)?\s*안\s|안\s*(?:갔|부러)|이상\s*없|괜찮|깁스[를도는은]?\s*(?:풀|푼|뺐|뺀|뗐|뗀|제거|안\s)|나[았아은]|붙었|부러질|줄\s*알|뻔|깁스(?:한|했던)\s*(?:사람|친구|분|환자)|골절\s*(?:관련|영상|기사|뉴스|책|환자|이야기|얘기)/,
+ /* [큰부상·수술입원] 힘줄·인대·근육·연골판이 끊어짐·찢어짐·파열, 탈구, 수술·입원·퇴원을 한 내 이야기 → 뼈를 다친 말과 같은 갈래로 이어 봐요(f:2, 30일 — 앱 기준).
+    ‘~것 같아요·~은 아니래요·~면’(MB_BGT·MB_BGS), 한 달 넘은 옛일(MB_BGO), ‘손흥민이 수술했대요’(MB_BGW), 앞일(예정·다음 달)은 읽지 않아요. ‘수술 예정·수술 날짜·수술해야’는 처음부터 맞지 않아요 */
+ MB_BG1=/(?:아킬레스건?|인대|힘줄|회전근개?|연골판?|반월판|햄스트링|근육|디스크|추간판)[이가은는도]?\s*(?:(?:완전히|부분적으로|부분|일부|다|또|다시|좀|살짝|조금|반쯤|거의|심하게|결국)\s*){0,2}(?:끊어[졌진]|끊[겼긴]|찢어[졌진]|찢[겼긴]|터[졌진]|파열)|(?:인대|아킬레스건?)[가이도]?\s*(?:완전히\s*)?나[갔간]|(?<!(?:관|타이어|튜브|배터리|풍선|호스|댐|둑|밸브|탱크|보일러|수도|파이프|바퀴)[이가은는도]?\s*)파열(?!음)|탈구|(?:어깨|팔꿈치|팔|무릎뼈|슬개골|손가락|턱|고관절)[이가도]?\s*(?:또\s*|다시\s*)?빠[졌진]/,
+ MB_BG2=/수술(?:을|를|이|은|도)?\s*(?:(?:잘|무사히)\s*됐(?!으면|더라면|다면)|(?:잘\s*|무사히\s*)?(?:했(?!으면|더라면|다면)|받았(?!으면|더라면|다면)|받은(?!\s*(?:사람|분|친구|환자|선수|지인))|받고(?!\s*싶)|마쳤|끝났|끝내|한\s*지|하고\s*(?:왔|나서|나니|났|퇴원|집|회복|쉬)))|수술\s*(?:후|뒤)(?![기보로]|유증|\s*(?:첫|처음|복귀|환자|관리|간호))|수술\s*(?:부위|자리)|(?:심장|부정맥|혈관|척추|디스크|관절)[^.,!?\n]{0,6}?시술\s*(?:을\s*|를\s*)?(?:했(?!으면)|받았(?!으면)|받은|받고(?!\s*싶)|하고\s*(?:왔|나서))|입원(?:했(?!으면|더라면|다면)|해\s*있|해서|\s*중|\s*[가-힣\d]{1,4}\s?[가-힣]{0,3}째|\s*\d{1,3}\s?(?:일|주|달|개월)\s?차|하고\s*있|한\s*지|\s*치료\s*(?:를\s*)?(?:받[았고는]|중|했))|퇴원(?:했(?!으면|더라면|다면)|하고|해서|한\s*지|\s*(?:예정|수속))|중환자실(?:에|에서)\s*(?:있[다었어]|나왔|누워|입원)/,
+ MB_BGT=/^(?:[가-힣]{0,2}\s?(?:(?:것|거)\s?같|듯|느낌|줄\s?알|같[아은다대]|적[이도은]?\s?(?:있|없))|[가-힣]{0,1}\s?(?:의심|위험|예방|보험|걱정|가능성|조심|관련|영상|기사|뉴스|책|환자|이야기|얘기|후기|사례|증상|원인|치료법|병력|경험|이력)|에\s?대해|나\s?(?:봐|했|싶|요$)|는지|을지|을까|을\s?수|인지|일까|일\s?수|일지|인\s?(?:것|거|듯|줄)|될까|될지|될\s?(?:수|뻔|것|거)|됐(?:을|나|는지|다면|으면|더라면)|되면|하면|(?:이|으|다)?면(?:\s|$)|은\s|는\s|이란|란\s|[이가은는도]?\s?(?:아니|아닌|아님|아녔|없|안\s))/,MB_BGS=/것\s?같|거\s?같|듯|을까|는지|을지|나\s?봐|의심|느낌|줄\s?알|처럼/,
+ MB_BGO=/작년|재작년|지난해|예전|옛날|(?:오래|한참|꽤)\s*(?:전|됐|된|되|지났)|어릴|어렸|학생\s*때|군대|그때|당시|적[이도은]?\s*있|(?:\d{1,2}|몇|한|두|세|석|네|넉|일|이|삼|사|오|육|반|여러)\s*(?:년|달|개월)\s*(?:이|쯤|정도|가량|이나|도|은)?\s*(?:전|됐|된|되[었어가]|지났|지난|넘|다\s*돼|만에)|(?:[5-9]|[1-9]\d)\s*주\s*(?:일\s*)?(?:쯤|정도|이)?\s*(?:전|됐|된|지났|넘)/,
+ MB_BGW=/(?:^|\s)(?!제가|내가|저희가|본인이|오늘이|이번이|어제가|지금이|그게|이게|결과가)[가-힣]{2,}(?:이|(?<!다)가|께서)\s+(?:(?:어제|오늘|그제|드디어|결국|갑자기|지난주에|이번에|또|방금|막)\s+)?(?:수술|입원|퇴원)(?:했|받았|하셨|하신)/,
+ mbBig=x=>{let q=MB_BG1.exec(x);if(q){const t=x.slice(q.index+q[0].length);if(MB_BGT.test(t)||MB_BGS.test(t.slice(0,9))||/습관성\s*$/.test(x.slice(0,q.index)))q=null}
+  if(!q){q=MB_BG2.exec(x);if(q&&(MB_BGW.test(x)||!/^퇴원/.test(q[0])&&/다음\s*(?:주|달)|내일|모레|내년|예정|앞두/.test(x.slice(0,q.index))))q=null}
+  return q&&!MB_BGO.test(x)&&!(/했었/.test(x)&&!/어제|그제|그저께|엊그제|오늘|지난\s*주|저번\s*주|이번\s*주|며칠/.test(x))?q:null},
+ MB_TH=/절박\s*유산|습관성\s*유산|유산\s*(?:위험|가능성|징후|조짐|증상|방지|끼|기(?=[가도는]|\s|$)|(?:될|할)\s*(?:수|까|지도))|조산\s*(?:위험|가능성|징후|증상|방지|끼|기(?=[가도는]|\s|$)|(?:될|할)\s*(?:수|까|지도))|조기\s*진통|전치\s*태반|태반\s*(?:조기\s*박리|[이가]?\s*(?:많이\s*|좀\s*|조금\s*|너무\s*)?(?:낮|내려|아래))|경부[^.,!?\n]{0,14}?(?:짧|무력|열[렸려]|벌어)|자궁[이]?\s*(?:자꾸\s*|자주\s*|계속\s*)?(?:수축|열[렸려])|(?:아기집|자궁|태반|융모막)[^.,!?\n]{0,12}?(?:피\s*고임|혈종)/,
  /* 남이 낳은 이야기(‘언니가 아기 낳았어요’)는 내 출산이 아니에요 */
  MB_WB=new RegExp('(?:^|[\\s,(])'+MB_P+'(?:들)?(?:이|가|은|는|네|네가|도|께서)\\s+[^.,!?\\n]{0,16}?(?:낳|출산|유산|순산|제왕|분만)'),
  MB_THN=/아니|아닌|아님|아닙|없(?!이)|정상|괜찮(?!을까|을지|은지)|벗어났|지나갔|사라졌|멈췄|가라앉|해소|무사히\s*낳|첫째\s*때|둘째\s*때|지난\s*임신|저번\s*임신|(?:첫|둘|셋)째\s*(?:임신|가졌을)\s*때|생리/,
  MB_N={'하루':1,'이틀':2,'사흘':3,'나흘':4,'닷새':5,'엿새':6,'열흘':10,'보름':15,'반년':90},MB_K={'한':1,'두':2,'세':3,'석':3,'네':4,'넉':4,'다섯':5,'여섯':6,'일곱':7,'여덟':8,'아홉':9,'열':10,'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'칠':7,'팔':8,'구':9,'십':10,'한두':2,'두세':3,'서너':4,'두어':3};
 /* 적힌 기간(3일·2주·한 달·2~3주는 긴 쪽). ‘수술한 지 2주 됐는데·3주 전에’는 기간이 아니에요. 0: 적힌 기간 없음 */
-const mbDays=s=>{let d=0;for(const m of String(s).matchAll(/(?<![가-힣\d])(?:(?:\d{1,2}\s*[~∼-]\s*)?(\d{1,2}|한두|두세|서너|두어|다섯|여섯|일곱|여덟|아홉|[한두세석네넉열일이삼사오육칠팔구십])\s*(주일|주|개월|달|일(?![가-힣]*\s*(?:부터|날)))|(하루|이틀|사흘|나흘|닷새|엿새|열흘|보름|반년))(?!\s*(?:전|째|차|됐|된|되|지났|지나서|만에|마다|이?\s*(?:됐|지났)))/g)){const n=m[3]?MB_N[m[3]]:(+m[1]||MB_K[m[1]]||0)*({'주일':7,'주':7,'개월':30,'달':30}[m[2]]||1);d=Math.max(d,n)}return Math.min(90,d)};
+const mbDays=s=>{let d=0;for(const m of String(s).matchAll(/(?<![가-힣\d])(?:(?:\d{1,2}\s*[~∼-]\s*)?(\d{1,3}|한두|두세|서너|두어|다섯|여섯|일곱|여덟|아홉|[한두세석네넉열일이삼사오육칠팔구십])\s*(주일|주|개월|달|년(?=간|\s*(?:은\s|동안|쉬|휴식|안정|금지))|일(?![가-힣]*\s*(?:부터|날)))|(하루|이틀|사흘|나흘|닷새|엿새|열흘|보름|반년))(?!\s*(?:전|째|차|됐|된|되|지났|지나서|만에|마다|이?\s*(?:됐|지났)))/g)){const n=m[3]?MB_N[m[3]]:(+m[1]||MB_K[m[1]]||0)*({'주일':7,'주':7,'개월':30,'달':30,'년':365}[m[2]]||1);d=Math.max(d,n)}return Math.min(90,d)};
 const mbSen=m=>String(m||'').replace(/\[AI 코치[^\n]*/g,' ').replace(/(\d)\.(\d)/g,'$1점$2').split(/[.!?\n]+/).map(x=>x.replace(/[ㅋㅎㅠㅜ~^;,()'"‘’“”]/g,' ').replace(/\s+/g,' ').trim());
 /* → {w 적은 말, d 날수(0: 안 적음), u 'mon' 이번 달까지 · [월,일]까지, f 뼈를 다친 말인지} */
-const docBan=m=>{m=String(m||'');if(!/말|마[시라래세]|금지|중단|중지|그만|멈|쉬|안\s*[된돼됩]|자제|삼가|피하|미루|접으|끊으|안정|뒤|후|골절|깁스|금|부러|나[갔간]/.test(m)||m.length>4000)return null;const L=mbSen(m);let fr=null;
+const docBan=m=>{m=String(m||'');if(!/말|마[시라래세]|금지|중단|중지|그만|멈|쉬|안\s*[된돼됩]|자제|삼가|피하|미루|접으|끊으|안정|뒤|후|골절|깁스|금|부러|나[갔간]|끊|찢|파열|탈구|빠[졌진]|터[졌진]|수술|시술|입원|퇴원|중환자|휴식|이르/.test(m)||m.length>4000)return null;const L=mbSen(m);let fr=null;
  for(let i=0;i<L.length;i++){const x=L[i];if(!x||MB_WHO.test(x)||MB_STO.test(x))continue;
   if(!fr&&!MB_FRN.test(x)&&!MB_FRO.test(x)){const q=MB_FR.exec(x);if(q)fr={w:(q[0]+/^[가-힣]*/.exec(x.slice(q.index+q[0].length))[0]).trim().slice(0,22),f:1}}
+  if(!fr){const q=mbBig(x);if(q)fr={w:(/(?:(?:^|\s)[가-힣]{1,6}\s)?[가-힣]*$/.exec(x.slice(0,q.index))[0]+q[0]+/^[가-힣]*/.exec(x.slice(q.index+q[0].length))[0]).trim().slice(0,22),f:2}}
   const has=MB_DOC.test(x),up=!has&&i>0&&MB_DOC.test(L[i-1])&&!MB_WHO.test(L[i-1])&&/[라다]고|대|래|재|라네|다네|하심|하셨|금지|중단|중지/.test(x);if(!(has||up||MB_DOC2.test(x)&&(MB_DOC.test(m)||/교수님/.test(x)))||MB_NEG.test(x)||mbOld(x))continue;
   const a=MB_RUN.exec(x),b=MB_REST.exec(x),q=a&&b?(a.index<=b.index?a:b):a||b;if(!q||MB_OKP.test(x)&&/^무리/.test(q[0])||!b&&MB_OKP.test(x)&&/이제|다시/.test(x)&&!/아직/.test(x))continue;
   const e=q.index+q[0].length,w=(x.slice(0,e)+/^[가-힣]*/.exec(x.slice(e))[0]).trim(),D=/(\d{1,2})월\s*(\d{1,2})일\s*까지/.exec(x),dd=mbDays(x)||(i+1<L.length&&/쉬|동안|기간|까지/.test(L[i+1])?mbDays(L[i+1]):0);
-  return {w:w.length>22?w.slice(-22).replace(/^\S*\s/,''):w,d:D?0:dd,u:D?[+D[1],+D[2]]:!dd&&/이번\s*달/.test(x)?'mon':0,f:fr?1:0}}
- if(fr){fr.d=mbDays(L.filter(x=>MB_FR.test(x)||/쉬|고정|안정|동안|깁스/.test(x)).join(' . '));fr.u=0}return fr};
+  return {w:w.length>22?w.slice(-22).replace(/^\S*\s/,''):w,d:D?0:dd,u:D?[+D[1],+D[2]]:!dd&&/이번\s*달/.test(x)?'mon':0,f:fr?fr.f:0}}
+ if(fr){fr.d=mbDays(L.filter(x=>fr.f>1?/쉬라|쉬래|쉬랬|쉬어야|쉬셔야|쉬도록|안정|고정|깁스|보조기|금지|말[라래]|마[라래세]/.test(x):MB_FR.test(x)||/쉬|고정|안정|동안|깁스/.test(x)).join(' . '));fr.u=0}return fr};
 /* 유산·조산 위험이 있다는 내 이야기 → 적은 말 */
 const pregThr=m=>{m=String(m||'');if(!/유산|조산|진통|태반|경부|자궁|아기집|융모막/.test(m)||S.sex==='m')return '';for(const x0 of mbSen(m)){const x=x0.replace(/유산(?:균|소|슬|지(?=\s|[를로에])|\s*(?:상속|문제|분쟁|등재|목록|답사))[가-힣]*|(?:문화|세계|무형|기록|자연)\s*유산[가-힣]*(?=\s*(?:답사|탐방|보호|지정|등재|센터|공연|구경|투어)|$)/g,' '),q=MB_TH.exec(x);if(!q||MB_WHO2.test(x)||mbOld(x)||MB_STO.test(x)||MB_THN.test(x.slice(0,q.index).slice(-14))&&/때|낳/.test(x)||MB_THN.test(x.slice(q.index+q[0].length)))continue;return (q[0]+/^[가-힣]*/.exec(x.slice(q.index+q[0].length))[0]).trim().slice(0,22)}return ''};
-const MB_T={doc:'의사가 운동을 쉬라고 하거나 막은 동안에는 쉬거나 편하게 걷기만 하세요. 다시 시작하는 때와 강도는 의사가 알려 준 대로 하세요.',
+const MB_T={surg:'크게 다쳤거나 수술·입원을 한 뒤에는 의사가 괜찮다고 할 때까지 쉬거나 편하게 걷기만 하세요. 걷기도, 다시 시작하는 때와 강도도 의사가 알려 준 대로 하세요.',doc:'의사가 운동을 쉬라고 하거나 막은 동안에는 쉬거나 편하게 걷기만 하세요. 다시 시작하는 때와 강도는 의사가 알려 준 대로 하세요.',
  frac:'뼈를 다쳤을 때는 의사가 괜찮다고 할 때까지 쉬거나 편하게 걷기만 하세요. 다리나 발을 다쳤으면 걷기도 의사가 알려 준 만큼만 하세요.',
  thr:'유산이나 조산 위험이 있다고 들은 동안은 운동을 쉬고, 어디까지 움직여도 되는지 산부인과에서 확인하세요. 피가 비치거나 배가 규칙적으로 아프거나 양수가 새는 것 같으면 바로 산부인과나 가까운 응급실에 연락하세요. 피가 많이 나거나 어지러우면 바로 119에 연락하세요.'};
 /* 위 셋을 다른 읽기와 한 길로: 더 급한 신호(red)와 병·저혈당처럼 따로 안내가 있는 ‘쉬기’는 그대로 두고, 나머지는 의사의 말이 이겨요 */
 const memoHard=(m,v)=>{if(v&&v.lv==='red')return v;const t=pregThr(m);if(t)return {lv:'rest',part:'',word:t,ill:true,k:'preg',thr:true};
  if(v&&v.k==='preg'&&v.lv==='light'&&S.sex!=='m'){const b=psBorn(m);if(b&&b.d<=60)return {lv:'light',part:'',word:b.w,ill:true,k:'post'}}
- if(v&&v.lv==='rest'&&v.k)return v;const b=docBan(m);if(!b||b.f&&v&&v.lv==='rest')return v;return {lv:'rest',part:'',word:b.w,ill:true,k:'sign',ban:b.f?'frac':'doc'}};
+ if(v&&v.lv==='rest'&&v.k)return v;const b=docBan(m);if(!b||b.f&&v&&v.lv==='rest'&&(b.f<2||v.urg||v.seen||v.ill))return v;return {lv:'rest',part:'',word:b.w,ill:true,k:'sign',ban:b.f>1?'surg':b.f?'frac':'doc'}};
 /* 의사의 금지나 뼈를 다친 상태가 오늘도 이어지는지: 끝나는 날이 가장 늦은 메모 → {p, i 며칠 전 메모, lim 며칠까지} */
 let MBH_C={k:'',v:null};
+/* [허락말] 의사의 금지·뼈 부상·큰 부상을 끝내는 허락은, 금지를 읽어 주는 말하는 이(정형외과·재활의학과·한의원·교수님·원장님·물리치료사 …)의 말과 ‘다 나았대요·완치래요’도 ‘의사가 괜찮대요’처럼 읽어요(말하는 이와 말꼴만 바꿔 같은 읽기에 넣어서, ‘걷기는 된대요·살살 하래요·물음·남의 허락’은 그대로 끝내지 않아요). 심장 질환·위험 신호·임신을 끝내는 읽기(okKind)는 그대로예요 */
+const mbOkM=m=>String(m||'').replace(/(?:^|(?<=[\s,.!?]))(?:(?:정형외과|재활의학과|신경외과|통증의학과|산부인과|내과|한의원|응급실)(?:에서는?|에선|\s*(?:의사|선생님|교수님|원장님)(?:이|가|께서))|(?:물리\s*치료사|도수\s*치료\s*선생님|한의사|전문의|교수님|원장님)(?:이|가|께서))(?=\s)/g,'의사가').replace(/(?:다\s*)?나았(?:대요?|다네요?|답니다)|완치(?:래요?|라네요?|랍니다)/g,'괜찮대요'),
+ mbOk=m=>{m=String(m||'');if(okKind(m)==='all')return psOkAll(m);const x=mbOkM(m);return x!==m&&okKind(x)==='all'?psOkAll(x):null};
 function docHold(){const t=hToday(),k=t+'|'+REC.length+'|'+sum(REC,r=>r?(r.updated||0)+String(r.memo||'').length:0);if(MBH_C.k===k)return MBH_C.v;let v=null;
- try{for(let i=0;i<=90;i++){const D=dayAdd(t,-i),r=recDay(D),m=r&&r.memo?String(r.memo):'';if(!m)continue;const o=okKind(m)==='all'&&psOkAll(m);if(o&&!docTest(o[0]))break;const b=docBan(m);if(!b)continue;let d=b.d||(b.f?30:7);
+ try{for(let i=0;i<=90;i++){const D=dayAdd(t,-i),r=recDay(D),m=r&&r.memo?String(r.memo):'';if(!m)continue;const o=mbOk(m);if(o&&!docTest(o[0]))break;const b=docBan(m);if(!b)continue;let d=b.d||(b.f?30:7);
   if(b.u){const y=+D.slice(0,4),e=b.u==='mon'?dayAdd((D.slice(5,7)==='12'?y+1+'-01':y+'-'+String(+D.slice(5,7)+1).padStart(2,'0'))+'-01',-1):(z=>z>=D?z:(y+1)+z.slice(4))(y+'-'+b.u.map(n=>String(n).padStart(2,'0')).join('-')),n=dayDiff(D,e);d=n>=0&&n<=90?(b.u==='mon'?Math.max(7,n):n):7}
-  if(i<=d&&(!v||d-i>v.lim-v.i)){const w=b.f?painRaw(m):null;v={p:{lv:'light',part:'',word:w&&w.lv==='rest'&&!w.k&&w.word||b.w,ill:true,k:'sign',ban:b.f?'frac':'doc'},i,lim:d,said:!!(b.d||b.u)}}}}catch(e){}
+  if(i<=d&&(!v||d-i>v.lim-v.i)){const w=b.f?painRaw(m):null;v={p:{lv:'light',part:'',word:w&&w.lv==='rest'&&!w.k&&w.word||b.w,ill:true,k:'sign',ban:b.f>1?'surg':b.f?'frac':'doc'},i,lim:d,said:!!(b.d||b.u)}}}}catch(e){}
  MBH_C={k,v};return v}
 const docTest=x=>/(?:심전도|초음파|엑스레이|피\s*검사|혈액|검사|검진|MRI|CT)[^.!?\n]{0,14}?(?:이상|정상)/i.test(x)&&!/의사|주치의|선생님|(?:해도|뛰어도|달려도|운동은?)\s*(?:된|돼|좋|괜찮)|허락/.test(x),
  holdEnd=q=>` 의사가 괜찮다고 하면 메모에 ‘의사가 괜찮대요’라고 적어 주세요(${q.said?`적어 주신 기간인 ${q.lim}일 동안`:`기간을 적지 않아 ${q.lim}일 동안`} 기억해요 — 앱 기준)`,
  /* 앞날(off일 뒤)에도 이어지는 의사의 금지·뼈 부상·유산 위험을 계획 시트에 붙이는 말 */
- holdNote=off=>{try{const g=pregState(),q=g&&g.p.thr?g:docWalk(off),p=q&&q.p;return p&&(p.thr||p.ban)?`지난 메모에 ${painSaid(p).replace('적어 주셨어요.','적으셨어요.')} ${MB_T[p.thr?'thr':p.ban]}`:''}catch(e){return ''}};
+ holdNote=off=>{try{const g=pregState(),q=g&&g.p.thr?g:docWalk(off),p=q&&q.p;return p&&(p.thr||p.ban)?`지난 메모에 ${painSaid(p).replace('적어 주셨어요.','적으셨어요.')} ${painAdvice0(p)}`:''}catch(e){return ''}};
 /* [허리다리] 허리가 아픈 사람(같은 메모나 사흘 안의 메모)의 다리 저림은 다리만 다친 것이 아닐 수 있어서 허리 안내를 써요(상체 운동을 풀어 주지 않아요). 다리 힘이 빠지거나 대소변이 이상하면 오늘 진료부터예요 */
 const BL_NV=/저[리려렸림릿립린]|찌릿|전기|감각|당[기겨긴김]/,BL_WK=/(?:다리|발|종아리|허벅지|하체)[^.,!?\n]{0,6}?힘[이도]?\s*(?:[가-힣]{1,3}\s*)?(?:빠|안|없|풀)|(?:대소변|소변|대변|오줌)[^.!?\n]{0,10}?(?:이상|못|안\s|새[고는요]|지[렸리려]|참기|둔|감각)/,BL_BK=/허리(?!띠|\s*(?:벨트|둘레|치수))|요통|요추|디스크/;
 const blBack=m=>{const p=m?painRaw(m):null;if(!p)return /요통/.test(noNeg(m||''))&&!MB_WHO.test(m)&&!/없|안\s|나았|사라/.test(m);return !p.k&&p.lv!=='red'&&(/허리|척추|꼬리뼈/.test(p.part||'')||BL_BK.test(p.word||'')||String(m).split(/[.!?\n]+/).some(x=>BL_BK.test(noNeg(x))&&/아[프파팠픈픔]|통증|요통|삐|디스크|저[리려림]|뻐근|찌릿|결[리려린]|쑤[시셔신]|욱신|시큰|당[기겨긴]/.test(noNeg(x))))},
@@ -3694,7 +3710,7 @@ const psStill=(m,p)=>String(m||'').replace(/\[AI 코치[^\n]*/g,' ').split(/[.!?
 function yStill(m){try{for(let i=1,n=0;i<=14&&n<3;i++){const y=recDay(dayAdd(hToday(),-i));if(!y||!y.memo){n++;continue}n=0;const p=backLeg(y,painScan(y.memo));if(p){if(p.k&&p.lv!=='red'||p.ban||!psStill(m,p)||okKind(String(m))==='all')return null;return Object.assign({},p,{yd:true,n:i},p.lv==='light'&&!p.ill&&!p.k&&YD_WALK.test(y.memo)?{wk:'walk'}:{})}if(!YS_RE.test(y.memo)&&!YS_MED.test(y.memo)&&!ysGen(y.memo))return null}}catch(e){}return null}
 /* [접질림] 많이 부은 접질림: 이틀·사흘째에도 나았다는 말이 없으면 ‘가볍게’까지만 권하고 어떤지 물어요(사흘은 acheNote 와 같은 앱 기준) */
 const SPR_A=/접질|접지[르른렀]|겹질|삐[었어끗긋]|삠|염좌|인대[^.!?\n]{0,4}(?:늘어|다[쳤침]|손상)|(?:발목|무릎|손목)[^.!?\n]{0,4}(?:돌아[갔감]|꺾[였임])/,SPR_B=/붓|부었|부어|부은|부음|부기|부종|퉁퉁|팅팅|멍들|심하게|심각/,SPR_N=/안\s*부(?:었|어|은|음|종)[가-힣]*|붓(?:지|진)[는도를은]?\s*(?:않|안)[가-힣]*|(?:붓기|부기|부종)[가는은도]?\s*(?:하나도\s*|거의\s*|전혀\s*)?(?:없|안|빠)[가-힣]*/g,SPR_C=/(?:발목|무릎|손목)[^.!?\n]{0,10}(?:많이|심하게|엄청|너무|잔뜩|퉁퉁|팅팅)\s*(?:부었|부어|붓|부은|부음)/;
-function sprNow(){try{const t=hToday();for(let i=2;i<=3;i++){const r=recDay(dayAdd(t,-i)),m=r&&r.memo?String(r.memo).replace(SPR_N,' '):'',p=m?painRaw(m):null;if(!p||p.lv!=='rest'||p.k||p.ill||!p.part||MB_WHO.test(m)||!(SPR_A.test(m)&&SPR_B.test(m)||SPR_C.test(m)))continue;
+function sprNow(){try{const t=hToday();for(let i=2;i<=3;i++){const r=recDay(dayAdd(t,-i)),m=r&&r.memo?String(r.memo).replace(SPR_N,' '):'',p=m?painRaw(m):null;if(!p||p.lv!=='rest'||p.k||p.ill||!p.part||MB_WHO.test(m)||!(SPR_A.test(m)&&(SPR_B.test(m)||m.split(/[.!?\n]+/).some(x=>SPR_A.test(x)&&!PS_SOFT_NO.test(x)&&!/뻔|조심|줄\s*알/.test(x)&&!PS_SOFT_WHO.test(x.replace(/아이싱|[가-힣]+(?:이랑|랑|하고|과|와|을|를|한테|에게)(?=\s)/g,' '))))||SPR_C.test(m)))continue; /* [접질림이틀] 붓기 말이 없는 접질림도 이틀·사흘째에는 ‘가볍게’까지만 권하고 어떤지 물어요(적은 날 안내의 ‘2~3일 지나도 그대로면 진료’와 같은 사흘). 옛일·남의 일·방송·나았다는 말이 든 문장(앱이 이미 쓰는 PS_SOFT_NO·PS_SOFT_WHO)과 ‘뻔·조심·줄 알’은 잇지 않아요 */
  for(let j=i-1;j>=0;j--){const y=recDay(dayAdd(t,-j)),x=y&&y.memo?String(y.memo):'';if(x&&(ydWell(x,p)||okKind(x)==='all'))return null}return {p:Object.assign({},p,{lv:'light'}),i}}}catch(e){}return null}
 function painRaw(text){const k=String(text||'');if(!k.trim())return null;let v=PSC.get(k);if(v===undefined){v=painScan0(k);if(PSC.size>80)PSC.clear();PSC.set(k,v)}return v?Object.assign({},v):v}
 const PSH=new Map(); /* 위 읽기(painRaw)에 의사의 금지·뼈 부상·유산 위험을 더한 것. 며칠씩 이어 보는 곳(docMemo0·pregState0 …)은 지병이 가려지지 않게 painRaw 로 읽어요 */
@@ -3773,7 +3789,8 @@ const PS_K_T={sign:'이런 증상은 운동을 다시 하기 전에 진료에서
   '심장이나 뇌혈관 치료를 받은 뒤에는 담당 의사가 괜찮다고 할 때까지 운동을 쉬세요. 가슴이 답답하거나 숨이 차거나 어지러우면 바로 119에 연락하세요.'],
  drug:'드시는 약 때문에 심박이 평소와 다르게 나올 수 있어서 앱의 심박 구간이 맞지 않을 수 있어요. 심박 대신 옆 사람과 이야기할 수 있는 정도로 맞추고, 운동 강도는 약을 처방한 의사와 정하세요. 약은 스스로 줄이거나 끊지 마세요.',
  bp:['혈압이 높으면 숨을 참고 힘주는 무거운 운동과 전력 운동은 피하고, 옆 사람과 편하게 이야기할 수 있는 강도로 하세요. 운동 강도는 의사와 정하세요.',
-  '혈압이 많이 높게 나왔어요. 오늘 운동은 쉬고, 편히 앉아 쉬었다가 다시 재 보세요. 그대로 높으면 오늘 진료를 받고, 가슴 통증·숨참·팔다리 힘 빠짐·말이 어눌해짐이 함께 있으면 바로 119에 연락하세요.'],
+  '혈압이 많이 높게 나왔어요. 오늘 운동은 쉬고, 편히 앉아 쉬었다가 다시 재 보세요. 그대로 높으면 오늘 진료를 받고, 가슴 통증·숨참·팔다리 힘 빠짐·말이 어눌해짐이 함께 있으면 바로 119에 연락하세요.',
+  '임신 중에 혈압이 140/90 이상으로 나오면 산부인과에 바로 연락하세요.'], /* 셋째 줄은 임신 중(메모·프로필)에 혈압 숫자를 적었을 때만 덧붙여요 */
  sugar:['당뇨가 있으면 운동 전후로 혈당을 재고, 사탕·주스처럼 빨리 흡수되는 당을 챙기세요. 떨림·식은땀·어지럼이 있으면 멈추고 당을 15g쯤 먹은 뒤 15분 뒤에 다시 재 보세요. 약과 인슐린 조절은 의사와 정하세요.',
   '저혈당이 온 날은 운동을 쉬세요. 떨리거나 식은땀이 나면 바로 사탕·주스로 당을 15g쯤 먹고 15분 뒤에 혈당을 다시 재 보세요. 나아지지 않거나 정신이 흐려지면 바로 119에 연락하세요.',
   '혈당이 높을 때는 강한 운동을 미루고, 물을 충분히 마시고, 병원에서 알려 준 대로 하세요. 토하거나 숨이 차면 바로 119에 연락하세요. 약과 인슐린 조절은 의사와 정하세요.'], /* [고혈당] 200 이상이라고 적은 날(ADA·CDC: 케톤이 있으면 운동하지 않기, 토하거나 숨이 차면 응급) */
@@ -3814,12 +3831,12 @@ function sugarMemo0(){try{const t=hToday();for(let i=0;i<=30;i++){const r=recDay
 /* 부위에 맞춘 한 줄 안내 */
 const isLoss=w=>/유산(?!소|균)|사산|잃었|떠났|잘못[됐되]|멈췄|멎었|종결|유지|소파/.test(String(w||'')); /* [읽기] */
 /* [겹침] xs: 함께 적은(또는 어제 적은) 다른 상태 — 한쪽 안내가 다른 쪽을 가리지 않게 이어서 말해요. 같은 안내는 한 번만. sh: 쉬는 날에는 ‘걷기 정도만’ 대신 ‘운동을 쉬고’라고 해요 */
-function painAdvice(p){if(!p)return '';let t=painAdvice0(p);if(p.sh)t=t.replace(/의사에게 괜찮다는 말을 듣기 전까지는 [^.]*?하고, /,'오늘은 운동을 쉬고, ');for(const x of p.xs||[]){const a=painAdvice(x);if(a&&!t.includes(a))t+=` ${painSaid(x)} ${a}`}return t}
+function painAdvice(p){if(!p)return '';let t=painAdvice0(p);if(p.sh)t=t.replace(/의사에게 괜찮다는 말을 듣기 전까지는 [^.]*?하고, /,'오늘은 운동을 쉬고, ');for(const x of p.xs||[]){let a=painAdvice(x);if(p.k==='sign'||p.thr||p.ban)a=a.replace(/아프지 않으면 [^.]*\. /,''); /* [위험+통증] 앞의 안내가 ‘운동을 쉬고·걷기만’인데 뒤에서 ‘상체 운동은 가볍게 해도 돼요’라고 풀어 주지 않아요 */if(a&&!t.includes(a))t+=` ${painSaid(x)} ${a}`}return t}
 function painAdvice0(p){
  if(!p)return '';
- if(p.thr||p.ban)return MB_T[p.thr?'thr':p.ban];
+ if(p.tt)return PRG_TT+' '+PS_K_T.preg[1];if(p.thr||p.ban)return p.sg?PRG_SGT:MB_T[p.thr?'thr':p.ban];
  if(p.k==='hint'&&/떨|덜덜|후들|식은\s*땀|허기/.test(p.word||'')&&sugarMemo())return PS_K_T.sugar[p.sugHi?2:0]; /* 당뇨약·인슐린을 적은 사람의 떨림·식은땀은 저혈당부터 살펴요 */
- const kt=p.k&&PS_K_T[p.k==='post'&&isLoss(p.word)?'loss':p.k];if(kt)return Array.isArray(kt)?kt[p.lv!=='light'?1:p.k==='sugar'&&p.sugHi?2:0]:kt;
+ const kt=p.k&&PS_K_T[p.k==='post'&&isLoss(p.word)?'loss':p.k];if(kt)return (Array.isArray(kt)?kt[p.lv!=='light'?1:p.k==='sugar'&&p.sugHi?2:0]:kt)+(p.k==='bp'&&/\d{3}/.test(p.word||'')&&(()=>{try{const g=pregState();return !!g&&g.p.k==='preg'}catch(e){return false}})()?' '+PS_K_T.bp[2]:''); /* 혈압 숫자는 140/90 이상일 때만 읽혀요(painRaw). 임신 중이면 산부인과 연락을 덧붙여요 */
  if(p.lv==='red')return RED_T[redKind(p)]||(!p.sugHi&&String(p.word||'').search(DOC_DIZ)>=0&&sugarMemo()?'혈당부터 재 보세요. 낮으면 당을 15g쯤 드세요. ':'')+'가슴 통증·실신·어지럼·심한 숨참 같은 증상은 운동을 멈추고 진료부터 받아야 하는 신호일 수 있어요. 증상이 지금도 있거나 심하면 바로 119에 연락하세요.';
  if(p.ill&&!p.yd&&/더위|더워|폭염|땡볕|뙤약볕|일사병|열탈진|온열|탈수/.test(p.word))return '운동을 멈추고 시원한 곳에서 물이나 이온음료를 조금씩 마시며 쉬세요. 한 시간이 지나도 낫지 않거나 토하면 진료를 받고, 의식이 흐리거나 몸이 뜨거우면 바로 119에 연락하세요.';
  if(p.ill)return p.lv==='light'?'다 나을 때까지는 땀이 살짝 나는 정도까지만 하고, 열이 나면 쉬세요.':'몸이 아플 때는 운동을 쉬세요. 열이 높거나 계속되면 진료를 받아 보세요.';
@@ -3927,7 +3944,7 @@ function pregState0(){if(S.sex==='m')return null;const t=hToday(),k=t+'|'+REC.le
   const bn=psBorn(m);if(bn){if(bd<0)bd=i+bn.d;continue}if(psNoPreg(m))break;
   const p0=docBase(m,painRaw(m)),p=p0&&p0.k!=='preg'&&psCond(noNeg(psNorm(m)),/^preg$/)||p0;if(p&&p.k==='preg'){if(bd>=0&&i+14>=bd)break;const d=(42-PRG_W(m))*7;if(i<=d)v={p,i};else if(i<=d+30&&!ok)v={p:Object.assign({},p,{k:'post'}),i,due:true};break}
  }
- if(v&&v.p.k==='preg')for(let i=0;i<=300;i++){const r=recDay(dayAdd(t,-i)),m=r&&r.memo?String(r.memo):'';if(!m)continue;if(/^(?:all|preg)$/.test(okKind(m))||psBorn(m)||psNoPreg(m))break;const w=pregThr(m);if(w){v={p:{lv:'rest',part:'',word:w,ill:true,k:'preg',thr:true},i};break}} /* [유산위험] ‘의사가 괜찮대요’까지 쉬기로 이어 가요 */
+ if(v&&v.p.k==='preg')for(let i=0;i<=300;i++){const r=recDay(dayAdd(t,-i)),m=r&&r.memo?String(r.memo):'';if(!m)continue;if(/^(?:all|preg)$/.test(okKind(m))||psBorn(m)||psNoPreg(m))break;const w=pregThr(m),g=w?'':prgSg(m);if(w||g){v={p:Object.assign({lv:'rest',part:'',word:w||g,ill:true,k:'preg',thr:true},g?{sg:1}:{}),i};break}} /* [유산위험] ‘의사가 괜찮대요’까지 쉬기로 이어 가요 */
  PRG_C={k,v};return v}
 /* 근육통일 수도, 다친 것일 수도 있는 말(H08-O1): ‘다리를 못 굽히겠어요·계단을 못 내려가겠어요·무릎이 흔들려요·넘어졌어요·멍들었어요’ 같은 말은 통증(쉬기)으로 읽지 않고, ‘피곤해요’ 메모처럼 그날 ‘가볍게’로만 봐요(강한 훈련은 낮추고, 아픈 곳 안내는 붙이지 않아요).
    다른 읽기(통증·지병·피곤·몸 이야기)가 하나도 없을 때만 보고, 남의 이야기·물건 이야기·‘괜찮아요’·‘~할 뻔’은 빼요. 임신으로 이어 보는 동안에는 임신 안내가 먼저라 읽지 않아요 */
@@ -3957,10 +3974,16 @@ function psSoft(t){const k=String(t||'');let v=PSF.get(k);if(v===undefined){v=ps
 function psSoft0(t){try{for(const x of noNeg(t).replace(/\[AI 코치[^\n]*/g,' ').split(/[.!?\n]+/)){if(!x.trim()||PS_H0.test(x)||PS_WWHO.test(x)||PS_SOFT_NO.test(x)||/뻔|않|안\s*넘|말고|조심/.test(x)||PS_SOFT_WHO.test(x.replace(/[가-힣]+(?:이랑|랑|하고|과|와|을|를|한테|에게)(?=\s)|[가-힣]+\s*(?:피하|피해|비키)/g,' ')))continue;
   for(const [re,ex] of PS_SOFT){const m=re.exec(x);if(!m||ex&&ex.test(x)||!psSoftMe(x.slice(0,m.index),/멍/.test(m[0])))continue;const w=m[0]+(/^[가-힣]*/.exec(x.slice(m.index+m[0].length))[0]||'');if(PS_SOFT_END.test(w))continue;return w.replace(/\s+/g,' ').trim().slice(0,18)}}}catch(e){}return ''}
 /* 임신으로 이어 보는 동안(또는 프로필이 임신)에는 ‘임신’이라는 말 없이 적은 ‘피가 조금 비쳤어요’·‘배가 규칙적으로 아파요’·‘태동이 거의 없어요’도 임신 중 신호로 읽고, 배가 아프거나 뭉친다는 말에는 임신 안내를 보여요. 다쳐서 난 피·코피와 남의 이야기, 진료에서 괜찮다고 들은 메모는 빼요 */
-const PRG_ADV='(?:(?:조금씩?|약간|살짝|좀|자꾸|계속|또|오늘|어제|아침에|새벽에|갑자기|거의|전혀|통|하루\\s*종일|많이|잘)\\s*)*',PRG_SIGN=new RegExp('(?<!커|레시|카|두|아토|누|루|모|해|계|창)피[가는도]?\\s*'+PRG_ADV+'(?:비[쳐쳤침친치](?!지|면)|나[와왔오온]|났|보[였여]|묻[었어])[가-힣]*|출혈[이은도]?\\s*'+PRG_ADV+'(?:있(?!는지|으면)|났|나[와왔]|보[였여])[가-힣]*|배[가는도]?\\s*'+PRG_ADV+'규칙적으로\\s*(?:아[프파팠]|뭉|땅|수축)[가-힣]*|태동[이은도]?\\s*'+PRG_ADV+'(?:없(?!었다가|으면)|줄(?!면|지)|안\\s*(?:느|나|움))[가-힣]*|(?:아기|아가|애기)[가이의]?\\s*'+PRG_ADV+'(?:안\\s*움직(?!이면)|움직이지\\s*않(?!으면)|움직임[이은도]?\\s*'+PRG_ADV+'(?:없(?!었다가|으면)|줄(?!면|지)|안\\s*느))[가-힣]*|(?:갈색|검붉은|선홍색?)\\s*(?:혈|냉|분비물)[이가은도]?\\s*'+PRG_ADV+'(?:비[쳐쳤침친치](?!지|면)|나[와왔오온]|났|보[였여]|묻[었어]|있(?!는지|으면))[가-힣]*'),
+const PRG_ADV='(?:(?:조금씩?|약간|살짝|좀|자꾸|계속|또|오늘|어제|아침에|새벽에|갑자기|거의|전혀|통|하루\\s*종일|많이|잘|확|덩어리로)\\s*)*',PRG_SIGN=new RegExp('(?<!커|레시|카|두|아토|누|루|모|해|계|창)피[가는도]?\\s*'+PRG_ADV+'(?:비[쳐쳤침친치](?!지|면)|나[와왔오온서]|났|보[였여]|묻[었어])[가-힣]*|출혈[이은도]?\\s*'+PRG_ADV+'(?:있(?!는지|으면)|났|나[와왔]|보[였여])[가-힣]*|하혈[을이도]?\\s*'+PRG_ADV+'(?:했|있(?!는지|으면))[가-힣]*|양수[가는도]?\\s*'+PRG_ADV+'(?:새(?!면|는지)|샜|샌|터[졌진져]|흘[러렀])[가-힣]*|피\\s*고임[이은도]?\\s*(?:아직\\s*)?'+PRG_ADV+'(?:있(?!는지|으면|었는데|었지만|었다가)|보[였여인이]|생[겼겨]|커[졌져]|진단(?:을\\s*)?받)[가-힣]*|혈흔[이도]?\\s*'+PRG_ADV+'(?:있(?!는지|으면)|보[였여이]|묻[었어])[가-힣]*|배[가는도]?\\s*'+PRG_ADV+'규칙적으로\\s*(?:아[프파팠]|뭉|땅|수축)[가-힣]*|태동[이은도]?\\s*'+PRG_ADV+'(?:없(?!었다가|으면)|줄(?!면|지)|안\\s*(?:느|나|움))[가-힣]*|(?:아기|아가|애기)[가이의]?\\s*'+PRG_ADV+'(?:안\\s*움직(?!이면)|움직이지\\s*않(?!으면)|움직임[이은도]?\\s*'+PRG_ADV+'(?:없(?!었다가|으면)|줄(?!면|지)|안\\s*느))[가-힣]*|(?:갈색|검붉은|선홍색?)\\s*(?:혈|냉|분비물)[이가은도]?\\s*'+PRG_ADV+'(?:비[쳐쳤침친치](?!지|면)|나[와왔오온]|났|보[였여]|묻[었어]|있(?!는지|으면))[가-힣]*'),
  PRG_SKIP=/코피|잇몸|양치|치과|까[졌져진]|상처|물집|긁|베[였여인었]|넘어|부딪|찧|발[가톱뒤바]|무릎|정강|손|팔꿈|면도|채혈|주사|헌혈|피\s*검사|치질|변|항문|가래|기침|피부(?:에|를|가\s*(?:까|벗|찢|터))|입술|두피|스케일링|치실|(?:영화|드라마|게임|소설|만화|웹툰)(?:에서?|가|이|은|는)?\s*피/,PRG_WHO=/(?:^|\s|[은한던])(?:언니|누나|여?동생|친구|동료|아내|와이프|부인|엄마|어머니|이모|고모|사촌|딸|며느리|올케|형수|시누이?|처제|처형|새언니|선배|후배|지인|강아지|고양이)(?:들)?(?:이|가|은|는|도|의|네)?(?=\s)/;
+/* [임신신호이음] 임신 중 피·양수·태동·피고임을 적은 메모는 유산 위험 메모처럼 ‘의사가 괜찮대요’까지 쉬기로 이어 봐요(pregState0). 적은 날의 읽기보다 좁게: 남의 이야기·옛 임신·방송과 책·다친 피·‘괜찮대요’가 든 메모는 잇지 않고, 배가 아프다는 말만으로도 잇지 않아요 */
+const PRG_OLD=/작년|재작년|예전|옛날|(?:지난|저번|이전)\s*임신|[첫둘셋]째\s*(?:임신\s*|가졌을\s*)?때(?!문)|임신\s*(?:했을\s*)?때(?!문)|(?:\d|몇|한|두|세)\s*(?:년|달|개월)\s*전(?!부터)/,prgOld=(x,i)=>PRG_OLD.test(x.slice(0,i).split(/는데|인데|지만|,|고\s/).pop())||/^(?:피\s*고임|혈흔)/.test(x.slice(i))&&/없어졌|사라졌|흡수|(?:이제|지금은?|다)\s*(?:없|괜찮)/.test(x),PRG_FOOD=/고기|스테이크|육회|선지|생선|요리|손질|모기|남편|아들|아빠|아버지|오빠|아이가|애가/,
+ PRG_SGT='임신 중에 피가 비치거나 양수가 새거나 태동이 줄었다고 적은 뒤에는, 산부인과에서 괜찮다고 할 때까지 운동을 쉬세요. 다시 그런 일이 있거나 배가 규칙적으로 아프면 바로 산부인과나 가까운 응급실에 연락하세요. 피가 많이 나거나 어지러우면 바로 119에 연락하세요.',
+ PRG_TT='임신 중에 배가 자꾸 뭉치면 오늘은 운동을 쉬고, 계속 뭉치면 산부인과에 물어보세요.',PRG_TTR=/(?:(?:자꾸|자주|계속|수시로|하루\s*종일|주기적으로)\s*)?배[가는도]?\s*(?:딱딱하게\s*)?(?:자꾸|자주|계속|수시로|주기적으로|규칙적으로|하루\s*종일|(?:\d+|몇)\s*분\s*(?:마다|간격으로)|한\s*시간에\s*(?:여러|몇|\d+)\s*번)\s*(?:딱딱하게\s*|단단하게\s*)?(?:뭉[쳐치쳤친칩침]|땅기고\s*뭉|단단해|딱딱해)[가-힣]*|(?:자꾸|자주|계속|수시로|하루\s*종일|주기적으로)\s*배[가는도]?\s*(?:딱딱하게\s*)?뭉[쳐치쳤][가-힣]*|배\s*뭉침[이은도]?\s*(?:자꾸\s*|계속\s*|너무\s*)?(?:잦|자주|심[해하한]|규칙적|주기적|계속)[가-힣]*|(?<!자궁\s?)수축[이은도]?\s*(?:자꾸|자주|계속|규칙적으로|주기적으로)\s*(?:와|오[고네는]|있|옵|느)[가-힣]*|가진통[이은도]?\s*(?:자꾸|자주|계속)\s*(?:와|오[고네는]|있|옵)[가-힣]*/,
+ prgSg=m=>{try{m=String(m||'');if(!/피|출혈|하혈|태동|움직|양수|혈흔|혈|냉|분비물/.test(m)||m.split(/[.!?\n]+/).some(y=>/피|출혈|하혈|태동|움직|양수|혈흔/.test(y)&&(PRG_WHO.test(y)||MB_WHO2.test(y)||PRG_SKIP.test(y)||PRG_FOOD.test(y)||MB_STO.test(y))))return '';const t=noNeg(psNorm(m));if(psOk(t))return '';
+  for(const x of t.split(/[.!?\n]+/)){if(!x.trim()||PRG_SKIP.test(x)||PRG_FOOD.test(x)||MB_STO.test(x))continue;const q=PRG_SIGN.exec(x);if(q&&!/^배/.test(q[0])&&!prgOld(x,q.index))return q[0].replace(/\s+/g,' ').trim().slice(0,22)}}catch(e){}return ''};
 function pregSign(m,p){try{if(!m||p&&(p.lv==='red'||p.k==='preg'&&p.lv==='rest'||p.k==='seen'))return p;if(String(m).split(/[.!?\n]+/).some(y=>/피|출혈|태동|움직|배/.test(y)&&PRG_WHO.test(y)))return p;const t=noNeg(psNorm(m)),on=()=>{const g=pregState();return !!g&&g.p.k==='preg'};
- if(!psOk(t))for(const x of t.split(/[.!?\n]+/)){if(!x.trim()||PRG_SKIP.test(x))continue;const q=PRG_SIGN.exec(x);if(q&&on())return {lv:'rest',part:'',word:q[0].replace(/\s+/g,' ').trim().slice(0,22),ill:true,k:'preg'}}
+ if(!psOk(t))for(const x of t.split(/[.!?\n]+/)){if(!x.trim()||PRG_SKIP.test(x))continue;const q0=PRG_SIGN.exec(x),q=q0||(PRG_WHO.test(x)?null:PRG_TTR.exec(x));if(q&&!prgOld(x,q.index)&&on())return {tt:q0?0:1,lv:'rest',part:'',word:q[0].replace(/\s+/g,' ').trim().slice(0,22),ill:true,k:'preg'}}
  if(p&&!p.k&&p.part==='배'&&on())return Object.assign({},p,{k:'preg'})}catch(e){}return p}
 /* 하루치 기록 → {lv 쉬기·가볍게, pain 메모에서 찾은 증상, bits 근거} (걸리는 게 없으면 null) */
 function selfOf(r){if(!r)return null;const p0=backLeg(r,pregSign(r.memo,painScan(r.memo))),cw=careWord(r.memo),tw=p0||cw?'':tiredWord(r.memo),p=p0||(cw||tw?null:psHint(r.memo)),sw=p||cw||tw?'':psSoft(r.memo),bad=[['피로',r.fatg,M_LV],['근육통',r.sore,M_LV],['스트레스',r.strs,M_LV],['수면의 질',r.slq,M_SQ]].filter(x=>x[1]>=4);
@@ -3991,13 +4014,15 @@ function yHold(m){const p=yRest(m);try{const y=recDay(dayAdd(hToday(),-1)),t=y&&
 function sgTop(s,y){const w=String(y.p.word||''),d=y.i>2?y.i+'일 전':['오늘','어제','그저께'][y.i],c=s.lv==='crit';if(!s.bits.includes(w)&&!s.bits.includes(d+' 메모 ‘'))s.bits=`${d} 메모 ‘${w}’ · ${s.bits}`;
  s.pain=Object.assign({},y.p,{lv:'light',ill:true,k:'sign',yd:false},s.pain&&s.pain.part?{part:s.pain.part}:{},s.pain?{xs:[s.pain]}:{},c?{sh:true}:{});if(c)s.sick=true;if(!s.end)s.end=' 의사에게 괜찮다는 말을 들었으면 메모에 ‘의사가 괜찮대요’라고 적어 주세요';return s}
 /* 앱이 ‘의사 확인이 먼저’라고 하던 위험 신호 메모(30일 안) 바로 다음에 ‘의사가 운동해도 괜찮대요’라고 적은 날: 한 메모에 함께 적었을 때처럼 ‘가볍게 다시 시작하고 며칠에 걸쳐 늘리세요’를 보여요. 강한 운동·대회까지 된다고 적었거나 이미 한 번 괜찮다고 적은 뒤면 그대로예요 */
-function okBack(d,r){try{const m=r&&r.memo?String(r.memo):'',o=m&&okKind(m)==='all'?psOkAll(m):null;if(!o||r.cond===1||/고강도|강한|강하게|인터벌|전력|대회|마라톤|레이스|시합|마음껏|제한\s*(?:은\s*|이\s*)?없/.test(m))return null;
- for(let i=1;i<=30;i++){const y=recDay(dayAdd(d,-i)),x=y&&y.memo?String(y.memo):'';if(!x)continue;if(okKind(x)==='all'||DOC_FINE.test(x))return null;const q=painScan(x);if(!(q&&q.lv==='red'&&docSign(x))&&!docBan(x))continue;const p={lv:'light',part:'',word:o[0].replace(/\s+/g,' ').trim().slice(0,22),ill:true,k:'seen'};return {lv:'warn',cond:r.cond||null,sick:false,pain:p,bits:[r.cond?`컨디션 ${r.cond}/5`:'',`메모 ‘${p.word}’`].filter(Boolean).join(' · ')}}}catch(e){}return null}
+function okBack(d,r){try{const m=r&&r.memo?String(r.memo):'',a=!!m&&okKind(m)==='all',o=a?psOkAll(m):m&&typeof mbOk==='function'?mbOk(m):null;if(!o||r.cond===1||/고강도|강한|강하게|인터벌|전력|대회|마라톤|레이스|시합|마음껏|제한\s*(?:은\s*|이\s*)?없/.test(m))return null;
+ for(let i=1;i<=30;i++){const y=recDay(dayAdd(d,-i)),x=y&&y.memo?String(y.memo):'';if(!x)continue;if(okKind(x)==='all'||DOC_FINE.test(x))return null;const q=painScan(x);if(!(a&&q&&q.lv==='red'&&docSign(x))&&!docBan(x))continue;const p={lv:'light',part:'',word:o[0].replace(/\s+/g,' ').trim().slice(0,22),ill:true,k:'seen'};return {lv:'warn',cond:r.cond||null,sick:false,pain:p,bits:[r.cond?`컨디션 ${r.cond}/5`:'',`메모 ‘${p.word}’`].filter(Boolean).join(' · ')}}}catch(e){}return null}
 function selfState(){try{const t=hToday();let d0='',r=null;
  for(const d of [t,dayAdd(t,-1)]){const x=recDay(d);if(x&&(x.cond||x.memo||x.fatg||x.sore||x.strs||x.slq)){d0=d;r=x;break}}
  /* 위험 신호(가슴 답답함·어지럼·심한 숨참) 메모는 이틀, 쉬어야 하는 통증·열과 지병·임신·약 메모는 하루 더 이어서 봐요(숙취·밤샘·피곤은 그날만).
     그 뒤에 새 메모를 쓰지 않았다면 이모지만 눌러도 안내가 사라지지 않아요 */
  let s=selfOf(r)||okBack(d0,r),when=d0===t?'오늘':'어제';
+ /* [허락뒤사흘] ‘의사가 괜찮대요’로 위험 신호·의사의 금지·뼈 부상이 끝난 날과 그다음 이틀(모두 사흘 — 앱 기준)은 새 메모를 적어도 ‘가볍게’로 봐요(끝난 날의 글이 ‘며칠에 걸쳐 늘리세요’). 끝낼 것이 없던 허락(okBack 이 null)과 ‘강한 운동도 된대요’는 그대로예요 */
+ if(!s&&!(r&&r.memo&&okKind(String(r.memo))==='all'&&/고강도|강한|강하게|인터벌|전력|대회|마라톤|레이스|시합|마음껏|제한\s*(?:은\s*|이\s*)?없/.test(r.memo)))for(let i=1;i<=2;i++){const d=dayAdd(t,-i),y=d===d0?null:recDay(d),m=y&&y.memo?String(y.memo):'';if(!m)continue;const o=okBack(d,{memo:m});if(!o)continue;const w=i===1?'어제':'그저께';s=Object.assign(o,{cond:(r&&r.cond)||null,bits:(r&&r.cond?`컨디션 ${r.cond}/5 · `:'')+(r?w+' ':'')+o.bits});if(!r)when=w;break}
  if(!s){const g=pregState();if(g&&!docWalk()){when=g.prof?'프로필에':g.i>2?g.i+'일 전':['오늘','어제','그저께'][g.i];s={lv:'warn',cond:(r&&r.cond)||null,sick:false,pain:Object.assign({},g.p,{lv:'light'}),bits:g.prof?hsBits(g.p):`메모 ‘${g.p.word}’${g.due?' · 지금은 예정일이 지났을 무렵이에요':''}`,end:g.prof?' 이제 해당하지 않으면 프로필에서 건강 상태를 고쳐 주세요':g.p.k==='preg'?' 출산했거나 임신이 아니면 메모에 ‘출산했어요’나 ‘임신 아니에요’라고 적어 주세요':' 병원에서 괜찮다는 말을 들었으면 메모에 ‘의사가 괜찮대요’라고 적어 주세요'}}}
  if(!(r&&r.memo))for(const [d,w] of [[dayAdd(t,-1),'어제'],[dayAdd(t,-2),'그저께']]){if(d===d0)continue;const x=recDay(d);if(!x||!x.memo)continue;const p=pregSign(x.memo,painScan(x.memo));if(p&&p.ban)break; /* 의사의 금지는 아래 docMemo 가 이어 가요(적은 날은 쉬기, 그 뒤는 걷기까지) */
   if(p&&(p.lv==='red'||w==='어제'&&(p.lv==='rest'||p.ill&&!/^(?:booze|sleep|tired)$/.test(p.k||'')))){s=selfOf(Object.assign({},r||{},{memo:x.memo}));
@@ -4012,8 +4037,8 @@ function selfState(){try{const t=hToday();let d0='',r=null;
   if(!s){when=yw;s={lv:'warn',cond:r.cond||null,sick:false,pain:p,bits:`메모 ‘${w}’`,end:p.fev||p.k||p.urg?'':' 나았으면 오늘 메모에 ‘괜찮아졌어요’라고 적어 주세요'}}else{if(!had)s.bits+=` · ${yw} 메모 ‘${w}’`;if(!s.pain&&(!s.care||walkOnly(p)))s.pain=p;else if(s.pain&&p.k!=='sign'&&p.lv!=='rest'&&!(p.part&&p.part===s.pain.part))s.pain=Object.assign({},s.pain,{xs:(s.pain.xs||[]).concat(p)},walkOnly(p)&&!walkOnly(s.pain)?{wk:p.wk||p.k}:{})}
   if(hv){s.lv='crit';s.sick=true;s.pain=p}}} /* [어제열] */
  if(s&&(s.lv==='crit'||walkOnly(s.pain))&&!(s.pain&&(s.pain.lv==='red'||s.pain.k==='sign'))&&!(d0===t&&r&&r.memo&&okAny(r.memo))){const q=docWalk(),x=q&&q.p.k==='sign'?null:d0===t&&r&&r.memo?yRest(r.memo):null,y=q&&q.p.k==='sign'?q:x&&x.k==='sign'?{p:x,i:1}:null;if(y)sgTop(s,y)} /* [겹침] */
- if(!(s&&(s.lv==='crit'||s.pain||s.care))){const q=sprNow();if(q){const w=q.i===2?'그저께':'사흘 전',g=painSaid(q.p).split('‘')[1].split('’')[0];if(!s)when=w;s={lv:'warn',cond:(r&&r.cond)||null,sick:false,pain:q.p,bits:`${s?w+' ':''}메모 ‘${g}’${s?' · '+s.bits:''}`,end:` ${jo(q.p.part,'은','는')} 어떠세요? 나았으면 오늘 메모에 ‘괜찮아졌어요’라고 적어 주세요. 붓기나 아픔이 그대로면 진료를 받아 보세요`}}} /* [접질림] */
- if(!(s&&s.lv==='crit')){const g=pregState();if(g&&g.p.thr){const w=g.i>2?g.i+'일 전':['오늘','어제','그저께'][g.i];if(!s)when=w;s={lv:'crit',cond:(r&&r.cond)||null,sick:true,pain:Object.assign({},g.p),bits:`${s?w+' ':''}메모 ‘${g.p.word}’${s?' · '+s.bits:''}`,end:' 산부인과에서 괜찮다는 말을 들었으면 메모에 ‘의사가 괜찮대요’라고 적어 주세요'}}} /* [유산위험] */
+ if(!(s&&(s.lv==='crit'||s.pain||s.care))){const q=sprNow();if(q){const w=q.i===2?'그저께':'사흘 전',g=painSaid(q.p).split('‘')[1].split('’')[0];if(!s)when=w;s={lv:'warn',cond:(r&&r.cond)||null,sick:false,pain:q.p,bits:`${s?w+' ':''}메모 ‘${g}’${s?' · '+s.bits:''}`,end:` ${jo(q.p.part,'은','는')} 어떠세요? 나았으면 오늘 메모에 ‘괜찮아졌어요’라고 적어 주세요. 부기나 아픔이 그대로면 진료를 받아 보세요`}}} /* [접질림] */
+ if(!(s&&s.lv==='crit')){const g=pregState();if(g&&g.p.thr){const w=g.i>2?g.i+'일 전':['오늘','어제','그저께'][g.i];if(!s)when=w;s={lv:'crit',cond:(r&&r.cond)||null,sick:true,pain:Object.assign({},g.p),bits:`${s?w+' ':''}메모 ‘${g.p.word}’${s?' · '+s.bits:''}`,end:' 산부인과에서 괜찮다는 말을 들었으면 메모에 ‘의사가 괜찮대요’라고 적어 주세요'}}}else if(!(s.pain&&(s.pain.thr||s.pain.lv==='red'||s.pain.k))&&!(d0===t&&r&&r.memo&&okAny(r.memo))){const g=pregState();if(g&&g.p.thr){s.bits=`${g.i>2?g.i+'일 전':['오늘','어제','그저께'][g.i]} 메모 ‘${g.p.word}’ · ${s.bits}`;s.pain=Object.assign({},g.p,s.pain?{xs:[s.pain]}:{});s.sick=true;if(!s.end)s.end=' 산부인과에서 괜찮다는 말을 들었으면 메모에 ‘의사가 괜찮대요’라고 적어 주세요'}} /* [유산위험] · [위험+통증] 다른 통증·열로 이미 쉬는 날에도 유산 위험 안내가 가려지지 않게 맨 앞에 두고 오늘 것은 이어서 말해요(sgTop 과 같은 방식) */
  if(!s)return null;if(!s.end&&s.pain&&s.pain.lv!=='red'&&(s.pain.ban||s.pain.lv==='rest'&&!s.pain.k)){const h=docHold();if(h)s.end=holdEnd(h)}
  return Object.assign(s,{when,t:`${when}${when==='프로필에'?' ':' 직접 적은 몸 상태: '}${s.bits} — ${s.lv==='crit'?'워치 지표보다 몸이 보내는 신호가 먼저예요':s.care?careText(s.care):'오늘은 강도를 낮춰요'}${s.end?'.'+s.end:''}${s.pain&&!s.pain.prof&&s.pain.k==='post'&&hsList().includes('preg')?'. 프로필의 건강 상태는 아직 그대로예요 — 이제 해당하지 않으면 프로필에서 고쳐 주세요':''}`})
  }catch(e){return null}}
@@ -4071,7 +4096,7 @@ function docMemo0(){const t=hToday(),M=[];for(let i=0;i<=30;i++){const r=recDay(
  const H=docHold(),k=t+JSON.stringify(M)+(H?'|'+H.i+'/'+H.lim+H.p.word:'');if(DOC_C.k===k)return DOC_C.v;DOC_OK=false;let v=null,ok=false,np=false,ep=false,hd=false,po=false,bk='';
  for(const [i,m] of M){
   const o=okKind(m)==='all'&&psOkAll(m);if(okKind(m)==='preg')po=true;if(o&&!(/(?:심전도|초음파|엑스레이|피\s*검사|혈액|검사|검진|MRI|CT)[^.!?\n]{0,14}?(?:이상|정상)/i.test(o[0])&&!/의사|주치의|선생님|(?:해도|뛰어도|달려도|운동은?)\s*(?:된|돼|좋|괜찮)|허락/.test(o[0]))){DOC_OK=true;break}if(/^(?:bp|sugar)$/.test(okKind(m)))bk+=okKind(m); /* 검사 결과가 정상이라는 말만으로는 지병·약 메모를 끝내지 않아요(위험 신호는 아래 DOC_FINE 이 끝내요) */
-  const q=painRaw(m),g=q&&q.lv==='red'&&!ok?docSign(m):null,b0=g?Object.assign({},g,{k:'sign',ill:true}):docBase(m,q);let p=b0;if(docFine(m))ok=true;const bn=S.sex==='m'?null:psBorn(m);if(bn&&bn.d<=60&&(!bn.nb||S.sex==='f'&&bn.w!=='낳고'||prgSeen(i))&&!(p&&/^(?:sign|heart|post)$/.test(p.k||'')))p={lv:'light',part:'',word:bn.w,ill:true,k:'post'};if(psNoPreg(m))np=true; /* ‘임신 아니에요’라고 적으면 그 전의 임신 메모는 여기서도 끝나요(pregState 와 같게, D09-002) */if(p&&!(np&&p.k==='preg')&&!(po&&/^p(?:reg|ost)$/.test(p.k))&&!(p.k&&bk.includes(p.k))&&/^(?:sign|heart|drug|bp|sugar|preg|post|epi|dis)$/.test(p.k||'')){const h=/^(?:sign|heart|preg|post)$/.test(p.k);if(p.k==='epi'||psCond(noNeg(psNorm(m.replace(/\[AI 코치[^\n]*/g,' '))),/^epi$/))ep=true;if(!v||h&&!hd||(/^(?:sign|heart)$/.test(p.k)||p.k==='post'&&/조리/.test(v.p.word||''))&&v.p.k==='preg')v={p,i};if(h)hd=true}} /* 뒤에 적은 혈압약·당뇨약 메모가 며칠 전의 실신·가슴 통증·심장 질환 메모를 가리지 않게, 강한 운동을 막는 쪽을 먼저 봐요 */
+  const q=painRaw(m),g=q&&q.lv==='red'&&!ok?docSign(m):null,b0=g?Object.assign({},g,{k:'sign',ill:true}):docBase(m,q);let p=b0;if(docFine(m))ok=true;const bn=S.sex==='m'?null:psBorn(m);if(bn&&bn.d<=60&&(!bn.nb||S.sex==='f'&&(bn.w!=='낳고'||/제왕|분만|순산/.test(m))||prgSeen(i))&&!(p&&/^(?:sign|heart|post)$/.test(p.k||'')))p={lv:'light',part:'',word:bn.w,ill:true,k:'post'};if(psNoPreg(m))np=true; /* ‘임신 아니에요’라고 적으면 그 전의 임신 메모는 여기서도 끝나요(pregState 와 같게, D09-002) */if(p&&!(np&&p.k==='preg')&&!(po&&/^p(?:reg|ost)$/.test(p.k))&&!(p.k&&bk.includes(p.k))&&/^(?:sign|heart|drug|bp|sugar|preg|post|epi|dis)$/.test(p.k||'')){const h=/^(?:sign|heart|preg|post)$/.test(p.k);if(p.k==='epi'||psCond(noNeg(psNorm(m.replace(/\[AI 코치[^\n]*/g,' '))),/^epi$/))ep=true;if(!v||h&&!hd||(/^(?:sign|heart)$/.test(p.k)||p.k==='post'&&/조리/.test(v.p.word||''))&&v.p.k==='preg')v={p,i};if(h)hd=true}} /* 뒤에 적은 혈압약·당뇨약 메모가 며칠 전의 실신·가슴 통증·심장 질환 메모를 가리지 않게, 강한 운동을 막는 쪽을 먼저 봐요 */
  if(H&&!(v&&/^(?:sign|heart|post)$/.test(v.p.k)))v=v?Object.assign({},H,{was:v}):H;
  if(v&&ep&&v.p.k!=='epi')v=Object.assign({},v,{epi:true});DOC_C={k,v};return v}
 /* 심박을 바꾸는 약(베타차단제·부정맥약·일부 혈압약·각성제·갑상선 호르몬제 등)을 적은 사람은 같은 심박이라도 실제로 힘든 정도가 달라요.
@@ -4205,7 +4230,7 @@ function fatigue(){
  try{const t=hToday(),ht=hrvTrend(t),rz=rhrZ(t),s7=hStat(hVals('sleep',t,7));
  if(ht&&ht.state==='low'){score+=1;f.push({lv:'warn',t:`HRV ${ht.src==='garmin'?'주간':'7일'} 평균 ${ht.s7}ms — ${ht.bLab}(${ht.sR}ms) 아래`})}
  if(rz&&rz.z>=1.5){score+=1;f.push({lv:'warn',t:`안정시 심박 ${Math.round(rz.v)}bpm — ${rz.n>=21?'4주':`기록 ${rz.n}일`} 평균보다 ${r1(rz.diff)}bpm 높아요`})}
- if(s7&&s7.n>=4&&s7.mean<slpLo()*3600&&!slpLine){slpLine=true;score+=s7.mean<6*3600?2:1;f.push({lv:s7.mean<6*3600?'crit':'warn',t:`최근 7일 평균 수면 ${hm(s7.mean)} (권장 ${slpLo()}시간 이상)`})}
+ if(s7&&s7.n>=4&&s7.mean<slpLo()*3600&&(!slpLine||s7.mean<6*3600&&lrS>=6)){const up=slpLine;slpLine=true;score+=up?1:s7.mean<6*3600?2:1;f.push({lv:s7.mean<6*3600?'crit':'warn',t:`최근 7일 평균 수면 ${hm(s7.mean)} (권장 ${slpLo()}시간 이상)`})} /* [수면뒤집힘] 오늘 잠이 6~7시간(주의 1점)이어도 최근 7일 평균이 6시간 미만(빨강 2점)이면 평균 줄도 함께 보여요. 오늘 잠 줄만 남기면 잠을 덜 잔 날의 점수가 오히려 좋아졌어요(합은 평균 줄만 있을 때와 같은 2점) */
  if(typeof fatigueStreak==='function'){const st=fatigueStreak(t);if(st&&st.days>=3){if(st.kind==='sleep'&&st.oth){score+=1;f.push({lv:'warn',t:`${st.title} — 최근 사흘 사이 ${st.oth}도 있었어요`})}else if(!(st.kind==='sleep'&&slpLine)){score+=st.lv==='crit'?2:st.lv==='warn'||st.mix?1:0;{const x={lv:st.lv,t:`${st.title} — ${st.summary}`};if(st.mix)x.mix=1;f.push(x)} /* [계7] 낮춰 보이는 신호(mix)도 피로 점수는 전과 같이 1점. 줄의 색만 정보로 낮추고, 까닭을 적는 자리(홈·알림·대시보드·활동 리포트)에는 mix 표시로 전과 같이 올려요 */}}}}catch(e){} /* 잠이 모자란 이야기는 위에서 이미 했으면 두 번 세지 않아요. 다만 최근 사흘 사이 심박·HRV도 나빴으면(oth) ‘회복 지연 신호’와 같게 1점을 더해요 — 오늘 잠을 더 줄였더니 신호 이름이 ‘수면 부족’으로 바뀌어 점수가 좋아지던 것 */
  const hasRecovery=!!lr||healthReady(hToday(),{noLoad:true});
  /* ‘회복 우선’(빨강)은 4점 이상이면서 빨간 신호가 있거나, 5점 이상일 때만. 주의 신호 몇 개가 겹친 날은 ‘피로 주의’로 보여 줘요 */
@@ -7702,8 +7727,8 @@ const AIEX_SYS=`너는 운동 코치 앱의 '설명 도우미'야. 아래 [앱 �
 5) 전문 용어는 처음 나올 때 괄호로 짧게 풀어 줘. 의학적 진단은 하지 말고, 통증·이상 증상이 있으면 전문가 상담을 권해. 가슴 통증·실신·어지럼·심한 숨참 같은 증상이 보이면 다른 설명보다 먼저 운동을 멈추고 진료를 받으라고(심하면 119) 말해.`;
 let AIEX_BUSY=false;
 /* [보13] 홈 ‘AI 설명’으로 가는 글에서 임신·출산·심장·혈압·당뇨·약처럼 상태를 짐작할 수 있는 앱의 안내 문장은 “의사 확인이 필요한 상태”와 앱의 판정으로 바꿔 보내요(화면 글은 그대로). 판정 말은 활동·건강 AI의 [오늘 몸 상태] 줄과 같아요 */
-function aiexDoc(x){let s=String(x).split(SUG_EAT).join('식사는 의사와 정한 것을 먼저 따르세요').split('콩팥(신장) 질환이 있으면 단백질을').join('단백질을').split(PS_K_T.asthma).join('천천히 몸을 푼 뒤 시작하세요. 춥고 건조하거나 미세먼지가 많은 날은 실내가 좋아요. 숨이 차면 멈추고, 나아지지 않으면 바로 119에 연락하세요.'); /* 천식 안내에서 ‘흡입기·쌕쌕거림·처방받은 약’만 빼고 보내요(권하는 말은 같음) */
- const T=['heart','drug','bp','sugar','preg','post','loss','eat','amen','epi','dis'].flatMap(k=>[].concat(PS_K_T[k])).concat(careText('약'));
+function aiexDoc(x){let s=String(x).split('혈당부터 재 보세요. 낮으면 당을 15g쯤 드세요. ').join('') /* [AI글혈당] 당뇨약·인슐린을 적은 사람에게만 붙는 문장이라 외부 AI 에는 보내지 않아요(화면 글은 그대로) */.split(' '+PS_K_T.bp[2]).join('').split(SUG_EAT).join('식사는 의사와 정한 것을 먼저 따르세요').split('콩팥(신장) 질환이 있으면 단백질을').join('단백질을').split(PS_K_T.asthma).join('천천히 몸을 푼 뒤 시작하세요. 춥고 건조하거나 미세먼지가 많은 날은 실내가 좋아요. 숨이 차면 멈추고, 나아지지 않으면 바로 119에 연락하세요.'); /* 천식 안내에서 ‘흡입기·쌕쌕거림·처방받은 약’만 빼고 보내요(권하는 말은 같음) */
+ const T=['heart','drug','bp','sugar','preg','post','loss','eat','amen','epi','dis'].flatMap(k=>[].concat(PS_K_T[k])).concat(careText('약'),MB_T.thr,PRG_SGT,PRG_TT);
  if(!T.some(t=>s.includes(t))&&!/출산했거나 임신이 아니면/.test(s))return s;
  let J='의사 확인 전에는 강한 운동을 하지 않아야 함';try{const me=selfState(),p=me&&me.pain;if(me)J=p&&p.lv==='red'?'위험 신호가 있어 운동을 멈추고 진료부터 받아야 함':me.lv==='crit'?'좋지 않아 운동을 쉬어야 함':p&&needDoc(p)||me.care?p&&p.ban?'의사 확인 전에는 쉬거나 편하게 걷기만 해야 함':'의사 확인 전에는 강한 운동을 하지 않아야 함':'가볍게만 해야 함'}catch(e){}
  T.forEach(t=>{if(s.includes(t))s=s.split(t).join(`의사 확인이 필요한 상태예요(앱 판정: ${J})${/\.$/.test(t)?'.':''}${t.includes('119')?' 증상이 심하면 바로 119에 연락하세요.':''}`)});
@@ -8155,12 +8180,13 @@ function gearSwim(h,m){
 /* ---- 카드 ---- */
 function wxStat(lab,val,sub,lv){return `<div class="wxs${lv?` ${lv}`:''}"><span>${lab}</span><b>${val}</b>${sub?`<em>${sub}</em>`:''}</div>`}
 /* 날씨 카드의 ‘언제 나갈까’ 한 칸 */
+const wxOutIf=()=>{try{return !wxRestDay()&&wxSens(WX)?'밖에서 하려면 ':''}catch(e){return ''}}; /* 카드 위쪽에 ‘지금은 실내에서 하는 편이 안전해요’가 뜨는 사람에게 붙이는 앞말 */
 function wxWhenHTML(K){if(!K||K.kind==='na')return '';const b=K.best,info=x=>`체감 ${fT(x.a.feels)} · 강수확률 ${x.a.pop!=null?x.a.pop+'%':'—'} · 바람 ${x.a.ws!=null?r1(x.a.ws)+'m/s':'—'} · 지수 ${Math.round(x.s)}`;
  const box=(ic,t,s)=>`<div class="wx-best"><span class="wx-best-ic">${ic}</span><div><b>${t}</b>${s?`<div class="small mute">${s}</div>`:''}</div></div>`;
  if(K.ab)return box(K.kind==='now'?'✅':'🏠',K.kind==='now'?'지금 날씨만 보면 나갈 수 있어요':'지금은 실내 운동을 권해요','해외 위치에서는 추천 시간대를 고르지 않아요 — 예보가 한국 시각이라, 한국의 낮이 현지에서는 밤일 수 있어요');
  if(K.kind==='move')return box('⏱️',`추천 시간대 ${K.win}`,`${Math.round(b.s)>Math.round(K.now)?`지금(지수 ${Math.round(K.now)})보다 나아요`:'지금은 위험 요소가 있어 이때를 권해요'} · ${info(b)}`);
  if(K.kind==='next')return box('🌙',`다음 추천 시간대 ${K.win}`,info(b));
- if(K.kind==='now')return box('✅',K.now>=70&&K.lv==='good'?(wxRestDay()?'날씨만 보면 지금이 좋아요':'지금 나가도 좋아요'):K.hrs>=20?'오늘은 지금이 나은 편이에요':K.hrs?`앞으로 ${K.hrs}시간 가운데서는 지금이 나은 편이에요`:'지금 날씨만 보면 나갈 수 있어요',K.alt?`앞으로 ${K.hrs}시간 안에 뚜렷하게 더 나은 때는 없어요 · 가장 비슷한 때 ${K.win}(지수 ${Math.round(K.alt.s)})`:K.hrs?'':'앞으로의 예보를 받지 못해 다른 시간과 견주지 못했어요');
+ if(K.kind==='now')return box('✅',K.now>=70&&K.lv==='good'?(wxRestDay()?'날씨만 보면 지금이 좋아요':'지금 나가도 좋아요'):K.hrs>=20?`${wxOutIf()}오늘은 지금이 나은 편이에요`:K.hrs?`${wxOutIf()}앞으로 ${K.hrs}시간 가운데서는 지금이 나은 편이에요`:'지금 날씨만 보면 나갈 수 있어요',K.alt?`앞으로 ${K.hrs}시간 안에 뚜렷하게 더 나은 때는 없어요 · 가장 비슷한 때 ${K.win}(지수 ${Math.round(K.alt.s)})`:K.hrs?'':'앞으로의 예보를 받지 못해 다른 시간과 견주지 못했어요');
  if(K.kind==='blind')return box('🌙','낮 시간의 예보를 아직 받지 못했어요','그래서 야외 운동을 권할 시간은 고르지 못했어요');
  return box('🏠','오늘은 실내 운동을 권해요',`${K.hrs?`앞으로 ${K.hrs}시간 안에 야외로 권할 만한 때가 없어요`:'앞으로의 예보는 받지 못해 지금 날씨만 봤어요'}${K.hrs&&K.top!=null?`(${K.night?'낮 시간의 ':''}가장 높은 지수 ${K.top})`:''}`)}
 function wxCardHTML(){
@@ -9162,7 +9188,7 @@ function weekProgressHTML(){
  const habit=GOALS.find(g=>g.type==='habit');
  /* 몸이 아프거나 의사 확인이 필요한 날에는 목표 카드도 훈련을 시키지 않아요(가벼운 통증이면 가볍게만) */
  let rest='';try{const p=preRace();rest=p>=0&&p<=7&&!raceRest()?'대회를 앞둔 주라 무거운 근력 운동은 쉬거나 가볍게만 하세요. 대회가 끝나고 몸이 풀리면 이어 가세요.':raceRest()?'힘껏 뛴 지 얼마 안 됐어요. 무거운 근력 운동은 몸이 풀린 뒤에 이어 가세요.':''}catch(e){}
- let ill='';try{const me=selfState(),p=me&&me.pain,cr=()=>{try{return preRace()!==0&&(COACH_LAST||coachToday()).lv==='crit'}catch(e){return false}}; /* 종합 판정이 ‘회복 우선’인 날은 컨디션 2점·‘피곤해요’ 같은 가벼운 메모를 적었어도 같은 말을 해요. 계획의 대회 날은 홈이 대회를 그대로 안내하므로 대회 말이 이겨요. 홈이 방금 셈한 권장(COACH_LAST)을 그대로 써서 한 번 더 셈하지 않아요 */ill=!me?(cr()?'몸이 괜찮아질 때까지 목표는 쉬어 가요. 나은 뒤에 이어 가도 늦지 않아요.':raceAsk()?'어제 대회를 뛰셨다면 며칠은 쉬는 게 먼저예요. 목표는 몸이 풀린 뒤에 이어 가요.':''):p&&needDoc(p)?'지금은 목표보다 의사 확인이 먼저예요. 괜찮다는 확인을 받은 뒤 이어 가요.':me.lv==='crit'||(p&&p.ill)||cr()?'몸이 괜찮아질 때까지 목표는 쉬어 가요. 나은 뒤에 이어 가도 늦지 않아요.':p?raceIn(0)?'아픈 곳이 있으면 무리하지 말고, 계획에 있는 것만 하세요.':'오늘은 가볍게만 움직이고, 몸이 풀리면 이어 가세요.':''}catch(e){}
+ let ill='';try{const me=selfState(),p=me&&me.pain,cr=()=>{try{return preRace()!==0&&(COACH_LAST||coachToday()).lv==='crit'}catch(e){return false}}; /* 종합 판정이 ‘회복 우선’인 날은 컨디션 2점·‘피곤해요’ 같은 가벼운 메모를 적었어도 같은 말을 해요. 계획의 대회 날은 홈이 대회를 그대로 안내하므로 대회 말이 이겨요. 홈이 방금 셈한 권장(COACH_LAST)을 그대로 써서 한 번 더 셈하지 않아요 */ill=!me?(cr()?'몸이 괜찮아질 때까지 목표는 쉬어 가요. 나은 뒤에 이어 가도 늦지 않아요.':raceAsk()?'어제 대회를 뛰셨다면 며칠은 쉬는 게 먼저예요. 목표는 몸이 풀린 뒤에 이어 가요.':''):p&&needDoc(p)?'지금은 목표보다 의사 확인이 먼저예요. 괜찮다는 확인을 받은 뒤 이어 가요.':me.lv==='crit'||(p&&p.ill&&p.k!=='seen')||cr()?'몸이 괜찮아질 때까지 목표는 쉬어 가요. 나은 뒤에 이어 가도 늦지 않아요.':p?raceIn(0)?'아픈 곳이 있으면 무리하지 말고, 계획에 있는 것만 하세요.':'오늘은 가볍게만 움직이고, 몸이 풀리면 이어 가세요.':''}catch(e){}
  const goals=GOALS.map(g=>{const st=goalStatus(g),T=GOAL_T[g.type],pc=st.pct<1?Math.min(99,Math.round(st.pct*100)):100; /* 다 채우기 전에는 반올림으로 100%가 되지 않게 */return `<div class="goal"><div class="row sp"><b>${T[0]} ${esc(st.title)}</b><span class="small mute">${esc(st.now)}</span></div>
   <div class="gbar" role="progressbar" aria-label="${esc(st.title)} 진행률" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></div>
   <div class="small" style="margin-top:4px;color:var(--tx2)">${esc(ill&&st.pct<1?st.stop||ill:rest&&g.type==='str'&&st.pct<1&&!/없음/.test(st.now)?rest:rest&&st.pct<1&&/무게 올리기/.test(st.todo)?st.todo.replace(/근력 3번\(큰 근육 위주로 조금씩 무게 올리기\)과 /,'')+' '+rest+(n=>n?' '+n:'')(docNote(rest)):st.todo+(g.type==='str'&&st.pct<1&&!/없음/.test(st.now)?(n=>n?' '+n:'')(docNote('')):st.pct<1&&/무게 올리기/.test(st.todo)?(n=>n?' '+n:'')(docNote('')):''))}</div></div>`}).join('');
@@ -9254,7 +9280,7 @@ const D_TOP={
  tri:['시간|거리|평균/최대 심박','dLegs dSum trend seg power hr'],
  etc:['거리|시간|평균/최대 심박','dSum hr series dSplit']};
 function dOrder(el,a,R,W){const s=a.sport,few=(R.sg||[]).length<2,q=k=>el.querySelector(k);
- const [ks,cs]=D_TOP[isRuck(a)?'ruck':s==='run'&&R.out?'trail':s+':'+W.k]||D_TOP[s]||D_TOP.etc,K=ks.split('|'),C=cs.split(' '),at=(L,x)=>{const i=L.indexOf(x);return i<0?50:i};
+ const [ks,cs]=D_TOP[isRuck(a)?'ruck':s==='run'&&R.out?'trail':s+':'+W.k]||D_TOP[s]||D_TOP.etc,K=ks.split('|'),C=(cs===D_TOP.etc[1]&&(R.sg||[]).filter(x=>x.distance>0).length>=2?'dSum trend seg hr series dSplit':cs).split(' '),at=(L,x)=>{const i=L.indexOf(x);return i<0?50:i}; /* 로잉머신·스키처럼 앱에 없는 종목도 거리가 적힌 구간이 2개 이상이면 구간 추이·구간 표가 심박보다 먼저예요(AH01-004). 두 카드는 붙여 둬요 */
  const key=x=>x.dataset.fold||x.id.replace('dSeg','seg'),cells=x=>[...x.querySelectorAll('.kpi')],no=x=>/^—/.test(x.querySelector('b').textContent);
  /* 자료가 없는 카드는 위로 올리지 않아요 */
  const off=x=>{const k=key(x),c=cells(x);return k==='trend'||k==='seg'?few:k==='hr'?!R.hsT||R.flat:k==='dMap'?!a.track&&!a.gps:k!=='dSum'&&c.length>0&&c.every(no)};
@@ -9267,6 +9293,8 @@ function dOrder(el,a,R,W){const s=a.sport,few=(R.sg||[]).length<2,q=k=>el.queryS
   const A=[...el.children],B=A.slice(A.indexOf(sum)),m=new Map(B.map(x=>[x,off(x)?50:at(C,key(x))]));
   top=B.filter(x=>m.get(x)<50).map(key);el.append(...B.sort((x,y)=>m.get(x)-m.get(y)));
   /* 위로 올린 카드 가운데 맨 앞 한 장이 접힌 카드면 펼쳐서 보여요. 한 번이라도 여닫은 카드(UI.dOpen 에 이름이 있음)는 그때 그대로 둬요. data-d0 = ‘처음부터 펼친 카드’라는 표시(저장하지 않아요) */
+  /* 구간 추이 안에서는 그려진 그래프가 먼저, ‘…그래프를 그리지 않았어요’는 그 아래(맨 끝 도움말 바로 앞)로 옮겨요. 글은 그대로, 차례만(AH01-005) */
+  try{const tc=q('details[data-fold="trend"]>.card'),hint=tc&&[...tc.children].filter(x=>x.matches('.small.dim')).pop();if(hint){[...tc.children].filter(x=>x.tagName==='H4').forEach(h=>{const g=[h];for(let x=h.nextElementSibling;x&&x.tagName!=='H4'&&x!==hint;x=x.nextElementSibling)g.push(x);if(!g.some(x=>x.querySelector('canvas'))){h.style.marginTop='';hint.before(...g)}});const h0=tc.querySelector(':scope>h4');if(h0)h0.style.marginTop='0'}}catch(e){}
   const f=B.find(x=>x!==sum&&m.get(x)<50&&x.textContent.trim());if(f&&f.matches('details.dfold')&&!(key(f) in UI.dOpen)&&!blank(f)){f.dataset.d0='1';f.open=true;f.querySelector('summary em').textContent='접기'}}catch(e){try{console.error(e)}catch(_){}}
  dGroupFolds(el,top);
  /* 바로가기 단추도 화면에 나오는 차례로 */
@@ -9352,8 +9380,8 @@ function drawDetailCharts(a,R){
  colors=cmp.map(v=>v==null?'#6e7a86':v>=0?'#338ced':'#e76624');lab='속도 편차(%)'}
  CHARTS.detCmp=new Chart($('#cCmp'),{type:'bar',data:{labels,datasets:[{label:lab,data:cmp,backgroundColor:colors,borderRadius:4,maxBarThickness:22}]},
  options:{...base,interaction:{mode:'nearest',intersect:false,axis:'x'},plugins:{tooltip:{callbacks:{label:c=>{const s=sg[c.dataIndex];if(a.sport==='climb')return ` ${c.raw}회 시도 · ${s.sent?'완등':'실패'}`;if(lab.includes('%'))return ` 평균 대비 ${c.raw>0?'+':''}${c.raw}% ${c.raw>0?'(빠름)':c.raw<0?'(느림)':'(평균과 같음)'}`;return ` ${lab} ${nf(c.raw)}`}}}}}});
- if(!['strength','crossfit','climb'].includes(a.sport)&&!noDist(a))$('#cCmp').closest('.card').querySelector('h4:last-of-type').insertAdjacentHTML('afterend','<div class="legend"><span><i style="background:#338ced;height:10px;width:10px;border-radius:3px"></i>평균보다 빠름</span><span><i style="background:#e76624;height:10px;width:10px;border-radius:3px"></i>평균보다 느림</span></div>');
- if(a.sport==='climb')$('#cCmp').closest('.card').querySelector('h4:last-of-type').insertAdjacentHTML('afterend','<div class="legend"><span><i style="background:#338ced;height:10px;width:10px;border-radius:3px"></i>완등</span><span><i style="background:#6e7a86;height:10px;width:10px;border-radius:3px"></i>실패</span></div>');
+ if(!['strength','crossfit','climb'].includes(a.sport)&&!noDist(a))$('#cCmp').closest('.chartbox').previousElementSibling.insertAdjacentHTML('afterend','<div class="legend"><span><i style="background:#338ced;height:10px;width:10px;border-radius:3px"></i>평균보다 빠름</span><span><i style="background:#e76624;height:10px;width:10px;border-radius:3px"></i>평균보다 느림</span></div>');
+ if(a.sport==='climb')$('#cCmp').closest('.chartbox').previousElementSibling.insertAdjacentHTML('afterend','<div class="legend"><span><i style="background:#338ced;height:10px;width:10px;border-radius:3px"></i>완등</span><span><i style="background:#6e7a86;height:10px;width:10px;border-radius:3px"></i>실패</span></div>');
 }
 function focusSeg(a,i){
  $$('#segTbl tbody tr').forEach(tr=>tr.classList.toggle('hl',+tr.dataset.seg===i));
@@ -10281,7 +10309,7 @@ function painReply(question,p){const q=String(question||''),chest=p&&p.lv==='red
   '',`이 안내는 진단이 아니에요. 정확한 판단은 ${chest||(p&&needDoc(p))?'의사':'의사·물리치료사'}와 상의하세요.`].join('\n')}
 function buildLocalCoachReview(a,R,question){const l=lifeLine(question),x=buildLocalCoachReview0(a,R,question);return l&&typeof x==='string'?`💬 ${l}\n\n${x}`:x}
 function buildLocalCoachReview0(a,R,question){
- const pq=question?painScan(question):null,ps=pq&&pq.lv!=='red'?(s=>s&&(s.lv==='red'||!pq.urg&&(/^(?:sign|heart|post)$/.test(s.k||'')&&s.k!==pq.k||s.ill&&s.lv==='rest'&&!s.k&&!(pq.ill&&!pq.k)))?s:null)((selfState()||{}).pain):null;if(ps)return painReply(question,ps).replace('\n\n',()=>`\n\n${painSaid(ps)} `);if(pq)return painReply(question,pq); /* 홈 코치의 메모 읽기와 같은 규칙. 홈이 ‘진료부터’·‘걷기만’·‘열이 있으니 쉬기’인 날에는 ‘무릎이 아픈데 뭐 하면 돼?’·‘천식인데 대회 나가도 돼?’처럼 다른 것을 물어도 적어 둔 그 말이 먼저예요 */
+ const pq=question?painScan(question):null,ps=pq&&pq.lv!=='red'?(s=>s&&(s.lv==='red'||!pq.urg&&(/^(?:sign|heart|post)$/.test(s.k||'')&&s.k!==pq.k||!!s.thr&&!pq.thr||s.ill&&s.lv==='rest'&&!s.k&&!(pq.ill&&!pq.k)))?s:null)((selfState()||{}).pain):null;if(ps)return painReply(question,ps).replace('\n\n',()=>`\n\n${painSaid(ps)} `);if(pq)return painReply(question,pq); /* 홈 코치의 메모 읽기와 같은 규칙. 홈이 ‘진료부터’·‘걷기만’·‘열이 있으니 쉬기’인 날에는 ‘무릎이 아픈데 뭐 하면 돼?’·‘천식인데 대회 나가도 돼?’처럼 다른 것을 물어도 적어 둔 그 말이 먼저예요 */
  const red0=redLead('');if(red0&&question)return painReply(question,selfState().pain);
  const care=careWord(question)||(selfState()||{}).care,lead=red0||(care?`⚠️ ${careText(care)}.`:''); /* 적어 둔 위험 신호가 있으면 다른 질문에도 안전 안내가 먼저예요 */
  const ls=loadStatus(),diags=diagnose(a,R),rx=nextRx(a,R),lines=[];let no=0;
@@ -10990,7 +11018,7 @@ document.addEventListener('click',e=>{
  if(act==='pickfile'){$('#fileIn').value='';$('#fileIn').click();return}
  if(act==='export'){exportJSON();return}
  if(act==='nrcsample'){closeSheet();loadNRCSample();return}
- if(act==='allsamples'){closeSheet();loadAllSamples();healthSample();CACHE.clear();goTab('home');toast(`샘플 데이터 ${Object.keys(SAMPLES).length}개를 불러왔어요 · 데이터 화면에서 샘플만 지울 수 있어요`,3200);return}
+ if(act==='allsamples'){closeSheet();loadAllSamples();healthSample();CACHE.clear();goTab('home');toast(`샘플 데이터 ${Object.keys(SAMPLES).length}개를 불러왔어요 · 더보기 → 데이터 연결의 ‘샘플 데이터’에서 샘플만 지울 수 있어요`,3200);return}
  if(act==='sample'){loadSample(v);renderManage();toast('샘플 기록을 불러왔어요');return}
  if(act==='clearsamples'){const ns=ACTS.filter(x=>x.sampleKey).length,hs=healthClearSample();if(!ns&&!hs){toast('삭제할 샘플 데이터가 없어요');return}
  ACTS=ACTS.filter(x=>!x.sampleKey);saveActs();CACHE.clear();if(UI.detail&&!ACTS.some(x=>x.id===UI.detail))UI.detail=null;if(UI.mapId&&!ACTS.some(x=>x.id===UI.mapId))UI.mapId=null;render();toast(`샘플 데이터 ${ns}개${hs?`와 건강 샘플 ${hs}일치`:''}를 삭제했어요 · 내 기록 ${ACTS.length}개는 그대로예요`,3000);return}
@@ -12256,7 +12284,7 @@ async function poseRun(){
   const frames=RD.frames;if(slow!==1)frames.forEach(f=>{f.t/=slow});
   poseProg(1,'지표를 계산하고 있어요…');await sleepUI(10);
   const who=poseTrack(frames,W,H); /* 여러 사람이 잡혔으면 한 사람만 */
-  frames.mdl=lm.mdl&&lm.mdl.name;const res=poseMetrics(frames,W,H,POSE.sport,POSE.view,POSE.ex);res.people=who.people;if(who.people>1)res.fb.push({lv:'info',t:'영상에 다른 사람도 보여서, 운동하는 것으로 보이는 한 사람만 골라 따라가며 쟀어요. 다른 사람과 가까이 겹친 구간은 섞였을 수 있으니, 결과가 이상하면 혼자 나오게 다시 찍어 주세요.'});res.t0=0;res.dur=dur/slow;res.fr={n:RD.n,read:RD.read,two:RD.two,vf:RD.vf/slow,slow,gap:RD.gap,sw:RD.sw,lim:RD.lim};res.fileDate=POSE.file.lastModified||null;try{poseFrameNote(res,frames)}catch(e){}
+  frames.mdl=lm.mdl&&lm.mdl.name;const res=poseMetrics(frames,W,H,POSE.sport,POSE.view,POSE.ex);res.people=who.people;if(who.people>1)res.fb.push({lv:'info',t:'영상에서 사람으로 읽힌 것이 둘 이상이라(다른 사람이 함께 찍혔거나, 기구나 가려진 몸을 사람으로 잘못 읽었을 수 있어요), 운동하는 것으로 보이는 하나만 골라 따라가며 쟀어요. 섞인 구간이 있을 수 있으니, 결과가 이상하면 혼자, 몸 전체가 보이게 다시 찍어 주세요.'}) /* (V35) 사람 고르기는 ‘자리·크기가 이어지지 않는 묶음이 둘 이상’인 것만 알아요. 혼자 찍은 그린 영상에서도 관절 인식이 다른 자리로 튀면 묶음이 둘로 나뉘어, ‘다른 사람도 보여서’라는 틀린 말이 나왔어요(지나가는 사람을 그리지 않은 맞추기용 1,536편 가운데 Full 121편 · Lite 191편). 그래서 다른 사람이라고 단정하지 않아요 */;res.t0=0;res.dur=dur/slow;res.fr={n:RD.n,read:RD.read,two:RD.two,vf:RD.vf/slow,slow,gap:RD.gap,sw:RD.sw,lim:RD.lim};res.fileDate=POSE.file.lastModified||null;try{poseFrameNote(res,frames)}catch(e){}
   if(res.nValid<8)throw new AppErr('pose',`관절이 보이는 프레임이 너무 적어요(${res.nValid}장). 몸 전체가 화면에 들어오게, 밝은 곳에서 다시 찍어 주세요.`);
   poseProg(1,'핵심 프레임을 고르고 있어요…');
   res.keys=res.quality.grade==="재촬영 권장"?[]:await poseKeyFrames(v,frames,res);
@@ -12822,7 +12850,7 @@ function planLong(P,R,pc,L,hrE,racePace,goalPace,longRP){
  if(L*((pc?pc.e[1]:420))/60>=90)steps.push('90분이 넘으면 시간당 탄수화물 30~60g, 2시간 30분이 넘으면 최대 90g(60g 넘게는 포도당+과당을 섞어서)을 물과 함께 드세요');
  o.steps=steps;return o}
 /* 대회 이름 뒤에 ‘대회’를 붙이되, 이름이 이미 대회·마라톤처럼 끝나면 그대로 써요(‘춘천 대회 대회’가 되지 않게) */
-const raceTitle=(P,R)=>{const n=String(P.race.name||'').trim();return !n?`${R.n} 대회`:/(?:대회|마라톤|레이스|런|컵|챔피언십|페스티벌|축제|트라이애슬론|철인\s*3\s*종|아이언맨|marathon|race|run|triathlon|ironman|cup|championships?|festival)$/i.test(n)?n:`${n} 대회`};
+const raceTitle=(P,R)=>{const n=String(P.race.name||'').trim();return !n?`${R.n} 대회`:/대회/.test(n)||/(?:대회|마라톤|레이스|런|컵|챔피언십|페스티벌|축제|트라이애슬론|철인\s*3\s*종|아이언맨|marathon|race|run|triathlon|ironman|cup|championships?|festival)$/i.test(n)?n:`${n} 대회`};
 function planRaceSteps(P,R,pc,racePace){const s=[];
  const isGoal=!!P.race.goal&&Math.abs(racePace-P.race.goal/(R.m/1000))<0.5;
  if(racePace)s.push(isGoal?`목표 페이스 ${fmtPace(racePace)}/km (${fmtDur(P.race.goal)})`:`계획 기준 기량(VDOT ${r1(P.base.vdot)})으로 환산한 페이스 ${fmtPace(racePace)}/km (${fmtDur(racePace*R.m/1000)})${P.race.goal?` — 목표 ${fmtDur(P.race.goal)}은 이 기량과 차이가 커요`:''}${R.m>=21000?' — 긴 거리 훈련이 모자랐다면 이보다 느리게 시작하세요':''}`);
@@ -12974,7 +13002,7 @@ function planAdvice(ctx){
  const rr=ctx.jump?raceRest():null,rrL=rr?rr.n-rr.d:0;if(rr)ctx.jumpT=rr.j;
  /* 쉬는 날에도 적어 준 증상에는 답해요 */
  if(!s0){const m=selfState(),p=m&&m.pain,x=p?`계획에 훈련이 없는 날이에요. ${painSaid(p)} ${painAdvice(p)}`:m&&m.lv==='crit'?'계획에 훈련이 없는 날이에요. 몸 상태가 좋지 않다고 적어 주셨으니 푹 쉬고 잠과 식사를 챙기세요. 열·통증·어지럼이 있거나 계속되면 진료를 받아 보세요.':'';if(x)return {rest:true,dd,say:m.lv==='crit'||ctx.lv==='crit'?null:'오늘은 계획상 쉬는 날이에요',rx:x,ses:null,adj:null}}
- if(!s0)return {rest:true,dd,say:ctx.lv==='crit'?null:'오늘은 계획상 쉬는 날이에요',rx:`계획에 훈련이 없는 날이에요. 푹 쉬거나 ${wxIn()}가벼운 스트레칭·산책 정도로만 움직이세요.${planNext(t)?` 다음 훈련: ${planNext(t)}`:''}`,ses:null,adj:null};
+ if(!s0)return {rest:true,dd,say:ctx.lv==='crit'?null:'오늘은 계획상 쉬는 날이에요',rx:`계획에 훈련이 없는 날이에요. 푹 쉬거나 ${wxIn()?'실내에서 가벼운 스트레칭·걷기':'가벼운 스트레칭·산책'} 정도로만 움직이세요.${planNext(t)?` 다음 훈련: ${planNext(t)}`:''}`,ses:null,adj:null};
  const s=Object.assign({},s0,s0.k==='interval'||s0.k==='swim'&&/역치/.test(s0.t)?{hard:true}:null);let adj=null,say=null; /* 걷기 인터벌도 ‘말하기가 조금 힘들 만큼’ 하는 훈련이라 다른 인터벌처럼 낮추거나 의사 확인을 말해요 */
  if(s.sp==='run'&&s.hard&&s.k!=='race'&&!ctx.jump&&noRun30()){ctx.jump=true;ctx.jumpT=noRunSus()+'최근 30일 동안 달린 기록이 없어서'}
  const g=ls&&ls.gap&&ls.gap.left>0?ls.gap:null,soon12=!!(g&&(g.warn||g.left>=12)),hardSoon=soon12||!!ctx.jump; /* 어제 강했거나 길었던 운동의 피로가 남아 있으면 강한 훈련을 미뤄요 */
@@ -12993,13 +13021,13 @@ function planAdvice(ctx){
  else if(s.k==='race'&&ache&&ache.k){say='오늘 대회는 몸 상태부터 확인해요';adj={lv:'warn',to:'raceSick',red:false,t:`${said}${needDoc(ache)?'대회에 나가도 된다는 의사 확인을 받지 않았다면 출전하지 않는 걸 권해요.':'몸이 무거우면 출전하지 않아도 괜찮아요. 나간다면 기록은 내려놓고 편한 강도로만 하세요.'} ${painAdvice(ache)}`}}
  else if(s.k==='race'){say='오늘은 대회 날이에요';adj=lv==='crit'||(selfS&&selfS.lv==='warn')?{lv:'warn',t:`컨디션이 낮아요. 초반 페이스를 계획보다 낮춰 시작하고, 후반에도 무리해서 올리지 마세요.${ache&&ache.yd?` ${said}${ache.ill?'열이나 몸살 기운이 조금이라도 남아 있으면 오늘은 쉬세요.':'아픈 곳이 있으면 출전하지 않는 걸 권해요. 참고 달리면 부상이 길어질 수 있어요.'}`:''}`}:lv==='warn'&&!(tdy&&pb&&pb.a===g.a)?{lv:'warn',t:`${why0} 초반 페이스를 계획보다 낮춰 시작하고, 후반에도 무리해서 올리지 마세요.`}:null}
  else if(lv==='crit'&&selfS&&selfS.lv==='crit'){const p=selfS.pain;say=p&&p.lv==='red'?'운동은 멈추고 진료부터 받으세요':'오늘은 계획을 미루고 쉬어 가요';
-  adj={lv:'crit',to:'sick',red:!!p&&p.lv==='red',ill:!!p&&!!p.ill,pain:!!p,t:`${p?`${painSaid(p)} ${painAdvice(p)}`:'직접 적어 주신 몸 상태가 좋지 않아요. 오늘은 운동을 쉬고 잠과 식사를 먼저 챙기세요. 열·통증·어지럼이 있거나 계속되면 진료를 받아 보세요.'} ${jo(s.t,'은','는')} ${p?(needDoc(p)&&p.k!=='sugar'?'진료에서 괜찮다는 확인을 받은 뒤로':p.k==='sleep'?'잠을 채운 뒤로':'몸이 나은 뒤로'):'다른 날로'} 미루세요.`}}
+  adj={lv:'crit',to:'sick',red:!!p&&p.lv==='red',ill:!!p&&!!p.ill,pain:!!p,t:`${p?`${painSaid(p)} ${painAdvice(p)}`:'직접 적어 주신 몸 상태가 좋지 않아요. 오늘은 운동을 쉬고 잠과 식사를 먼저 챙기세요. 열·통증·어지럼이 있거나 계속되면 진료를 받아 보세요.'} ${jo(s.t,'은','는')} ${p?(needDoc(p)&&p.k!=='sugar'?'진료에서 괜찮다는 확인을 받은 뒤로':p.k==='sleep'?'잠을 채운 뒤로':p.k==='booze'?'술이 다 깬 뒤로':'몸이 나은 뒤로'):'다른 날로'} 미루세요.`}}
  else if(lv==='crit'){adj={lv:'crit',t:`${rdL==='crit'?'컨디션이 ‘회복 필요’예요':'종합 판정이 ‘회복 우선’이에요'} — 오늘 ${jo(s.t,'은','는')} ${needDoc(ache)?'의사에게 확인한 뒤로 미루고':s.key&&planFreeDay(2)?`${planFreeDay(2)}쯤으로 미루고`:'건너뛰고'} 쉬거나 ${walkOnly(ache)?`평지에서 ${walkMin(ache)}분만 편하게 걸으세요`:'Z1 회복 운동 20~30분만 하세요'}.${ache?` ${said}${painAdvice(ache)}`:''}`,to:walkOnly(ache)?'walk':'rest'};say='오늘은 계획을 미루고 쉬어 가요'}
  /* 계획을 조금 덜 채웠어도 그 운동이 충분히 힘들었으면 여기까지 */
  else if(own){say='오늘 훈련은 이만하면 충분해요';adj={lv:'warn',to:'moved',own:true,t:`계획한 ${jo(s.t,'을','를')} 다 채우지는 않았지만 오늘 몫으로는 충분해요. 더 하지 말고 쉬면서 회복하세요.${ache?` ${said}${painAdvice(ache)}`:''}`}}
  else if(big){say='오늘 운동은 이미 충분해요';adj={lv:'warn',to:'moved',t:`${demandName(g)} 뒤라서, 계획한 ${jo(s.t,'은','는')} ${(d=>d?`${d}로 옮기는`:'건너뛰는')(planFreeDay(heavy?Math.floor((g.left+new Date().getHours()+4)/24):2))} 편이 좋아요. 지금은 쉬면서 회복하세요.${ache?` ${said}${painAdvice(ache)}`:''}`}}
  /* 심장병·고혈압·산후·숙취처럼 걷는 정도만 해야 하는 날: 계획한 운동을 줄여서 권하지 않고 짧은 걷기로 바꿔요 */
- else if(walkOnly(ache)){say='오늘은 쉬거나 편하게 걷기만';adj={lv:'warn',to:'walk',t:`${said}${painAdvice(ache)} 계획한 ${jo(s.t,'은','는')} ${needDoc(ache)?'의사에게 확인한 뒤에 하세요':ache.k==='sleep'?'잠을 채운 뒤로 옮기세요':'몸이 나은 뒤로 옮기세요'}.`}}
+ else if(walkOnly(ache)){say='오늘은 쉬거나 편하게 걷기만';adj={lv:'warn',to:'walk',t:`${said}${painAdvice(ache)} 계획한 ${jo(s.t,'은','는')} ${needDoc(ache)?'의사에게 확인한 뒤에 하세요':ache.k==='sleep'?'잠을 채운 뒤로 옮기세요':ache.k==='booze'?'술이 다 깬 뒤로 옮기세요':'몸이 나은 뒤로 옮기세요'}.`}}
  else if((lv==='warn'||hardSoon)&&s.k==='str'){
   const leg=!ache&&g&&g.a&&['run','hike','walk','bike','soccer','tri'].includes(g.a.sport),low=s.tp[0]==='L';
   const more=ache?said+painAdvice(ache):leg&&low?`다리 피로가 남아 있어요. 하체 운동은 ${g.wait?g.wait+'부터':whenDo(g.left)} 하는 편이 좋아요.`:leg&&s.tp[0]!=='U'?'다리가 무거우면 하체 운동은 빼고 상체 위주로 하세요.':'';
@@ -13023,7 +13051,7 @@ function planAdvice(ctx){
   else if(planKm>5){cap={km:half(Math.max(3,planKm*0.6)),longest:null};why.push(noRunSus()+'최근 30일 러닝 기록이 없어 급증인지 알 수 없어요 — 계획보다 짧게 시작하세요')}}
  const fx=Object.assign({},s);
  if(adj&&adj.to==='raceSick'&&!adj.red){fx.pace=null;fx.min=0;/* 목표 기록에 맞춘 시간은 빼요 */fx.hr=[0,easyBand().top];fx.steps=['몸 상태가 좋지 않으면 출전하지 않아도 괜찮아요','출전한다면 처음부터 끝까지 편한 강도로 — 페이스를 올리지 마세요','어지럼·가슴 답답함·심한 두근거림이 있으면 바로 멈추고 의료진에게 알리세요'];fx.sick=true}
- else if(adj&&(adj.to==='sick'||adj.to==='raceSick'))Object.assign(fx,{k:'rest',t:'휴식',km:0,min:0,pace:null,hr:null,hard:false,exs:null,combo:0,why:'',steps:adj.red?['오늘은 운동하지 않고 쉬어요','증상이 지금도 있거나 심하면 바로 119에 연락하세요','다시 시작하는 건 진료에서 괜찮다는 확인을 받은 뒤에 해요']:adj.ill?['운동은 쉬고 물과 음식, 잠을 챙기세요','열이 높거나 계속되면 진료를 받아 보세요']:adj.pain?['아픈 곳에 부담이 가는 운동은 쉬어요','붓거나 걸을 때 아프거나 2~3일 지나도 그대로면 진료를 받아 보세요']:['완전히 쉬거나, 움직이고 싶으면 천천히 걷는 정도만','잠과 식사를 먼저 챙기세요']});
+ else if(adj&&(adj.to==='sick'||adj.to==='raceSick'))Object.assign(fx,{k:'rest',t:'휴식',km:0,min:0,pace:null,hr:null,hard:false,exs:null,combo:0,why:'',steps:adj.red?['오늘은 운동하지 않고 쉬어요','증상이 지금도 있거나 심하면 바로 119에 연락하세요','다시 시작하는 건 진료에서 괜찮다는 확인을 받은 뒤에 해요']:adj.ill?['운동은 쉬고 물과 음식, 잠을 챙기세요','열이 높거나 계속되면 진료를 받아 보세요'].filter(x=>!String(adj.t||'').includes(x)):adj.pain?['아픈 곳에 부담이 가는 운동은 쉬어요','붓거나 걸을 때 아프거나 2~3일 지나도 그대로면 진료를 받아 보세요'].filter(x=>!String(adj.t||'').replace(/,/g,'').includes(x)&&!(/^붓거나/.test(x)&&/오늘 바로 진료/.test(adj.t||''))) /* [바로진료] 위에서 ‘오늘 바로 진료’라고 한 날에는 ‘2~3일 지나도 그대로면’ 줄을 함께 보이지 않아요 */:['완전히 쉬거나, 움직이고 싶으면 천천히 걷는 정도만','잠과 식사를 먼저 챙기세요']});
  else if(adj&&adj.to==='moved')Object.assign(fx,{k:'rest',t:'휴식',km:0,min:0,pace:null,hr:null,hard:false,exs:null,combo:0,why:'',steps:['오늘은 더 하지 않고 쉬어요','물과 식사, 잠을 챙기세요']});
  else if(adj&&adj.to==='walk')Object.assign(fx,{k:'rest',walk:true,t:`휴식 또는 편한 걷기 ${walkMin(ache)}분`,km:0,min:0,pace:null,hr:null,hard:false,exs:null,combo:0,why:'',steps:[`쉬거나, 평지에서 옆 사람과 편하게 이야기할 수 있는 빠르기로 ${walkMin(ache)}분만 걸어요`,'어지럽거나 가슴이 답답하거나 숨이 차면 바로 멈추세요']});
  else if(adj&&adj.to==='rest'){fx.exs=null;fx.combo=0;fx.k='rest';fx.t='휴식 또는 Z1 회복 20~30분';fx.km=0;fx.min=25;fx.steps=[`완전 휴식, 또는 아주 가볍게 20~30분(심박 ${easyBand().rec}bpm 이하)`,'잠·수분·탄수화물 보충이 오늘의 훈련이에요'];fx.pace=null;fx.hr=[0,easyBand().rec];fx.hard=false;fx.why=''}
@@ -13292,7 +13320,7 @@ function notiMsg0(off){
  /* 위험 신호 메모는 이틀 동안 이어서 보므로(selfState) 모레 알림에도 넣어요 */
  if(off===1||off===2){let s1=null,k='어제';try{s1=off===1?selfOf(recDay(t)):null;if(!(s1&&s1.lv==='crit')){const x=[0,1].filter(n=>off+n<=2).map(n=>({n,r:recDay(dayAdd(t,-n))})).find(q=>q.r&&q.r.memo),s=x?selfOf(x.r):null;if(s&&s.pain&&s.pain.lv==='red'){s1=s;k=off+x.n===1?'어제':'그저께'}}}catch(e){s1=null}
   const sg=(q=>q&&q.p.k==='sign'&&!okAny((recDay(t)||{}).memo||'')?q:null)(docWalk(off));if(sg&&s1&&s1.lv==='crit'&&!(s1.pain&&s1.pain.lv==='red'))sgTop(s1,{p:sg.p,i:sg.i+off}); /* [겹침] */
-  if(s1&&s1.lv==='crit')return {title:`🔴 ${k} 적은 몸 상태부터 확인해요`,body:cut(`${k} 적은 몸 상태(${s1.bits})가 좋지 않았어요. ${s1.pain?painAdvice(s1.pain):'오늘도 좋지 않으면 운동을 쉬세요.'} 앱에서 오늘 상태를 다시 적으면 계획을 맞춰 드려요.`,260)};
+  if(s1&&s1.lv==='crit'&&!(!(s1.pain&&(s1.pain.lv==='red'||s1.pain.k||s1.pain.ban||s1.pain.thr))&&!okAny((recDay(t)||{}).memo||'')&&thrMsg()))return {title:`🔴 ${k} 적은 몸 상태부터 확인해요`,body:cut(`${k} 적은 몸 상태(${s1.bits})가 좋지 않았어요. ${s1.pain?painAdvice(s1.pain):'오늘도 좋지 않으면 운동을 쉬세요.'} 앱에서 오늘 상태를 다시 적으면 계획을 맞춰 드려요.`,260)};
   {const h=thrMsg();if(h)return h}
   if(s1&&s1.pain&&s1.pain.k&&(walkOnly(s1.pain)&&!sg||!docWalk(off)))return {title:'🟠 어제 적은 몸 상태부터 확인해요',body:cut(`어제 ${painSaid(s1.pain)} ${painAdvice(s1.pain)} 앱에서 오늘 상태를 다시 적으면 계획을 맞춰 드려요.`,300)}
   const c1=off===1&&!docWalk(off)?careWord((recDay(t)||{}).memo):'';if(c1)return {title:'🟠 강도 훈련은 의사와 상의한 뒤에 하세요',body:cut(`어제 메모(‘${c1}’)를 보고 알려 드려요. ${careText(c1)}.`,260)}}
@@ -13341,7 +13369,7 @@ function notiMsg0(off){
   /* 어제 적은 몸 상태가 가볍지 않으면 홈은 편한 훈련도 ‘더 편하게’로 낮춰요. 알림도 같은 말을 해요 */if(!hard&&off===1){let y=null;try{y=selfOf(recDay(t))}catch(e){}if(y&&y.lv==='warn')return {title:`${wxR?'⚠️ 날씨부터 확인하세요 — ':'🟠 '}오늘은 계획보다 가볍게`,body:cut(`${wxP}어제 적은 몸 상태(${y.bits})가 가볍지 않았어요.${low?' HRV 추세도 낮아요.':''} 오늘 계획(${ses.t})은 ${/질주/.test(ses.t)?'질주를 빼고 ':''}더 편하게 하고, 아프거나 힘들면 줄이거나 쉬세요.${y.pain?' '+painAdvice(y.pain):''} 앱에서 오늘 컨디션을 확인해요.`,360)}}/* 72시간 쉬어야 할 만큼 큰 운동 뒤 54시간 안이면 홈은 편한 훈련도 ‘계획보다 짧게’로 줄여요(planAdvice). 알림도 같은 말을 해요 */if(!hard&&['easy','long','recovery','steady','cardio'].includes(ses.k))try{const g=loadStatus().gap;if(g&&g.need>=72&&g.h+(notiAt(off)-Date.now())/36e5<54)return {title:`${wxR?'⚠️ 날씨부터 확인하세요 — ':'🟠 '}오늘은 계획보다 짧고 편하게`,body:cut(`${wxP}${longRec(g.a)?`하루가 넘는 기록(${SP(g.a.sport).n} ${durK(g.dur)})이 맞으면`:`${SP(g.a.sport).n}(${durK(g.dur)}) 뒤`} 피로가 아직 남아 있을 때예요.${low?' HRV 추세도 낮아요.':''} 오늘 계획(${ses.t})은 ${/질주/.test(ses.t)?'질주를 빼고 ':''}짧게 줄여 아주 편하게 하고, 다리가 무거우면 쉬세요. 앱에서 오늘 컨디션을 확인해요.`,360)}}catch(e){}  {const g=off===1&&!low?strAgain(ses,t):null;if(g)return {title:`🟠 ${g.say}`,body:cut(`오늘 계획은 ${jo(ses.t,'이에요','예요')}. ${g.t}${(n=>n?' '+n:'')(docNote(off))} 앱에서 오늘 컨디션을 확인해요.`,360)}} /* 오늘 한 근력과 같은 부위를 내일 또 하는 계획이면 홈과 같은 말을 해요 */
   return low&&hard?{title:`🟠 HRV 낮음 → ${ses.sp==='run'?'회복 러닝':'저강도'} 권장`,body:cut(`${wxP}${hUpto}HRV ${ht.src==='garmin'?'주간 평균':'7일 평균'} ${ht.s7}ms가 ${ht.bLab}(${ht.sR}ms) 아래예요. 오늘 계획(${ses.t})은 강도를 낮추거나 미루세요. 앱에서 오늘 컨디션을 확인해요.`,360)}
    :{title:wxR?`⚠️ 날씨부터 확인하세요 — 오늘의 훈련: ${cut(ses.t,24)}${tail}`:`🗓 오늘의 훈련: ${cut(ses.t,34)}${tail}`,body:cut(`${wxP}${[ses.km?ses.km+'km':'',ses.min?`약 ${ses.min}분`:''].filter(Boolean).join(' · ')}${low?' · HRV 추세가 낮아요 — 편하게 하세요.':ses.km||ses.min?'.':''}${hard||ses.k==='long'||ses.sp==='strength'?(n=>n?' '+n:'')(docNote(off)):''}${capT} ${watchHas(t,14)?'앱을 열면 밤사이 수면·HRV에 맞춰 조정해 드려요.':'앱에서 오늘 컨디션을 적으면 그에 맞춰 조정해 드려요.'}`,360)}}
- if(PLAN&&dd!=null&&dd>=0)return {title:`😴 오늘은 계획상 쉬는 날이에요${tail}`,body:low?'HRV 추세도 낮아요. 잠과 식사가 오늘의 훈련이에요.':`푹 쉬거나 ${(off===0?wxIn():off===1&&wxDayRisk(day))?'실내에서 ':''}가벼운 스트레칭·산책 정도로만 움직이세요.`};
+ if(PLAN&&dd!=null&&dd>=0)return {title:`😴 오늘은 계획상 쉬는 날이에요${tail}`,body:low?'HRV 추세도 낮아요. 잠과 식사가 오늘의 훈련이에요.':`푹 쉬거나 ${(off===0?wxIn():off===1&&wxDayRisk(day))?'실내에서 가벼운 스트레칭·걷기':'가벼운 스트레칭·산책'} 정도로만 움직이세요.`};
  if(low)return {title:'🟠 HRV 낮음 → 오늘은 회복 위주로',body:cut(`${hUpto}HRV ${ht.src==='garmin'?'주간 평균':'7일 평균'} ${ht.s7}ms가 ${ht.bLab}(${ht.sR}ms) 아래예요. 저강도(${hrOff(`심박 ${easyBand().top}bpm 이하`)})나 휴식을 권해요.`,240)};
  return {title:'🌅 오늘의 컨디션을 확인해요',body:watchHas(t,14)?!(q=>q.length>1&&q.some(n=>n>=7))(['sleep','hrv','rhr'].map(k=>hVals(k,off>0?t:dayAdd(t,-1),28).filter(x=>x!=null).length).filter(Boolean))?'워치 자료만으로는 아직 오늘 강도를 정하기 어려워요. 앱을 열어 오늘 컨디션을 고르면 그에 맞춰 권해 드려요.':'앱을 열어 수면·HRV를 동기화하면 오늘 어떤 강도로 운동할지 알려 드려요.':'앱을 열어 오늘 컨디션을 고르면 어떤 강도로 운동할지 알려 드려요.'}}
 /* 안드로이드 알림은 기본 두 줄에서 잘려요. largeBody(펼친 알림의 긴 글)에 같은 내용을 넣어 펼치면 끝까지 보이게 합니다. */
@@ -15179,9 +15207,11 @@ function motionQualityText(r){const q=r.quality,F=r.fr,part=F&&F.read<F.n*.98;re
 /* 영상이 늦춰져 있는지 의심되면 {T: 한 번 되풀이되는 데 걸린 초}. 달리기·수영은 사람이 낼 수 없을 만큼 주기가 길 때, 근력은 한 번 올리는 데 6초 넘게 걸릴 때 */
 function poseSlowGuess(res,frames){const V=frames.filter(f=>f.pts&&f.s),has=k=>res.metrics.some(m=>m.k===k&&m.v!=null);if(V.length<30)return null;
  if(res.sport==='str'){const c=med((res.reps||[]).map(r=>r.con));return c>6?{T:c}:null}
- if(has(res.sport==='run'?'cad':'spm'))return null;const L=res.legLen||1;let b=null;
+ if(has(res.sport==='run'?'cad':'spm')||res.beat>=3)return null;const L=res.legLen||1;let b=null; /* beat = 보통 빠르기의 주기로 모인 신호 수. 값을 낼 만큼은 아니어도 셋이 모였으면 늦춰진 영상이 아니에요 */
  (res.sport==='run'?[[27,23,24],[28,23,24]]:[[15,11,11],[16,12,12]]).forEach(([j,p,q])=>{const W=V.filter(f=>visOk(f,[j,p,q]));if(W.length<30)return;const xs=W.map(f=>res.sport==='run'&&res.view==='side'?(f.s[j][0]-(f.s[p][0]+f.s[q][0])/2)/L:(f.s[j][1]-(f.s[p][1]+f.s[q][1])/2)/L);
-  if(pctl(xs,.9)-pctl(xs,.1)<(res.view==='back'?.15:.5))return;const a=acPeriod(W.map(f=>f.t),xs,res.sport==='run'?1.35:4.2,res.sport==='run'?12:30);if(a&&a.r>=.6&&(!b||a.r>b.r))b=a});return b}
+  if(pctl(xs,.9)-pctl(xs,.1)<(res.view==='back'?.15:.5))return;const ts=W.map(f=>f.t),lo=res.sport==='run'?1.35:4.2;let a=acPeriod(ts,xs,lo,res.sport==='run'?12:30,true);
+  for(let k=0;a&&k<4;k++){const n0=acPeriod(ts,xs,Math.max(.2,a.T/5.5),a.T/1.7,true);if(!(n0&&n0.r>=a.r-.15))break;a=n0} /* (V34) 주기가 T 인 움직임은 2T · 3T 뒤에도 똑같이 되풀이돼 보여요. 케이던스를 내지 못한 보통 빠르기 달리기 영상에서 그 배수(1.4~4초)를 한 걸음 주기로 잘못 짚어 ‘슬로모션 영상 같아요’라고 했어요(맞추기용 달리기 190편 가운데 Full 22편 · Lite 15편 → 0편). 찾은 주기보다 짧은 주기(1/5.5~1/1.7)에서도 비슷하게 되풀이되면 그쪽이 진짜 주기예요. 그렇게 줄여 간 주기가 그래도 길 때만 늦춰진 영상으로 봐요 */
+  if(a&&a.T>=lo&&a.r>=.6)(b=b||[]).push(a)});return b&&b.length===2&&Math.abs(b[0].T-b[1].T)<=.1*Math.min(b[0].T,b[1].T)?(b[0].r>=b[1].r?b[0]:b[1]):null} /* 두 발(수영은 두 손목)이 따로 재어 같은 긴 주기를 낼 때만 */
 /* 읽은 장과 영상 속 시간에 대한 안내 */
 function poseFrameNote(res,frames){const F=res.fr,fb=res.fb;if(!F||!res.metrics)return;
  if(F.slow>1){fb.push({lv:'info',t:`파일에 초당 ${Math.round(1/F.vf)}장으로 찍어 ${r1(F.slow)}배 늦춰 저장한 슬로모션이라고 적혀 있어서, 시간·속도·케이던스는 실제 빠르기로 되돌려 계산했어요.`})}
@@ -15201,7 +15231,7 @@ function withDeadline(p,ms){
 }
 
 function poseMetrics(frames,W,H,sport,view,ex){
- const ex0=ex;if(sport==='str'&&STR_EX[ex]&&STR_EX[ex].bw)ex=STR_EX[ex].bw; /* 맨몸 스쿼트·런지는 스쿼트·런지 식을 그대로 써요 */
+ if(sport!=='str')ex=void 0; /* (V36) 달리기·수영에는 근력 운동 종류가 없어요. 그런데 화면에 마지막으로 골라 둔 근력 운동 종류(처음에는 스쿼트)가 그대로 넘어와, 카메라 각도를 되돌리는 계산(poseCanon)이 달리기·수영 영상을 그 운동의 규칙으로 다뤘어요(스쿼트·데드리프트의 허벅지 조건, 벤치·푸시업·딥스의 누운 몸 조건 등). 그래서 같은 영상인데 골라 둔 운동에 따라 값과 문장이 달라졌어요. 달리기·수영의 기준과 폭은 모두 운동 종류 없이 맞추고 확인한 것이라 그 상태로 맞춰요 */const ex0=ex;if(sport==='str'&&STR_EX[ex]&&STR_EX[ex].bw)ex=STR_EX[ex].bw; /* 맨몸 스쿼트·런지는 스쿼트·런지 식을 그대로 써요 */
  const quality=prepareMotion(frames,W,H),nAll=frames.length,det=quality.samples;
  const sideVis=ids=>med(det.map(f=>ids.reduce((s,i)=>s+f.pts[i][2],0)/ids.length))||0;
  const Lv=sideVis([11,13,15,23,25,27]),Rv=sideVis([12,14,16,24,26,28]),side=Lv>=Rv?'l':'r';
@@ -15251,7 +15281,7 @@ const PC_NOW={el:1};
 /* (V28) 가벼운 모델(Lite)로 읽었을 때 폭에 곱하는 수. 맞추기용 영상을 Lite 로 읽혀 같은 방법으로 낸 폭이 영상이 많은 값에서 Full 로 낸 폭의 1.2~2배였어요(바닥 팔꿈치 33 ↔ 28°, 매달린 팔꿈치 48 ↔ 35°, 앞무릎 31 ↔ 22°, 스쿼트 깊이 35 ↔ 17°) */
 const PC_LITE=1.5;
 function poseConf(res,ok,I){const T=PC_ERR[(res.sport==='str'?res.ex:res.sport)+'.'+res.view]||{},c=res.cam,a=c&&c.yaw!=null?Math.abs(c.yaw):null,b=a==null?-1:a<12?1:a<25?2:a<38?3:a<50?4:5,N={s:[11,12,'sh'],e:[13,14,'el'],w:[15,16,'wr'],h:[23,24,'hip'],k:[25,26,'kn'],a:[27,28,'an'],q:[29,30,'he'],t:[31,32,'to']},one=res.view==='side',tl=!c||c.rollRaw==null?5:Math.hypot(c.rollRaw-(c.roll||0),c.rollSd||2);
- res.metrics.forEach(m=>{if(m.v==null)return;const r=T[m.k],e=r&&b>0?Math.max(Math.hypot(r[b]*(res.lt?PC_LITE:1),PC_LV[m.k]?tl:0),m.k==='cad'&&ok.length>1&&ok[ok.length-1].t>ok[0].t?45/(ok[ok.length-1].t-ok[0].t):0):null, /* 케이던스: 짧은 영상에서는 걸음 하나를 더 세거나 덜 센 만큼 크게 달라져요. 맞추기용 33편에서 넷 중 셋이 45÷(영상 길이 초) spm 안이었어요 */js=[...((m.k==='cad'&&!one?'h':PC_JT[m.k])||'')].flatMap(q=>one?[I[N[q][2]]]:N[q].slice(0,2)),p=js.length&&ok.length?ok.filter(f=>f.inf&&js.some(j=>f.inf[j])).length/ok.length:0;
+ res.metrics.forEach(m=>{if(m.v==null)return;const r=T[m.k],e=r&&b>0?Math.max(Math.hypot(r[b]*(res.lt?PC_LITE:1),PC_LV[m.k]?tl:0),m.k==='cad'&&ok.length>1&&ok[ok.length-1].t>ok[0].t?Math.max(3,10/(ok[ok.length-1].t-ok[0].t)):0):null, /* 케이던스: (V34) 여러 관절로 확인된 값만 내게 한 뒤, 맞추기용 134편(Full 65 · Lite 69)의 오차는 모두 3.2spm 안이었어요(그 전에는 45÷영상 길이 초) */js=[...((m.k==='cad'&&!one?'h':PC_JT[m.k])||'')].flatMap(q=>one?[I[N[q][2]]]:N[q].slice(0,2)),p=js.length&&ok.length?ok.filter(f=>f.inf&&js.some(j=>f.inf[j])).length/ok.length:0;
   if(e==null&&p<.3)return;m.cf={e,b,l:e==null?1:e<=r[0]?0:e<=2*r[0]||m.k==='cad'?1:2,inf:p>=.3?Math.round(p*100):0,g:r&&r[1]>2*r[0]?1:0,nw:PC_NOW[m.k]?1:0}; /* (V25) g = 바로 옆(앞)에서 찍어도 폭이 ‘높음’의 2배를 넘는 지표 — ‘이 각도에서는’ 이 아니라 ‘영상으로는 정확히 재기 어려워요’ 라고 하고, 다시 맞춘 폭(대개 ±N)은 그대로 보여요 */ /* 케이던스는 영상이 짧아 폭이 넓어져도 ‘이 각도에서는 재기 어려워요’(각도 탓)로 숨기지 않고 넓은 폭만 보여요 */
   if(b===5&&m.cf.l===2&&poseFar(res)){m.v=null;m.cf=null;m.sub='이 각도에서는 재기 어려워 보여 드리지 않아요'}})}
 const poseCfTxt=m=>{const c=m.cf;if(!c)return '';const e=c.e==null||c.l===2&&!c.g||c.lim||c.nw?'':` · 대개 ±${m.dec>1?Math.max(.01,r2(c.e)):m.dec===1?Math.max(.1,c.e<1.5?r1(c.e):Math.round(c.e)):Math.max(c.e<1?1:0,c.e<1.5?r1(c.e):Math.round(c.e))}${m.u==='°'?'°':m.u==='%'?'%p':m.u?' '+m.u:''} 안`;return `${c.inf?`≈ 가려진 관절을 짐작해 잰 값(프레임의 ${c.inf}%) · `:''}${c.l===2?`참고만 하세요 — ${c.b>2&&!c.g?'이 각도에서는':'영상으로는'} ${c.g?'정확히 ':''}재기 어려워요`:c.lim?'믿을 만한 정도 낮음 — 가려졌거나 읽은 장이 적은 영상이라 오차가 클 수 있어요':'믿을 만한 정도 '+(c.l?'보통':'높음')}${e}`};
@@ -15314,6 +15344,24 @@ function poseCad(feet,acs){
  if(Te)return {cad:120/Te,how:'같은 발이 다시 닿기까지의 시간(중앙값)으로 쟀어요',n:ivs.length};
  return {cad:null,how:'',n:0}}
 
+/* ---------- 되풀이되는 주기를 여러 관절로 서로 확인하기 ----------
+ (V34) 발 하나나 손목 하나로 짚은 주기는 관절이 잘못 읽히면 수십 %씩 틀렸어요(맞추기용 가상 인물 영상을 Full 로 읽히면 케이던스를 낸 116편 가운데 41편이 8spm 넘게, 물속 수영은 14편 가운데 9편이 분당 6회 넘게 틀림).
+ 잘못 읽힌 관절들은 저마다 다른 주기를 내고, 제대로 읽힌 관절들은 같은 주기를 내요. 그래서 관절마다 따로 재서 서로 가까운 값끼리 모인 가장 큰 무리를 골라요.
+ sig = [[무리 이름, 시각들, 값들, 배수(몸통 높이처럼 한 걸음마다 되풀이되면 2)], …] · near(a,b) = 분당 횟수 a, b 를 같은 값으로 볼지. 돌려주는 값: c 분당 횟수(두 번에 한 주기) · n 같은 편 신호 수 · g 그 신호들이 나온 팔다리 수 · n2 나머지에서 가장 큰 무리 · sd 같은 편끼리 흩어진 정도 · V 신호마다 잰 값 */
+function poseVote(sig,lo,hi,near){
+ const V=sig.map(([g,ts,xs,k=1])=>{const a=acPeriod(ts,xs,lo/k,hi/k,true);return a&&a.r>=.4?{g,c:120/(a.T*k),r:a.r}:null}).filter(Boolean),
+ top=A=>{let b=null;A.forEach(c=>{const m=A.filter(v=>near(v.c,c.c)),w=sum(m,v=>v.r);if(!b||m.length>b.m.length||m.length===b.m.length&&w>b.w)b={m,w}});return b},b=top(V),q=b&&top(V.filter(v=>!b.m.includes(v)));
+ if(!b)return {c:null,n:0,g:0,n2:0,sd:0,V};const c=sum(b.m,v=>v.c*v.r)/b.w;return {c,n:b.m.length,g:new Set(b.m.map(v=>v.g)).size,n2:q?q.m.length:0,sd:Math.sqrt(sum(b.m,v=>v.r*(v.c-c)**2)/b.w),V}}
+/* 케이던스 확인: 발목·무릎·손목·팔꿈치의 앞뒤·위아래 움직임과 어깨·엉덩이 높이, 16가지 신호로 봐요. ①발로 짚은 값(C)과 5spm 안에서 맞는 신호가 셋 이상이거나 ②여섯 이상의 신호가(흩어진 정도가 1.5spm 안이면 넷 이상) 둘 이상의 팔다리에서 같은 주기를 낼 때만 값을 내고, 아니면 재지 않아요.
+ 달리는 모습이 2.3초보다 짧으면(한 발이 세 번쯤 닿음) 맞는지 확인할 수 없어 재지 않아요 */
+function poseCadSure(C,ok,legLen){
+ const vis=(f,j)=>f.pts[j][2]>=.5,ts=ok.map(f=>f.t),sp=ts.length>1?ts[ts.length-1]-ts[0]:0,rel=(g,j,o,k)=>[g,ts,ok.map(f=>vis(f,j)&&vis(f,o)?(f.s[j][k]-f.s[o][k])/legLen:null)],ht=(a,b)=>['몸통',ts,ok.map(f=>vis(f,a)&&vis(f,b)?(f.s[a][1]+f.s[b][1])/2/legLen:null),2];
+ if(sp<2.3)return {...C,cad:null,how:'',why:'달리는 모습이 너무 짧게 찍혀 케이던스는 재지 않았어요. 5초 넘게 이어서 찍어 주세요.'};
+ const near=(a,b)=>Math.abs(a-b)<=5,K=poseVote([...[[27,23],[25,23]].flatMap(([j,o])=>[rel('왼다리',j,o,0),rel('왼다리',j,o,1)]),...[[28,24],[26,24]].flatMap(([j,o])=>[rel('오른다리',j,o,0),rel('오른다리',j,o,1)]),rel('왼팔',15,11,0),rel('왼팔',15,11,1),rel('왼팔',13,11,0),rel('오른팔',16,12,0),rel('오른팔',16,12,1),rel('오른팔',14,12,0),ht(11,12),ht(23,24)],.45,1.2,near),
+ sure=(K.n>=6||K.n>=4&&K.sd<=1.5)&&K.g>=2&&K.n2*2<K.n&&sp>=3,n=C.cad==null?0:K.V.filter(v=>near(v.c,C.cad)).length,how='팔·다리·몸통이 같은 간격으로 되풀이해 움직인 주기로 쟀어요';
+ if((sp>=3?n>=3:n>=4)&&!(sure&&!near(K.c,C.cad)&&K.n>n))return K.n>=3&&near(K.c,C.cad)?{...C,cad:K.c,how,K}:{...C,K};
+ return sure?{...C,cad:K.c,how,K}:{...C,cad:null,how:'',K,why:'관절마다 걸음 주기가 다르게 읽혀 케이던스는 재지 않았어요. 손과 발이 모두 보이게 5초 넘게 이어서 찍으면 더 잘 잴 수 있어요.'}}
+
 /* ---------- 러닝 · 옆에서 ---------- */
 /* 선택한 운동과 영상 속 자세가 크게 어긋나는지(앱 규칙): 몸통(어깨–엉덩이)이 수직에서 기운 각도로 봐요. 서서 하는 운동·달리기는 가장 곧게 선 때(10번째 백분위수)가 35° 안,
    누워서·엎드려 하는 운동(벤치프레스·푸시업·수영)은 영상의 4분의 3 이상에서 35° 넘게 누워 있어야 해요(아래에서 25% 지점). 중앙값으로 보면 바닥에서 오래 숙이고 있는
@@ -15330,9 +15378,9 @@ function poseRunSide(res,ok,I,legLen){
  const rawF=V.every(f=>f.raw)?V.map(f=>f.raw):null,bl=(k,fn)=>poseBl(res,k,fn),LN=f=>f.sc||(f.rw?res.legLen0:legLen);if(rawF)poseScale(rawF,I,res.legLen0);
  const feet=rawF&&res.mix&&res.mix('ev')<.5?poseFeet(rawF,res.legLen0):poseFeet(V,legLen),evAll=feet.flatMap(ft=>ft.ev),evMy=evAll.filter(e=>e.F.an===I.an&&!e.cutS),evUse=evMy.length>=2?evMy:evAll.filter(e=>!e.cutS);
  const acs=feet.map(ft=>acPeriod(ft.fr.map(f=>f.t),ft.fr.map(f=>dir*(f.s[ft.F.an][0]-hipC(f)[0])/(f.sc||legLen)),0.45,1.2,true));
- const C=poseCad(feet,acs),cadShort=V.length>1&&V[V.length-1].t-V[0].t<5; /* 달리는 모습이 5초보다 짧게 잡히면 걸음 주기를 잘못 짚었을 때 수십 spm이 틀려요(가상 인물 영상 맞추기용 옆 달리기: 5초 미만 10편 가운데 2편이 40spm 넘게 틀리고, 6.6초짜리 9편은 가장 큰 오차가 14spm). 그래서 그런 영상에서는 케이던스가 좋다 낮다를 말하지 않아요 */
- if(C.cad==null&&evAll.length<4){fb.push({lv:'warn',t:'달리는 동작(두 발이 번갈아 땅에 닿는 움직임)을 찾지 못했어요. 종목과 촬영 방향이 맞는지, 발까지 화면에 들어오는지 확인해 주세요.'});res.suspect=true;return}
- if(C.disagree)fb.push({lv:'info',t:'착지 간격과 움직임 주기가 불안정해 케이던스 판정을 보류했어요.'});if(evUse.length&&evUse.every(e=>!e.ht))fb.push({lv:'info',t:'발끝·뒤꿈치가 잘 보이지 않아 발목 높이로 착지를 잡았어요. 착지 순간 값(무릎·정강이·오버스트라이드)은 덜 정확하고, 접지 시간은 재지 않았어요.'});
+ const C0=poseCad(feet,acs),C=poseCadSure(C0,ok,legLen),cadShort=V.length>1&&V[V.length-1].t-V[0].t<5; /* 달리는 모습이 5초보다 짧게 잡히면 걸음 주기를 잘못 짚었을 때 수십 spm이 틀려요(가상 인물 영상 맞추기용 옆 달리기: 5초 미만 10편 가운데 2편이 40spm 넘게 틀리고, 6.6초짜리 9편은 가장 큰 오차가 14spm). 그래서 그런 영상에서는 케이던스가 좋다 낮다를 말하지 않아요 */
+ res.beat=C.K?C.K.n:0;if(C0.cad==null&&evAll.length<4){fb.push({lv:'warn',t:'달리는 동작(두 발이 번갈아 땅에 닿는 움직임)을 찾지 못했어요. 종목과 촬영 방향이 맞는지, 발까지 화면에 들어오는지 확인해 주세요.'});res.suspect=true;return}
+ if(C.cad==null)fb.push({lv:'info',t:C.why});if(evUse.length&&evUse.every(e=>!e.ht))fb.push({lv:'info',t:'발끝·뒤꿈치가 잘 보이지 않아 발목 높이로 착지를 잡았어요. 착지 순간 값(무릎·정강이·오버스트라이드)은 덜 정확하고, 접지 시간은 재지 않았어요.'});
  const at=(e,fn)=>valAt(e.fr,e.t,fn);
  const knees=evUse.map(e=>at(e,bl('knee',f=>ang3(f,e.F.hp,e.F.kn,e.F.an))));
  const tibs=evUse.map(e=>at(e,bl('tibia',f=>visOk(f,[e.F.kn,e.F.an])?Math.atan2(dir*(f.s[e.F.an][0]-f.s[e.F.kn][0]),f.s[e.F.an][1]-f.s[e.F.kn][1])*DEG:null)));
@@ -15350,7 +15398,7 @@ function poseRunSide(res,ok,I,legLen){
  const tooObl=cy!=null?cy>38:obl!=null&&obl>0.16; /* 되돌려 계산한 영상은 38°까지: 실제 모델로 재면 그 너머에서 착지 무릎·정강이가 10° 넘게 틀려요 */ /* (앱 규칙) 옆에서 50° 넘게 비껴(앞이나 뒤에 가깝게) 찍힌 영상: 앞뒤 거리가 60% 아래로 줄어 보여 옆모습 지표를 믿을 수 없어요. 근력 분석(strCam)의 0.16과 같은 기준 */
  const noLand=badLand||legShaky||tooObl; /* 다리 인식이 흔들린 영상은 같은 영상을 두 번 분석해도 착지 값이 크게 달라져요(실제 트레드밀 영상: 오버스트라이드 −0.41과 +0.27) → 착지 지표를 내지 않아요 */
  if(noLand){knee=tib=over=fsa=gct=null;res.suspect=true}
- if(badLand&&C.cad==null){fb.push({lv:'warn',t:'달리는 동작(두 발이 번갈아 땅에 닿는 움직임)을 찾지 못했어요. 종목과 촬영 방향이 맞는지, 발까지 화면에 들어오는지 확인해 주세요. 목록에 없는 운동은 아직 분석하지 못해요.'});return}
+ if(badLand&&C0.cad==null){fb.push({lv:'warn',t:'달리는 동작(두 발이 번갈아 땅에 닿는 움직임)을 찾지 못했어요. 종목과 촬영 방향이 맞는지, 발까지 화면에 들어오는지 확인해 주세요. 목록에 없는 운동은 아직 분석하지 못해요.'});return}
  const lean=tooObl?null:med(V.map(bl('lean',f=>{const s=shC(f),h=hipC(f);return Math.atan2(dir*(s[0]-h[0]),h[1]-s[1])*DEG})));
  const elbow=med(V.map(bl('elbow',f=>ang3(f,I.sh,I.el,I.wr))));
  /* 상하 움직임: 이어진 두 착지 사이 엉덩이 중심 높이(양 끝을 잇는 직선을 빼서 카메라 기울기 영향 제거)의 최고–최저 ÷ 추정 키 */
@@ -15412,9 +15460,11 @@ function poseRunBack(res,ok,legLen,W){
  const feet=poseFeet(V,legLen,{prom:0.04,thr:0.03}),acs=feet.map(ft=>acPeriod(ft.fr.map(f=>f.t),ft.fr.map(f=>f.s[ft.F.an][1]/legLen),0.45,1.2,true));
  let C=poseCad(feet,acs);if(C.how)C.how=C.how.replace('발의 앞뒤 움직임','발의 위아래 움직임');
  if(C.cad==null&&low.length>=3){const iv=[];for(let i=1;i<low.length;i++){const d=low[i].t-low[i-1].t;if(d>=0.22&&d<=0.65)iv.push(d)}if(iv.length>=2)C={cad:60/med(iv),how:'골반이 가장 낮아지는 간격(한 걸음)으로 쟀어요',n:iv.length}}
+ C=poseCadSure(C,ok,legLen);res.beat=C.K?C.K.n:0;
  M('drop','골반 처짐',drop,'°',1,{sub:dL!=null&&dR!=null?`왼발 디딤 때 ${r1(dL)}° · 오른발 디딤 때 ${r1(dR)}°`:'디딘 발 반대쪽 엉덩이가 내려간 각도',how:'디딤 중간(골반이 가장 낮은 때) 앞뒤에서 디딘 발 반대쪽 엉덩이가 내려간 최대 각도. 영상 전체 평균 기울기를 0으로'});
  M('fppa','디딤 때 무릎 안쪽 모임',fp,'°',1,{sub:'+는 무릎이 안쪽으로 모임',how:'디딤 중간의 엉덩이–무릎–발목이 뒤에서 본 직선에서 꺾인 각도(2D)'});
- if(C.cad!=null)M('cad','케이던스',C.cad,'spm',0,{range:[164,183],rt:'164~183 spm',src:'가민 러너 데이터 30~95% 구간',ok:null,how:C.how}); /* 뒤에서 잰 케이던스는 골반이나 발의 위아래 움직임으로 짚어 수십 spm 틀릴 때가 있고(맞추기용 14편 가운데 5편이 10spm 넘게), 옆 영상처럼 걸러 주는 문장이 없어 ‘좋음·살펴보기’ 딱지를 붙이지 않아요 */
+ if(C.cad!=null)M('cad','케이던스',C.cad,'spm',0,{range:[164,183],rt:'164~183 spm',src:'가민 러너 데이터 30~95% 구간',ok:null,how:C.how}); /* 뒤에서 찍은 영상에는 케이던스를 말하는 문장이 없어서, 값만 보이고 ‘좋음·살펴보기’ 딱지는 붙이지 않아요 */
+ if(C.cad==null)fb.push({lv:'info',t:C.why});
  res.hipW=hipW;poseCamMsg(res,'바로 뒤',fb);
  if(drop!=null&&drop>8)fb.push({lv:'warn',q:['골반 처짐',res.cam&&Math.abs(res.cam.yaw)>25?0:drop-8,8,`${r1(drop)}°(앱 기준 8°)`,1,'휴대폰의 관절 인식은 골반 처짐을 몇 도씩 크게도 작게도 읽어서 정말 처지는지 단정하기 어려워요.'],t:`디딘 발 반대쪽 골반이 ${r1(drop)}° 정도 내려가요(앱 기준 8° 넘음 · 영상이 떨리거나 사람이 작게 찍히면 실제보다 크게 나와요). 부상 러너는 반대쪽 골반 처짐이 더 컸고, 1° 클 때마다 부상이 있는 쪽일 가능성(오즈)이 80% 높았다는 연구가 있어요(Bramah 2018, 3D 측정). 엉덩이 바깥 근육(중둔근) 강화가 흔히 권장돼요.`});
  else if(drop!=null)fb.push({lv:'info',q:['골반 처짐',8-drop,3,`${r1(drop)}°(앱 기준 8°)`,1,'기준(8°)에 가까워 괜찮은지 단정하기 어려워요.'],t:`골반 처짐은 ${r1(drop)}°로 작게 나왔어요. 다만 휴대폰의 관절 인식은 골반 처짐과 무릎 모임을 실제보다 작게 읽는 편이라(시험 영상에서 처짐 12°를 3~4°로 읽음) 괜찮다고 단정하지는 않아요.`});
@@ -15434,11 +15484,11 @@ function poseSwim(res,ok,det,legLen,view){
  {const al=V.flatMap(f=>arms.map(([s,e,w])=>visOk(f,[s,e,w])?dst(f.s[s],f.s[e])+dst(f.s[e],f.s[w]):null)).filter(x=>x!=null),am=med(al);
   if(al.length>=16&&am>0&&(pctl(al,0.9)-pctl(al,0.1))/am>0.8){fb.push({lv:'warn',t:'팔 관절이 프레임마다 크게 다르게 읽혀서(팔 길이가 몇 배씩 달라져 보임) 스트로크와 팔 각도를 믿을 만하게 재지 못했어요. 종목이 맞는지 확인하고, 물보라나 기구에 팔이 가리지 않게 몸 옆쪽에서 다시 찍어 보세요.'});res.suspect=true;return}}
  const dirV=med(V.map(f=>f.pts[0][2]>=0.5?f.s[0][0]-(f.s[23][0]+f.s[24][0])/2:null)),dir=dirV==null?1:Math.sign(dirV)||1;
- const cyc=[],pull=[],evs=[],acs=[],xrs=[];
+ const cyc=[],pull=[],evs=[],xrs=[],sg=[];
  arms.forEach(([s,e,w])=>{const vf=V.filter(f=>f.pts[w][2]>=0.5&&f.pts[s][2]>=0.5);if(vf.length<V.length*0.3)return;
   /* 손이 가장 높이 올라간 순간(리커버리) = 손목이 어깨보다 가장 높은 때 */
   const ys=vf.map(f=>-(f.s[w][1]-f.s[s][1])),ts=vf.map(f=>f.t),ev=motionPeaks(ys,ts,{type:'max',prom:0.3*armLen,gap:0.7}).map(p=>({block:p.block,t:p.t,f:vf[p.i]}));
-  cyc.push({arm:s,ev});{const xs=vf.map(f=>(f.s[w][0]-f.s[s][0])/armLen);if(xs.length>=8)xrs.push(pctl(xs,0.9)-pctl(xs,0.1))}ev.forEach(x=>evs.push(Object.assign({},x,{arm:[s,e,w]})));acs.push(acPeriod(ts,ys.map(y=>y/armLen),0.7,4,true));
+  cyc.push({arm:s,ev});{const xs=vf.map(f=>(f.s[w][0]-f.s[s][0])/armLen);if(xs.length>=8)xrs.push(pctl(xs,0.9)-pctl(xs,0.1))}ev.forEach(x=>evs.push(Object.assign({},x,{arm:[s,e,w]})));[w,e].forEach(j=>[0,1].forEach(k=>sg.push([s,ts,vf.map(f=>(f.s[j][k]-f.s[s][k])/armLen)])));
   const pR=res.mix&&res.mix('pullEl')<.5;vf.forEach((f0,i)=>{const g0=vf[i+1];if(!g0||g0.t-f0.t>0.1)return;const f=pR?f0.raw||f0:f0,g=pR?g0.raw||g0:g0,below=f.s[w][1]-f.s[s][1]>0.1*armLen,back=dir*((g.s[w][0]-g.s[s][0])-(f.s[w][0]-f.s[s][0]))<0;if(below&&back&&f.pts[e][2]>=0.5){const an=poseBl(res,'pullEl',q=>angAt(q.s[s],q.s[e],q.s[w]))(f0);if(an!=null)pull.push({v:an,f:f0,arm:[s,e,w]})}})});
  /* 한 팔의 스트로크 간격. 물 위에서 찍으면 당기는 동안 손이 물에 잠겨 보이지 않아 리커버리마다 구간(block)이 끊겨요. 끊긴 구간 사이라도 0.7~4초 간격이면 한 주기로 봐요
     (스트로크 하나를 놓쳐 간격이 2배가 된 것은 중앙값이 걸러 줘요) */
@@ -15446,21 +15496,20 @@ function poseSwim(res,ok,det,legLen,view){
  /* (앱 규칙) 자유형·배영·접영·평영 모두 손이 머리 앞에서 가슴·엉덩이 쪽까지 몸 길이 방향으로 팔 길이만큼은 움직여요. 손목이 어깨 기준 앞뒤로 움직인 폭(10~90% 구간)이
     어느 팔에서도 팔 길이의 절반이 안 되면 누워서 팔을 위아래로만 움직이는 다른 운동(벤치프레스·푸시업 등)이에요 */
  if(xrs.length&&Math.max(...xrs)<0.5){fb.push({lv:'warn',t:'영상 속 동작이 수영과 맞지 않아 보여요(손이 어깨 위아래로만 움직이고, 머리 앞에서 엉덩이 쪽으로 크게 돌지 않아요). 종목을 확인해 주세요. 목록에 없는 운동은 아직 분석하지 못해요.'});res.suspect=true;return}
- const both=perArm.length>=2,cnt=perArm.reduce((s,x)=>s+x.n,0)*(both?1:2);
- const ga=acs.filter(a=>a&&a.r>=0.5),Tev=med(perArm.map(x=>x.T)),Tac=ga.length?ga.reduce((s,a)=>s+a.T*a.r,0)/ga.reduce((s,a)=>s+a.r,0):null;
- /* 스트로크 간격이 3개 이상이고 고르면(중앙값에서 벗어난 정도의 중앙값이 15% 이하) 간격을 믿어요. 자기상관 주기는 간격과 15% 안에서 맞을 때만 값을 다듬는 데 쓰고,
-    둘이 20% 넘게 어긋나는데 간격도 믿기 어려우면 분당 횟수를 내지 않아요 */
- const ivAll=perArm.flatMap(x=>x.iv),evSp=ivAll.length>=3&&Tev?med(ivAll.map(d=>Math.abs(d-Tev)))/Tev:null,evOK=evSp!=null&&evSp<=0.15;
- const disagree=!evOK&&Tev&&Tac&&Math.abs(Tac-Tev)/Tev>.2,T=disagree?null:Tac&&(!Tev||Math.abs(Tac-Tev)/Tev<0.15)?Tac:Tev,rate=T?60/T:null,spm=rate!=null?rate*2:null;
+ /* (V34) 손목이 가장 높은 순간을 세던 방법은 물보라에 가린 팔을 잘못 읽으면 두 배로 세곤 했어요(맞추기용 물속 영상: 분당 횟수를 낸 Full 14편 가운데 9편, Lite 11편 가운데 9편이 분당 6회 넘게 틀림).
+    두 팔의 손목·팔꿈치가 앞뒤·위아래로 움직이는 주기 여덟 가지를 따로 재서 넷 이상이 5% 안에서 모일 때만 값을 내요. 팔을 두 바퀴 반도 돌리지 않은 짧은 영상은 여섯 이상 모여야 해요 */
+ const both=perArm.length>=2,K=poseVote(sg,.7,4,(a,b)=>Math.abs(a-b)<=.05*b),sp=V[V.length-1].t-V[0].t,turn=K.c?sp*K.c/120:0;
+ const spm=(K.n>=4&&turn>=2.5||K.n>=6&&turn>=1.8)&&K.n2*2<=K.n?K.c:null,rate=spm!=null?spm/2:null,T=rate?60/rate:null,cnt=spm!=null?Math.round(spm*sp/60):null;res.beat=K.n;
  const el=med(pull.map(p=>p.v));
- const incl=med(V.map(poseBl(res,'incl',f=>{const sh=visOk(f,[11,12])?midS(f,11,12):f.s[f.pts[11][2]>=f.pts[12][2]?11:12],hp=visOk(f,[23,24])?midS(f,23,24):f.s[f.pts[23][2]>=f.pts[24][2]?23:24];return Math.atan2(hp[1]-sh[1],Math.abs(hp[0]-sh[0])||1)*DEG})));
+ let inX=0,incl=med(V.map(poseBl(res,'incl',f=>{const sh=visOk(f,[11,12])?midS(f,11,12):f.s[f.pts[11][2]>=f.pts[12][2]?11:12],hp=visOk(f,[23,24])?midS(f,23,24):f.s[f.pts[23][2]>=f.pts[24][2]?23:24];return Math.atan2(hp[1]-sh[1],Math.abs(hp[0]-sh[0])||1)*DEG})));
  res.events=evs;res.pull=view==='above'?[]:pull; /* 물 위 영상은 당기는 팔이 물에 잠겨 보이지 않아, 모델이 지어낸 팔꿈치 위치로 각도를 재게 돼요(가상 영상 100개에서 중앙값 38° 틀림). 재지 않고 말도 하지 않아요 */
- M('strokes','스트로크 수',cnt||null,'회',0,{sub:both?'양팔 합계(접영·평영은 절반)':'한쪽 팔만 보여서 ×2로 추정(접영·평영은 절반)',how:'손목이 가장 높이 올라간 순간을 셌어요. 두 팔을 번갈아 젓는 자유형·배영 기준이라, 두 팔을 함께 젓는 접영·평영은 표시된 값의 절반이에요'});
- M('spm','분당 스트로크',spm,'회/분',0,{sub:rate!=null?`한 팔 기준 ${Math.round(rate)}회/분(접영·평영은 이 값)`:'',how:T===Tac&&Tac?'영상 전체에서 손목 움직임이 되풀이되는 주기':'손목이 가장 높을 때의 간격(중앙값)'});
- if(disagree)fb.push({lv:'info',t:'손목 동작 주기와 스트로크 간격이 달라 분당 횟수는 보류했어요.'});
- if(both&&perArm.every(x=>x.n>=4&&x.T))M('cycleDiff','양팔 주기 차이',Math.abs(perArm[0].T-perArm[1].T),'초',2,{sub:'각 팔의 스트로크 간격 중앙값 비교'});
+ M('strokes','스트로크 수',cnt||null,'회',0,{sub:cnt?(both?'양팔 합계(접영·평영은 절반)':'한쪽 팔만 보여서 ×2로 추정(접영·평영은 절반)'):'',how:'분당 스트로크에 몸이 보인 시간을 곱했어요. 영상 앞뒤에서 잘린 동작 때문에 1회쯤 다를 수 있어요. 두 팔을 번갈아 젓는 자유형·배영 기준이라, 두 팔을 함께 젓는 접영·평영은 표시된 값의 절반이에요'});
+ M('spm','분당 스트로크',spm,'회/분',0,{sub:rate!=null?`한 팔 기준 ${Math.round(rate)}회/분(접영·평영은 이 값)`:'',how:'손목과 팔꿈치가 같은 간격으로 되풀이해 움직인 주기로 쟀어요'});
+ if(spm==null&&cyc.length)fb.push({lv:'info',t:'팔이 물에 가리거나 잘못 읽혀 스트로크 수와 분당 횟수는 재지 않았어요. 두 팔이 잘 보이게 옆에서 10초 넘게 이어서 찍으면 더 잘 잴 수 있어요.'});
+ if(both&&T&&perArm.every(x=>x.n>=4&&x.T&&Math.abs(x.T-T)<=.15*T))M('cycleDiff','양팔 주기 차이',Math.abs(perArm[0].T-perArm[1].T),'초',2,{sub:'각 팔의 스트로크 간격 중앙값 비교'});
  M('pullEl','당길 때 팔꿈치 각도',view==='above'?null:el,'°',0,{sub:view==='above'?'물속 영상에서만 재요':'화면에서 본 각도',how:'손이 어깨보다 아래에서 뒤로 움직이는 동안의 어깨–팔꿈치–손목 각도(중앙값). 화면에서 본 각도라 실제 관절 각도와 20° 안팎 다를 수 있어요'});
- M('incl','몸 기울기',incl,'°',0,{sub:'+는 엉덩이가 어깨보다 낮음',how:'어깨–엉덩이 선이 수평에서 기운 각도'});
+ if(incl!=null&&Math.abs(incl)>30)incl=null,inX=1; /* 30° 넘게 기운 값은 헤엄치는 몸에서 나오기 어려워요. 맞추기용에서 이런 값이 나온 8편은 모두 정답(2~6°)과 23° 넘게 달랐어요 */
+ M('incl','몸 기울기',incl,'°',0,{sub:inX?'헤엄치는 몸에서 나오기 어려운 값으로 읽혀 보여 드리지 않아요':'+는 엉덩이가 어깨보다 낮음',how:'어깨–엉덩이 선이 수평에서 기운 각도'});
  const wet=[0,1];if(view!=='above'&&el!=null&&el>160)fb.push({lv:'info',q:['당길 때 팔꿈치',...wet,`${Math.round(el)}°`,0,view==='under'?'물속 영상에서는 팔꿈치 각도가 실제와 수십 도 다르게 읽히는 일이 있어 단정하기 어려워요.':'물에 잠긴 팔은 카메라에 보이지 않아 짐작한 값이라 단정하기 어려워요.'],t:'당길 때 팔이 거의 펴져 있어요. 팔꿈치를 높게 두고 손과 팔뚝으로 물을 잡는 하이 엘보 캐치를 연습해 보세요.'});
  if(view!=='above'&&el!=null&&el<=160&&el>=90)fb.push({lv:'good',q:['당길 때 팔꿈치',...wet,`${Math.round(el)}°`,0,view==='under'?'물속 영상에서는 팔꿈치 각도가 실제와 수십 도 다르게 읽히는 일이 있어 단정하기 어려워요.':'물에 잠긴 팔은 카메라에 보이지 않아 짐작한 값이라 단정하기 어려워요.'],t:`당길 때 팔꿈치를 굽혀 물을 잡고 있어요(화면에서 본 각도 ${Math.round(el)}°).`});
  if(incl!=null&&incl>10)fb.push({lv:'warn',lvl:1,q:['엉덩이가 가라앉았는지',incl-10,view==='under'?5:5.5,`${Math.round(incl)}°`,1],t:`엉덩이가 어깨보다 ${Math.round(incl)}° 정도 가라앉아 있어요. 시선을 아래로 두고 가슴을 살짝 눌러 몸을 수평에 가깝게 해 보세요.`});
@@ -15522,6 +15571,7 @@ function poseSureW(res,limited){const uns=res.view==='side'&&!!res.cam&&res.cam.
 
 /* ---------- 근력 운동 ---------- */
 /* sig: 반복을 나누는 신호 · turn: 반복의 꼭짓점(바닥 min / 꼭대기 max) · prom: 한 번으로 셀 최소 가동 범위 · conFirst: 꼭짓점 전이 올리는 구간인지 · vel: 속도를 잴 점 */
+const STR_TE={bench:.5,deadlift:.4,dip:.6,lunge:.3,ohp:.3,pullup:.3,pushup:.4,squat:.3,bwsquat:.2}; /* 내림·멈춤·올림 시간의 오차. 맞추기용 그린 영상 Full 938편 · Lite 880편과 관절 좌표만 만든 영상 1,041편에서 다섯에 넷이 이 안이었어요(가상 영상에 없는 운동은 .4) */
 const STR_CFG={squat:{side:{sig:'knee',turn:'min',prom:25,conFirst:false,vel:'sh'},front:{sig:'hipH',turn:'min',prom:0.12,conFirst:false,vel:'hip'}},
  deadlift:{side:{sig:'hipAng',turn:'max',prom:30,conFirst:true,vel:'wr',restY:true}},lunge:{side:{sig:'knee2',turn:'min',prom:30,conFirst:false,vel:'hip'}},
  bench:{side:{sig:'elbow',turn:'min',prom:30,conFirst:false,vel:'wr'}},ohp:{side:{sig:'wrH',turn:'max',prom:0.35,conFirst:true,vel:'wr'},front:{sig:'wrH2',turn:'max',prom:0.35,conFirst:true,vel:'wr'}},
@@ -15548,6 +15598,18 @@ function rawReps(ts,xs,cfg){const tt=cfg.turn,rt=tt==='min'?'max':'min',T=peaks(
   const vT=xs[p.i],rB=Math.abs(xs[rb]-vT),rA=Math.abs(xs[ra]-vT),rom=Math.max(rB,rA);if(rom<cfg.prom)return;
   out.push(Object.assign({iT:p.i,rb,ra,tT:ts[p.i],rom,romB:rB,romA:rA,cutS:rb===0&&rB<0.6*rA,cutE:ra===n-1&&rA<0.6*rB},phaseBounds(ts,xs,rb,p.i,ra)))});
  return out}
+/* (V34) 내림·멈춤·올림 시간. 관절 각도의 속도가 최고의 10%를 넘는 동안으로 재던 방법(phaseBounds)은 관절이 떨리면 최고 속도가 부풀거나 잠깐 느려진 곳에서 잘려 짧게 나왔어요(맞추기용 Full 945편 가운데 내리는 시간이 0.3초 넘게 틀린 것이 271편, 벤치프레스는 가운데 값이 0.3초 짧음).
+   그래서 몸(바)의 높이로 재고, 가는 길의 한가운데에서 바깥으로 나가며 끝에서 12% 안까지 왔고 앞뒤를 넓게 본 빠르기도 거의 멈춘(가운데 절반을 지난 빠르기로 셈한 최고 속도의 10% 아래) 첫 때를 시작과 끝으로 봐요. 중간에 잠깐 느려진 곳에서는 잘리지 않아요(같은 영상에서 175편) */
+const strPath=(ts,xs,a,b)=>{const t=[],v=[];for(let i=a;i<=b;i++)if(xs[i]!=null){t.push(ts[i]);v.push(xs[i])}const n=v.length;if(n<4)return null;const m=v.map((x,i)=>med(v.slice(Math.max(0,i-1),i+2))),y0=(m[0]+m[1])/2,y1=(m[n-1]+m[n-2])/2;return y1===y0?null:{t,p:m.map(x=>(x-y0)/(y1-y0)),d:Math.abs(y1-y0)}};
+const strEdge=q=>{const {t,p}=q,n=p.length,c=p.findIndex(v=>v>=.5);if(c<1)return null;let a=0,b=p.findIndex((v,i)=>i>=c&&v>=.75);for(let i=0;i<=c;i++)if(p[i]<=.25)a=i;if(b<0)b=n-1;
+ const H=Math.max(t[b]-t[a],.01),w=Math.max(.08,.3*H),th=.06/H,at=x=>{if(x<=t[0])return p[0];if(x>=t[n-1])return p[n-1];let i=0,j=n-1;while(j-i>1){const m=(i+j)>>1;t[m]<=x?i=m:j=m}return p[i]+(p[j]-p[i])*(x-t[i])/((t[j]-t[i])||1)},
+  s=t.map(x=>{const u=Math.max(t[0],x-w),v=Math.min(t[n-1],x+w);return v>u?(at(v)-at(u))/(v-u):0}),X=(i,j)=>{const f=(th-s[i])/((s[j]-s[i])||1);return f>=0&&f<=1?t[i]+f*(t[j]-t[i]):t[i]};
+ let i=c,j=c;while(i>0&&!(p[i]<=.12&&s[i]<=th))i--;while(j<n-1&&!(p[j]>=.88&&s[j]<=th))j++;
+ const x=i>0&&i<c?X(i,i+1):t[i],y=j<n-1&&j>c?X(j,j-1):t[j];return y>x?[x,y]:null};
+const strSpan=(q,lo,hi)=>{const {t,p}=q,at=(i,v)=>t[i]+(v-p[i])/((p[i+1]-p[i])||1)*(t[i+1]-t[i]),k=p.findIndex(v=>v>=hi);if(k<1)return null;let j=k;while(j>0&&p[j]>lo)j--;if(p[j]>lo)return null;const a=at(j,lo),b=at(k-1,hi);return b>a?[a,b]:null};
+/* 한 반복: {a: 쉬는 자세→꼭짓점, h: 멈춤, b: 꼭짓점→쉬는 자세(초), A·B: 가는 길과 오는 길의 빠르기를 세 가지로 [각도 10~90%, 높이 10~90%, 높이 20~80%]} */
+function strTempo(ts,xs,ys,r){const one=(a,b)=>{const q=strPath(ts,xs,a,b),h=strPath(ts,ys,a,b),e=h&&strEdge(h),v=(z,lo,hi)=>{const s=z&&strSpan(z,lo,hi);return s?(hi-lo)*z.d/(s[1]-s[0]):null};return {e,V:[v(q&&{...q,d:1},.1,.9),v(h,.1,.9),v(h,.2,.8)]}},
+ A=one(r.rb,r.iT),B=one(r.iT,r.ra);return {a:A.e?A.e[1]-A.e[0]:null,b:B.e?B.e[1]-B.e[0]:null,h:A.e&&B.e?Math.max(0,B.e[0]-A.e[1]):null,A:A.V,B:B.V}}
 /* 가운데 80% 구간의 평균 속도(픽셀/초): 시작·끝 판정이 한두 프레임 틀려도 덜 흔들리게 */
 function strVel(V,t0,t1,fy){const fr=V.filter(f=>f.t>=t0-0.06&&f.t<=t1+0.06);if(fr.length<4)return null;
  const y0=valAt(fr,t0,fy),y1=valAt(fr,t1,fy);if(y0==null||y1==null)return null;const D=y1-y0;if(!D)return null;
@@ -15655,11 +15717,18 @@ function poseStr(res,ok,I,legLen){
  const hQ=!reps.length||!hN?0:res.win?1:hN.filter(v=>v===reps.length).length<2?2:0;res.repQ=hQ;delete res.win;delete res.noWin;
  if(shaky){res.suspect=true;res.jit={bad:nBad,spikes}}
  const roms=reps.map(r=>r.rom),mRom=med(roms);
- const R=reps.map((r,i)=>{const c0=cfg.conFirst?r.tS:r.tH1,c1=cfg.conFirst?r.tH0:r.tE,ecc=cfg.conFirst?r.tE-r.tH1:r.tH0-r.tS,con=c1-c0;
-  const v=strVel(V,c0,c1,fv),part=mRom!=null&&r.rom<0.6*mRom;return {k:i+1,r,f:V[r.iT],tT:r.tT,ecc:r.join||(cfg.conFirst?r.cutE:r.cutS)?null:ecc,con:r.join||(cfg.conFirst?r.cutS:r.cutE)?null:con, /* join: 관절이 튀어 둘로 나뉜 것을 이은 반복은 내림·올림의 경계를 믿을 수 없어 시간과 속도를 재지 않아요 */hold:r.tH1-r.tH0,v,ms:v!=null&&hM?v/stat*hM:null,rom:r.rom,partial:part,flags:part?['부분 반복']:[]}});
+ const R=reps.map((r,i)=>{const c0=cfg.conFirst?r.tS:r.tH1,c1=cfg.conFirst?r.tH0:r.tE,sp=strTempo(ts,xs,yv,r),tA=sp.a??r.tH0-r.tS,tB=sp.b??r.tE-r.tH1,ecc=cfg.conFirst?tB:tA,con=cfg.conFirst?tA:tB;
+  const v=strVel(V,c0,c1,fv),part=mRom!=null&&r.rom<0.6*mRom;return {k:i+1,r,f:V[r.iT],tT:r.tT,ecc:r.join||(cfg.conFirst?r.cutE:r.cutS)?null:ecc,con:r.join||(cfg.conFirst?r.cutS:r.cutE)?null:con, /* join: 관절이 튀어 둘로 나뉜 것을 이은 반복은 내림·올림의 경계를 믿을 수 없어 시간과 속도를 재지 않아요 */hold:sp.h??r.tH1-r.tH0,sp:cfg.conFirst?sp.A:sp.B,v,ms:v!=null&&hM?v/stat*hM:null,rom:r.rom,partial:part,flags:part?['부분 반복']:[]}});
+ /* (V34) 몸이 내려간 높이 ÷ 다리(푸시업은 팔) 길이. 무릎이나 팔꿈치 각도를 수십 도 잘못 읽으면 얕은 반복도 ‘충분히 내려가요’가 돼요(관절 좌표만 만든 맞추기용 영상: 런지 앞무릎이 122°까지만 굽는데 54~100°로 읽음).
+    그래서 깊이 칭찬은 각도와 함께 몸이 내려간 높이도 맞을 때만 단정해요: 런지는 엉덩이가 다리 길이의 17%, 푸시업은 어깨가 팔 길이의 22%, 옆에서 찍은 스쿼트는 어깨가 다리 길이의 52% 넘게 내려갔을 때만(무릎 110° · 팔꿈치 100° · 허벅지 수평이면 몸의 길이로 따져 각각 25% · 40% · 50%는 내려가야 해요). 관절 좌표만 만든 영상에서 틀린 칭찬 60 → 24편, 맞는 칭찬 1,468 → 1,391편 */
+ const dropN=L=>med(R.map(x=>{const y=i=>med(yv.slice(Math.max(0,i-1),i+2).filter(v=>v!=null)),b=y(x.r.iT),a=[y(x.r.rb),y(x.r.ra)].filter(v=>v!=null);return b!=null&&a.length&&L>0?(b-Math.min(...a))/L:null}).filter(v=>v!=null)),dropT=(d,a,b)=>`그런데 ${a}가 내려간 높이는 ${b} 길이의 ${Math.max(0,Math.round(d*100))}%뿐이라 충분하다고 단정하기 어려워요.`;
  /* 속도 감소: 처음 세 번 가운데 가장 빠른 반복 대비 마지막 반복 */
  let vs=R.filter(x=>x.v!=null&&x.con!=null&&!x.partial),vl=null,vlP=null,vlS=null,vlO=false;if(ex==='lunge'&&vs.length){const lg=x=>dir*(x.f.s[27][0]-x.f.s[28][0])>0,l=lg(vs[vs.length-1]);vs=vs.filter(x=>lg(x)===l)} /* 런지는 같은 다리 반복끼리만 견줘요 — 두 다리의 깊이가 다르면 지치지 않아도 한쪽이 늘 느려요 */ /* vlP = 마지막 바로 앞 반복의 감소. 지치면 점점 느려지므로, 마지막 한 번만 느리면 잘못 읽힌 것일 수 있어요 */
  if(vs.length>=3){const b3=vs.slice(0,3).map(x=>x.v).sort((a,b)=>b-a),best=b3[0];vs.forEach(x=>{x.vRel=x.v/best*100});vl=(1-vs[vs.length-1].v/best)*100;vlP=(1-vs[vs.length-2].v/best)*100;vlS=(1-vs[vs.length-1].v/b3[1])*100;vlO=vlS<15||b3[1]<.67*b3[0]} /* vlS = 처음 세 번 가운데 가장 빠른 한 번을 빼고 둘째로 빠른 반복과 견준 감소. 한 번의 속도만 잘못 읽혀 유난히 빠르게 나오면(실제 Full: 옆 친업의 첫 올림 0.9초를 0.19초로 읽어 속도 100 · 51 · 52) vl 은 48%인데 vlS 는 0%예요. 정말 지친 세트는 100 · 81 · 57 처럼 차례로 느려져 vlS 도 15%를 넘어요(가상 영상 맞추기용: 맞는 지적 21편의 vlS 15~31%, 한 번만 튄 거짓 지적 5편은 0~13%). vlO = 그 한 번이 튄 것으로 볼 때: vlS 가 15% 아래이거나, 둘째로 빠른 반복이 가장 빠른 반복의 3분의 2에 못 미칠 때(실제 Full 데드리프트: 첫 올림 0.48초를 0.16초로 읽어 100 · 44 · 37, vlS 는 16%라 앞의 문턱만으로는 못 걸러요. 맞는 지적 21편은 이 비가 모두 0.72 이상, 한 번만 튄 거짓 지적 8편은 0.13~0.63) */
+ /* (V34) 속도 감소는 한 번의 속도만 잘못 읽혀도 크게 틀려요(맞추기용 Full 154편 가운데 62편이 10%p 넘게, 38편이 20%p 넘게 틀림 — 거의 모두 지치지 않은 세트인데 ‘느려졌다’고 나옴).
+    몸(바)의 높이 두 구간과 관절 각도로도 따로 재어, 넷이 15%p 안에서 맞을 때만 값을 내요(남은 74편 가운데 63편이 10%p 안) */
+ let vlX=false;if(vl!=null){const vq=k=>{const a=vs.map(x=>x.sp[k]).filter(Boolean);return a.length>=3?(1-a[a.length-1]/Math.max(...a.slice(0,3)))*100:NaN},a=[vl,vq(0),vq(1),vq(2)];
+  if(!(Math.max(...a)-Math.min(...a)<=15)){vl=vlP=null;vlX=true;R.forEach(x=>{x.vRel=null})}}
  /* (V23) 편집해 이어 붙인 영상: 한 장 사이(0.12초 안)에 몸통 길이가 20% 넘게 달라지고 앞뒤 1초씩의 가운데 값도 25% 넘게 다르면, 사람이 그렇게 움직일 수는 없으니 장면이 바뀌었거나 다른 사람·물체를 읽은 거예요.
     장면이 바뀌면 사람이 화면에 찍힌 크기가 달라져 반복끼리 견준 속도가 달라 보여요(같은 동작을 0.6배 크기로 이어 붙이면 ‘마지막 반복이 처음보다 42% 느려졌어요’). 그런 영상은 반복 속도 감소를 내지 않고 그렇게 알려요 */
  let cutT=null;{const tl=f=>{const p=(f.raw||f).pts;return [11,12,23,24].every(j=>p[j]&&p[j][2]>=.5)?dst([(p[11][0]+p[12][0])/2,(p[11][1]+p[12][1])/2],[(p[23][0]+p[24][0])/2,(p[23][1]+p[24][1])/2]):null},L=V.map(tl);
@@ -15691,7 +15760,7 @@ function poseStr(res,ok,I,legLen){
  if(!R.length){if(!unsure&&!odd)fb.push({lv:'warn',t:`반복 동작을 찾지 못했어요. 운동 종류(${E.n})와 촬영 방향이 맞는지, 몸 전체가 화면에 들어오는지 확인해 주세요.`});strCam(res,ok,legLen,view,ex,fb);return}
  const B=x=>x.f;
  /* 꼭짓점 값은 한 프레임의 극값 대신 꼭짓점 주변(멈춤 구간, 최소 앞뒤 1프레임)의 중앙값으로 — 잡음이 극값을 한쪽으로 끌어당기지 않게 */
- const nbF=x=>{const a=Math.max(x.r.rb,Math.min(x.r.h0,x.r.iT-1)),b=Math.min(x.r.ra,Math.max(x.r.h1,x.r.iT+1));return V.slice(a,b+1)},atN=(x,fn)=>med(nbF(x).map(g=>at(g,fn)));
+ const nbF=x=>{const a=Math.max(x.r.rb,Math.min(x.r.h0,x.r.iT-1)),b=Math.min(x.r.ra,Math.max(x.r.h1,x.r.iT+1));return V.slice(a,b+1)},atN=(x,fn)=>med(nbF(x).map(g=>at(g,fn))),hiN=(x,fn)=>{const a=V.slice(x.r.rb,x.r.ra+1).map(g=>at(g,fn)).filter(v=>v!=null);let m=a.length<3?9:-9;for(let i=1;i<a.length-1;i++)m=Math.max(m,med([a[i-1],a[i],a[i+1]]));return m}; /* hiN = 그 반복 동안 가장 컸던 값(세 장의 가운데 값). 값이 세 장도 안 되면 알 수 없으므로 크게 돌려줘 ‘못 넘음’으로 보지 않아요 */
  const restF=(i,lo,hi)=>V.slice(Math.max(lo,i-1),Math.min(hi,i+1)+1),p80=a=>pctl(a,0.8);
  /* (V18) 영상의 맨 앞·맨 끝에서 잡힌 ‘쉬는 자세’는, 볼 부분만 잘라 낸 영상이면 동작이 이미 진행 중인 장면이에요(실제 사람 풀업 영상: 당기는 도중에 시작해 내려오는 도중에 끝남 → 반복 사이에는 팔을 170°로 폈는데 137~147°로 재고 ‘덜 내려와요’).
     영상의 처음·끝 0.4초 안에서 잡힌 쉬는 자세는, 0.15~0.6초 안쪽의 가장 가까운 두 장과 8° 넘게 다르고 초당 25°보다 빠르게 변하는 중이면 쉬는 자세가 아니라고 보고 그쪽은 쓰지 않아요(장을 띄엄띄엄 읽은 영상에서도 되게 가까운 장을 찾아 써요). 영상 가운데의 쉬는 자세와, 가장자리라도 멈춰 있는 자세는 전과 같아요 */
@@ -15714,7 +15783,7 @@ function poseStr(res,ok,I,legLen){
   const lt=res.lt,dT=lt?-23:-17.5,hT=lt?.06:.042,dHi=med(sel(x=>x.dHi)),dLo=med(sel(x=>x.dLo)),nH=R.filter(x=>x.hl>hT).length,nQ=R.filter(x=>x.hl>.017||x.hq).length; /* 폰의 높이와 허벅지 방향을 달리 봐도 모두 얕을 때만 얕다고 하고, 서로 다르게 말하면 단정하지 않아요. 가벼운 모델(Lite)은 깊이를 더 얕게, 붙인 뒤꿈치를 더 떠 보이게 읽어서 기준을 더 넓게 둬요(라이브와 같음) */
   if(dHi!=null&&dHi>=dT&&dLo<-17.5&&depth<0)fb.push({lv:'info',q:['스쿼트 깊이',9,0,'',1],t:'깊이는 평행에 닿았는지 단정하기 어려워 좋다 나쁘다를 말하지 않았어요. 폰을 몸 바로 옆, 허리 높이에 두고 찍으면 더 정확해요.'});
   else if(depth!=null&&depth<-15)fb.push({lv:'info',q:['스쿼트 깊이',-15-depth,4,`허벅지가 수평보다 ${Math.round(-depth)}° 위`,1],t:`평행보다 얕게(허벅지 ${Math.round(-depth)}° 위) 앉고 있어요. 스쿼트 평가 기준은 허벅지 윗면이 적어도 바닥과 평행할 때까지 내려가기를 권해요(Myer 2014). 무게를 줄여 깊이를 확보해 보세요. 무릎이나 허리가 아프면 아프지 않은 깊이까지만 앉으세요.`});
-  else if(depth!=null&&depth>=0)fb.push({lv:'good',q:['스쿼트 깊이',9,0,'',1],t:`깊이 ${dCat}(허벅지 +${Math.round(depth)}°) — 평가 기준(허벅지가 적어도 평행, Myer 2014)을 채워요.`});else if(depth!=null)fb.push({lv:'info',q:['스쿼트 깊이',9,0,'',1],t:`깊이 ${dCat}(허벅지 ${Math.round(depth)}°) — 평가 기준(허벅지가 적어도 평행, Myer 2014)의 경계 언저리라, 영상 각도 오차(몇 도)를 생각하면 채웠는지 단정하기 어려워요.`});
+  else if(depth!=null&&depth>=0)fb.push({lv:'good',q:(d=>d!=null&&d<.52?['스쿼트 깊이',-1,0,`허벅지 +${Math.round(depth)}°`,1,dropT(d,'어깨','다리').replace('충분하다고','평행까지 내려갔다고')]:['스쿼트 깊이',9,0,'',1])(dropN(legLen)),t:`깊이 ${dCat}(허벅지 +${Math.round(depth)}°) — 평가 기준(허벅지가 적어도 평행, Myer 2014)을 채워요.`});else if(depth!=null)fb.push({lv:'info',q:['스쿼트 깊이',9,0,'',1],t:`깊이 ${dCat}(허벅지 ${Math.round(depth)}°) — 평가 기준(허벅지가 적어도 평행, Myer 2014)의 경계 언저리라, 영상 각도 오차(몇 도)를 생각하면 채웠는지 단정하기 어려워요.`});
   if(diff!=null&&diff>15)fb.push({lv:'warn',q:['바닥에서 상체를 숙인 정도',diff-15,4,`상체가 정강이보다 ${Math.round(diff)}° 더 숙여짐`,1],t:`바닥에서 상체가 정강이보다 ${Math.round(diff)}° 더 숙여져요. 상체와 정강이가 평행에 가깝게 유지되는 자세가 권장돼요(Myer 2014). 발목 가동성이나 엉덩이 쪽으로만 앉는 습관을 살펴보세요.`});
   /* 관절 인식이 틀리면 발 전체가 함께 움직여 보이고, 정말 들리면 뒤꿈치가 오르고 발끝은 그대로예요 → 라이브와 같은 기준(다리 길이의 4.2%, Lite 는 6%)을 넘을 때만 들렸다고 말해요 */
   if(nH&&heel!=null)fb.push({lv:'warn',q:['뒤꿈치',9,0,`다리 길이의 ${r1(heel*100)}%`,1],t:`앉을 때 뒤꿈치가 들려요(다리 길이의 ${r1(heel*100)}%). 발 전체로 바닥을 누르세요 — 뒤꿈치가 바닥에 붙어 있는 것이 평가 기준이에요(Myer 2014).`});
@@ -15789,7 +15858,7 @@ function poseStr(res,ok,I,legLen){
   if(fk!=null&&fk>110)fb.push({lv:'info',q:['앞무릎을 굽힌 깊이',fk-110,12.5,`앞무릎 ${Math.round(fk)}°`,1],t:`앞무릎이 ${Math.round(fk)}°까지만 굽혀져요. 뒷무릎을 바닥 가까이 내려 앞무릎이 90° 안팎이 되게 해 보세요.`});
   if(tr!=null&&tr>20)fb.push({lv:'info',lvl:1,q:['상체 기울기',tr-20,2,`앞으로 ${Math.round(tr)}°`,1],t:`상체가 ${Math.round(tr)}° 앞으로 숙여져요. 가슴을 세운 채 수직으로 내려가 보세요.`});
   if(fkL!=null&&fkR!=null&&Math.abs(fkL-fkR)>10)fb.push({lv:'info',q:['좌우 깊이 차이',hdD!=null&&hdD<.03||Math.abs(fkL-fkR)>40?0:Math.abs(fkL-fkR)-10,Math.max(3,fkS-10),`${Math.round(Math.abs(fkL-fkR))}°`,1,Math.abs(fkL-fkR)>40?'두 다리가 이만큼 다른 일은 드물어, 한쪽 무릎이 잘못 읽혔을 수 있어서 단정하기 어려워요.':hdD!=null&&hdD<.03?'앞무릎 각도는 다르게 나왔지만 골반이 내려간 높이는 비슷해서 단정하기 어려워요.':''],t:`${fkL>fkR?'왼':'오른'}발이 앞일 때 덜 내려가요(${Math.round(Math.abs(fkL-fkR))}° 차이).`});
-  if(fk!=null&&fk<=110)fb.push({lv:'good',q:['앞무릎을 굽힌 깊이',110-fk,res.cam&&Math.abs(res.cam.yaw)>=38?18:5,`앞무릎 ${Math.round(fk)}°`,1,res.cam&&Math.abs(res.cam.yaw)>=38&&110-fk>=5?'카메라가 많이 비껴 있어 무릎 각도가 20° 가까이 다르게 나올 수 있어서 충분하다고 단정하기 어려워요.':''],t:`앞무릎 ${Math.round(fk)}°까지 충분히 내려가요.`});
+  const dL=dropN(legLen),dX=dL!=null&&dL<.17;if(fk!=null&&fk<=110)fb.push({lv:'good',q:['앞무릎을 굽힌 깊이',dX?-1:110-fk,res.cam&&Math.abs(res.cam.yaw)>=38?18:5,`앞무릎 ${Math.round(fk)}°`,1,dX?dropT(dL,'엉덩이','다리'):res.cam&&Math.abs(res.cam.yaw)>=38&&110-fk>=5?'카메라가 많이 비껴 있어 무릎 각도가 20° 가까이 다르게 나올 수 있어서 충분하다고 단정하기 어려워요.':''],t:`앞무릎 ${Math.round(fk)}°까지 충분히 내려가요.`});
   const deep=R.slice().sort((a,b)=>(a.fk||999)-(b.fk||999))[0];kf.push({f:deep.f,label:`${deep.k}회째 바닥${deep.fk!=null?` · 앞무릎 ${Math.round(deep.fk)}°`:''}`,hi:deep.leg==='l'?[23,25,27,26]:[24,26,28,25]})}
  else if(ex==='bench'||ex==='pushup'){
   R.forEach(x=>{x.el=atN(x,sg);x.top=Math.max(med(restF(x.r.rb,0,x.r.iT).map(sg))||0,med(restF(x.r.ra,x.r.iT,V.length-1).map(sg))||0);x.main=x.el>=30?`${Math.round(x.el)}°`:'—'});
@@ -15819,7 +15888,7 @@ function poseStr(res,ok,I,legLen){
    if(misread){res.suspect=true;res.metrics.forEach(m=>{if(m.k==='el'||m.k==='top'||m.k==='sag'){m.v=null;m.sub='관절을 안정적으로 읽지 못해 보여 드리지 않아요'}});R.forEach(x=>{x.main='—'});fb.push({lv:'warn',t:'화면에서는 몸이 그만큼 꺾여 보이지 않는데, 카메라 방향을 바로잡은 값에서는 크게 꺾여 나왔어요. 관절을 안정적으로 읽지 못한 영상이라 깊이와 몸통은 판단하지 않았어요. 몸 바로 옆, 바닥 가까운 높이에서 다시 찍어 주세요.'})}
    else if(notPlank){res.suspect=true;fb.push({lv:'warn',t:`어깨–엉덩이–발목이 일직선에서 ${Math.round(Math.max(pike||0,sag||0))}° 꺾인 것으로 읽혀 푸시업 자세로 보이지 않아요. 운동 종류와 촬영 방향을 확인해 주세요. 둘 다 맞다면 관절을 잘못 읽은 것일 수 있으니, 몸이 가리지 않게 다시 찍어 주세요. 목록에 없는 운동은 아직 분석하지 못해요.`})}
    else if(el!=null&&el>100)fb.push({lv:'info',q:['팔꿈치를 굽힌 깊이',el-100,4,`팔꿈치 ${Math.round(el)}°`,1],t:`팔꿈치가 ${Math.round(el)}°까지만 굽혀져요. 팔꿈치가 90° 이하가 될 때까지 가슴을 내려 보세요. 어깨나 팔꿈치가 아프면 아프지 않은 깊이까지만 내려가세요.`});
-   else if(el!=null)fb.push({lv:'good',q:['팔꿈치를 굽힌 깊이',100-el,6,`팔꿈치 ${Math.round(el)}°`,0],t:`팔꿈치 ${Math.round(el)}°까지 충분히 내려가요.`});
+   else if(el!=null){const dA=ex==='pushup'?dropN(armLen):null,dX=dA!=null&&dA<.22;fb.push({lv:'good',q:['팔꿈치를 굽힌 깊이',dX?-1:100-el,6,`팔꿈치 ${Math.round(el)}°`,0,dX?dropT(dA,'어깨','팔'):''],t:`팔꿈치 ${Math.round(el)}°까지 충분히 내려가요.`})}
    if(notPlank){}else if(sag!=null&&sag>10)fb.push({lv:'warn',q:['몸통 처짐',sag-10,8,`엉덩이가 ${Math.round(sag)}° 처짐`,1],t:`엉덩이가 ${Math.round(sag)}° 처져요. 배와 엉덩이에 힘을 줘 어깨–엉덩이–발목을 일직선으로 유지하세요.`});
    else if(pike!=null&&pike>15)fb.push({lv:'info',q:['엉덩이 들림',pike-15,7,`${Math.round(pike)}°`,1],t:`엉덩이가 ${Math.round(pike)}° 들려요. 몸을 일직선으로 내려 보세요.`});
    if(!misread)R.forEach(x=>{if(x.el>104)x.flags.push('얕음');if(x.sag>13.4)x.flags.push('처짐')})}
@@ -15854,7 +15923,7 @@ function poseStr(res,ok,I,legLen){
    ln=g=>visOk(g,[I.sh,I.hip])?Math.atan2(fw*(g.s[I.sh][0]-g.s[I.hip][0]),g.s[I.hip][1]-g.s[I.sh][1])*DEG:null,ch=g=>{const w=[15,16].filter(j=>visOk(g,[0,j]));return visOk(g,[0,I.wr])?(sum(w.map(j=>g.s[j][1]))/w.length-g.s[0][1])/AN(g):null},wd=(x,fn)=>{const v=V.slice(x.r.rb,x.r.ra+1).map(fn).filter(v=>v!=null);return v.length>=5?pctl(v,.95)-pctl(v,.05):null};
   R.forEach(x=>{const a=dip?med(restF(x.r.rb,0,x.r.iT).map(eA)):restE(x.r.rb,0,x.r.iT,eA),b=dip?med(restF(x.r.ra,x.r.iT,V.length-1).map(eA)):restE(x.r.ra,x.r.iT,V.length-1,eA);x.el=atN(x,eA);x.rest=a==null&&b==null?null:dip?Math.max(a??0,b??0):Math.min(a??180,b??180);x.ua=dip?atN(x,uA):null;
    /* 딥스 바닥 팔꿈치: 팔 길이로 푼 각 · 화면에 비친 각 · 위팔 높이로 짐작한 각(바를 짚은 아래팔은 거의 서 있어요)을 섞어요. 하나씩 쓸 때보다 오차가 절반 가까이 줄어요(가상 딥스 365개: 큰 쪽 10%가 24° → 14°) */
-   if(dip&&x.el!=null&&x.ua!=null){const k=res.cam&&res.cam.ok,p=atN(x,g=>ang3(g.raw||g,I.sh,I.el,I.wr))??x.el;x.el=k?.3*x.el+.3*p+.4*(82-x.ua):.2*p+.8*(82-x.ua)}x.chin=dip?null:atN(x,ch);x.trunk=atN(x,ln);x.sway=wd(x,hx);x.hipR=wd(x,hA)});
+   if(dip&&x.el!=null&&x.ua!=null){const k=res.cam&&res.cam.ok,p=atN(x,g=>ang3(g.raw||g,I.sh,I.el,I.wr))??x.el;x.el=k?.3*x.el+.3*p+.4*(82-x.ua):.2*p+.8*(82-x.ua)}x.chin=dip?null:atN(x,ch);x.low=x.chin!=null&&x.chin>-.5&&x.chin<.11&&hiN(x,ch)<.03;x.trunk=atN(x,ln);x.sway=wd(x,hx);x.hipR=wd(x,hA)});
   const el=med(sel(x=>x.el)),rest=med(sel(x=>x.rest)),ua=med(sel(x=>x.ua)),tr=med(sel(x=>x.trunk)),sway=med(sel(x=>x.sway)),hipR=med(sel(x=>x.hipR)),swg=sway!=null&&hipR!=null?Math.min(sway/STR_HANG.sway,hipR/STR_HANG.hip):null;
   if(dip){R.forEach(x=>{x.main=x.el!=null?`${Math.round(x.el)}°`:'—'});
    M('el','바닥 팔꿈치 각도',el,'°',0,{how:'가장 내려간 순간의 어깨–팔꿈치–손목 각도(반복별 중앙값). 화면에 비친 각, 팔 길이와 어깨–손목 거리로 푼 각, 위팔 높이로 짐작한 각을 섞어요'});
@@ -15867,37 +15936,39 @@ function poseStr(res,ok,I,legLen){
    if(rest!=null&&rest<155)fb.push({lv:'info',q:['꼭대기에서 팔을 폈는지',155-rest,STR_HANG.lockQ,`팔꿈치 ${Math.round(rest)}°`,0],t:`꼭대기에서 팔을 끝까지 펴지 않아요(${Math.round(rest)}°). 팔을 편 자세에서 한 번을 끝내면 반복마다 같은 범위로 견줄 수 있어요.`});
    R.forEach(x=>{if(x.el>STR_HANG.shal+STR_HANG.shalQ)x.flags.push('얕음');if(x.ua>STR_HANG.deep+STR_HANG.deepQ)x.flags.push('깊음')});
    const d=R.slice().sort((a,b)=>(a.el??999)-(b.el??999))[0];kf.push({f:d.f,label:`${d.k}회째 바닥 · 팔꿈치 ${Math.round(d.el??0)}°`,hi:[I.sh,I.el,I.wr,I.hip]})}
-  else{R.forEach(x=>{x.main=x.chin==null?'—':x.chin>.29?'턱 ✓':x.chin<.11?'턱 ✗':'턱 ?'}); /* 바는 손목보다, 턱은 코보다 그만큼 떨어져 있어 앞·뒤 보기와 같은 폭으로 판단해요 */
-   const C=R.filter(x=>x.chin!=null),lo=C.filter(x=>x.chin<.11).length,hi=C.filter(x=>x.chin>.29).length,hd=R.length-C.length,ht=hd&&C.length?` 얼굴이 가려진 ${hd}회는 판단하지 않았어요.`:'';
+  else{R.forEach(x=>{x.main=x.chin==null?'—':x.chin>.29?'턱 ✓':x.low?'턱 ✗':'턱 ?'}); /* 바는 손목보다, 턱은 코보다 그만큼 떨어져 있어 앞·뒤 보기와 같은 폭으로 판단해요 */
+   const C=R.filter(x=>x.chin!=null),lo=C.filter(x=>x.low).length,hi=C.filter(x=>x.chin>.29).length,hd=R.length-C.length,ht=hd&&C.length?` 얼굴이 가려진 ${hd}회는 판단하지 않았어요.`:'';
    M('chin','턱이 바를 넘은 반복(추정)',C.length&&lo+hi===C.length?hi:null,'회',0,{sub:!C.length?'얼굴이 보이지 않아 판단 못 함':lo+hi<C.length?[hi?`${hi}회는 넘음`:'',`${C.length-hi-lo}회는 확실하지 않음`,lo?`${lo}회는 못 넘음`:'',hd?`얼굴이 가려진 ${hd}회는 판단 안 함`:''].filter(Boolean).join(' · '):(hd?`얼굴이 보인 ${C.length}회 가운데`:`${R.length}회 가운데`),how:'꼭대기에서 코가 손목보다 팔 길이의 22% 넘게(약 13cm) 높은 반복'});
    M('hang','반복 사이 팔꿈치 각도',rest,'°',0,{sub:'180°=완전히 매달림 · 옆에서는 팔꿈치가 카메라 쪽으로 벌어진 만큼은 안 보여요',how:'반복 사이 가장 내려온 자세의 팔꿈치 각도. 팔꿈치를 옆으로 벌리는 풀업은 앞이나 뒤에서 찍어야 정확해요'});
-   if(lo)fb.push({lv:'info',q:['턱이 바 높이를 넘었는지',.11-med(C.filter(x=>x.chin<.11).map(x=>x.chin)),.03,`${lo}회가 턱이 바보다 낮음`,1],t:`${lo}회는 턱이 바 높이까지 올라오지 않았어요.${ht}`});
-   else if(C.length&&hi<C.length)fb.push({lv:'info',t:`${C.length-hi}회는 턱이 바를 넘었는지 이 영상으로는 확실하지 않아요(코는 손목보다 높지만 차이가 작아요).${ht} 영상에서 직접 확인해 보세요.`});
+   if(lo)fb.push({lv:'info',q:['턱이 바 높이를 넘었는지',.11-med(C.filter(x=>x.low).map(x=>x.chin)),.03,`${lo}회가 턱이 바보다 낮음`,1],t:`${lo}회는 턱이 바 높이까지 올라오지 않았어요.${ht}`});
+   else if(C.length&&hi<C.length)fb.push({lv:'info',t:`${C.length-hi}회는 턱이 바를 넘었는지 이 영상으로는 확실하지 않아요(코와 손목의 높이 차이가 작거나 장마다 다르게 읽혔어요).${ht} 영상에서 직접 확인해 보세요.`});
    else if(C.length)fb.push({lv:'good',q:['턱이 바 높이를 넘었는지',1,0,'모두 넘음',1],t:hd?`얼굴이 보인 ${C.length}회는 모두 턱이 바 높이를 넘은 것으로 보여요(손이 가려 있었다면 다를 수 있어요).${ht}`:'모든 반복에서 턱이 바 높이를 넘은 것으로 보여요(손이 가려 있었다면 다를 수 있어요).'}); /* (V25) 옆에서는 바를 잡은 손이 몸이나 기둥에 가려도 모델이 또렷하다고 읽는 일이 있어(맞추기용의 옆 풀업 턱 칭찬 7건 가운데 1건이 틀림) 한 단계 낮춰 말해요 */
    if(rest!=null&&rest<150)fb.push({lv:'info',q:['끝까지 내려왔는지',0,STR_HANG.hangQ,`팔꿈치 ${Math.round(rest)}°`,0,STR_HANG.hangT],t:`반복 사이에 팔을 ${Math.round(rest)}°까지만 펴요. 끝까지 내려와야 전체 가동 범위로 훈련돼요.`});
-   R.forEach(x=>{if(x.chin!=null&&x.chin<.11)x.flags.push('덜 올라감');if(x.rest!=null&&x.rest<150-STR_HANG.hangQ)x.flags.push('덜 내려옴')});
+   R.forEach(x=>{if(x.low)x.flags.push('덜 올라감');if(x.rest!=null&&x.rest<150-STR_HANG.hangQ)x.flags.push('덜 내려옴')});
    kf.push({f:B(R[R.length-1]),label:`${R.length}회째 꼭대기`,hi:[0,I.wr,I.sh,I.el]});kf.push({f:V[R[0].r.rb],label:'1회째 시작(매달림)',hi:[I.sh,I.el,I.wr,I.hip]})}
   M('sway','몸통 앞뒤 흔들림',sway!=null?sway*100:null,'%',0,{sub:'키 대비 · 엉덩이가 앞뒤로 움직인 폭',how:'한 번 하는 동안 손(바)을 기준으로 엉덩이가 앞뒤로 움직인 폭 ÷ 키(반복별 중앙값)'});
   M('hipR','엉덩이 접힘 변화',hipR,'°',0,{sub:'작을수록 몸이 고정됨',how:'한 번 하는 동안 어깨–엉덩이–무릎 각도가 달라진 폭'});
   if(swg!=null&&swg>1)fb.push({lv:'info',q:['몸의 반동',swg-1,STR_HANG.swQ,`엉덩이가 앞뒤로 키의 ${Math.round(sway*100)}%, 엉덩이 각도 ${Math.round(hipR)}° 변화`,0],t:dip?`몸을 앞뒤로 크게 흔들어요(엉덩이가 앞뒤로 키의 ${Math.round(sway*100)}%, 엉덩이 각도 ${Math.round(hipR)}° 변화). 배와 엉덩이에 힘을 줘 몸통을 고정하면 어깨가 흔들리는 것을 줄일 수 있어요.`:`몸을 앞뒤로 크게 흔드는 반동(키핑)을 쓰고 있어요(엉덩이가 앞뒤로 키의 ${Math.round(sway*100)}%, 엉덩이 각도 ${Math.round(hipR)}° 변화). 반동을 쓰면 등과 팔은 덜, 배와 엉덩이 앞쪽은 더 일해요(크로스핏을 하는 남성 11명의 학회 초록). 등과 팔 힘이 목표면 반동 없이 해 보고, 일부러 하는 키핑이면 그대로 두세요.`});
   else if(swg!=null&&!shaky)fb.push({lv:'good',q:['몸의 반동',STR_HANG.still-swg,0,`엉덩이가 앞뒤로 키의 ${Math.round(sway*100)}%, 엉덩이 각도 ${Math.round(hipR)}° 변화`,1,'앞뒤로 움직였지만 일부러 반동을 썼다고 단정할 만큼은 아니에요.'],t:`반동 없이 몸통을 잘 고정하고 있어요(엉덩이가 앞뒤로 움직인 폭이 키의 ${Math.round(sway*100)}%).`})}
  else if(ex==='pullup'){
-  R.forEach(x=>{x.chin=atN(x,bl('chin',g=>{const w=[15,16].filter(j=>visOk(g,[0,j]));return w.length?(sum(w.map(j=>g.s[j][1]))/w.length-g.s[0][1])/AN(g):null}));
+  R.forEach(x=>{const ch=bl('chin',g=>{const w=[15,16].filter(j=>visOk(g,[0,j]));return w.length?(sum(w.map(j=>g.s[j][1]))/w.length-g.s[0][1])/AN(g):null});x.chin=atN(x,ch);x.low=x.chin!=null&&x.chin>-.5&&x.chin<.11&&hiN(x,ch)<.03;
    /* (V27) 매달린 팔꿈치 각: 쉬는 자세인지는 전처럼 두 팔의 평균으로 가리고(restE), 그 자세의 값은 두 팔 가운데 더 펴진 쪽이 평균보다 크면 그쪽을 써요. 그래서 값은 전보다 작아지지 않아요.
       두 손이 같은 바를 잡고 매달리면 두 팔꿈치는 같이 펴지는데, 모델은 머리 위로 뻗은 곧은 팔 하나를 굽은 것으로 잘못 읽는 일이 잦아요(가상 영상 맞추기용 43편: 값이 나온 33편의 오차 가운데 12.0° · 큰 쪽 10% 44.1° → 7.9° · 38.2°).
       정답 관절을 넣으면 화면에 비친 각이 그대로 맞아서(2.6° · 5.7°) 비낌을 되돌리는 계산의 문제가 아니라 읽기 오류예요. 팔 길이로 다시 세운 3차원 각은 곧은 팔에서 오히려 더 틀려(가운데 42°) 쓰지 않아요: 팔이 거의 펴졌을 때는 팔 길이가 3%만 틀려도 각이 30° 달라져요 */
    const eA=g=>{const a=angE(g,11,13,15),b=angE(g,12,14,16);return a!=null&&b!=null?(a+b)/2:(a!=null?a:b)},eX=g=>{const a=angE(g,11,13,15),b=angE(g,12,14,16);return a!=null&&b!=null?Math.max(a,b):(a!=null?a:b)},rX=(i,lo,hi)=>{const m=restE(i,lo,hi,eA);return m==null?m:Math.max(m,restE(i,lo,hi,eX)??m)};{const h0=rX(x.r.rb,0,x.r.iT),h1=rX(x.r.ra,x.r.iT,V.length-1);x.hang=h0==null&&h1==null?null:Math.min(h0??180,h1??180)}
-   x.full=x.chin!=null&&x.chin>.22;x.main=x.chin!=null?(x.chin>.29?'턱 ✓':x.chin<.11?'턱 ✗':'턱 ?'):'—'}); /* 바는 손목보다 약 7cm 위, 턱은 코보다 약 6cm 아래예요. 그래서 코가 손목보다 팔 길이의 22%(약 13cm)쯤 높아야 턱이 바 높이예요. 관절점 오차를 생각해 29%를 넘으면 넘은 것, 11%보다 낮으면 못 넘은 것으로 보고 그 사이는 단정하지 않아요 */
-  const nFull=R.filter(x=>x.full).length,nChin=R.filter(x=>x.chin!=null).length,nLow=R.filter(x=>x.chin!=null&&x.chin<.11).length,nTop=R.filter(x=>x.chin>.29).length,nHid=R.length-nChin,hang=med(sel(x=>x.hang)),bkV=ok.filter(f=>visOk(f,[11,12])&&f.s[11][0]<f.s[12][0]).length>=ok.length*.3; /* 왼어깨가 화면 왼쪽에 놓인 장이 30% 이상 = 등 쪽에서 찍었거나 좌우를 자주 뒤바꿔 읽은 영상. 그때 코는 모델이 짐작한 자리라 턱 칭찬을 단정하지 않아요(맞추기용: 뒤에서 찍은 12편 가운데 11편, 앞에서 찍은 22편 가운데 2편이 여기에 들어요) */
+   x.full=x.chin!=null&&x.chin>.22;x.main=x.chin!=null?(x.chin>.29?'턱 ✓':x.low?'턱 ✗':'턱 ?'):'—'}); /* 바는 손목보다 약 7cm 위, 턱은 코보다 약 6cm 아래예요. 그래서 코가 손목보다 팔 길이의 22%(약 13cm)쯤 높아야 턱이 바 높이예요. 관절점 오차를 생각해 29%를 넘으면 넘은 것으로 봐요.
+    (V34) 못 넘은 것은 꼭짓점 한 곳이 11%보다 낮은지로 가렸는데, 폰을 바닥에 두고 올려 찍으면 넘은 반복도 3~12%로 보이고, 꼭짓점을 잘못 짚으면 더 낮게 나와요. 이제 그 반복에서 코가 가장 높았을 때도 손목 높이(팔 길이의 3% 안)를 넘지 못한 것만 못 넘은 것으로 보고, 그 사이는 단정하지 않아요. 코가 손목보다 팔 길이의 절반 넘게 아래면 매달린 자세를 꼭짓점으로 잘못 짚은 것이라 이것도 단정하지 않아요
+    (맞추기용에서 ‘못 넘음’이라고 단정한 말의 맞음/틀림: 그린 영상 Full 14/0 → 10/0 · Lite 11/1 → 7/0, 관절 좌표만 만든 영상 70/34 → 45/6) */
+  const nFull=R.filter(x=>x.full).length,nChin=R.filter(x=>x.chin!=null).length,nLow=R.filter(x=>x.low).length,nTop=R.filter(x=>x.chin>.29).length,nHid=R.length-nChin,hang=med(sel(x=>x.hang)),bkV=ok.filter(f=>visOk(f,[11,12])&&f.s[11][0]<f.s[12][0]).length>=ok.length*.3; /* 왼어깨가 화면 왼쪽에 놓인 장이 30% 이상 = 등 쪽에서 찍었거나 좌우를 자주 뒤바꿔 읽은 영상. 그때 코는 모델이 짐작한 자리라 턱 칭찬을 단정하지 않아요(맞추기용: 뒤에서 찍은 12편 가운데 11편, 앞에서 찍은 22편 가운데 2편이 여기에 들어요) */
   if(bkV)R.forEach(x=>{if(x.chin>.29)x.main='턱 ?'});
   M('chin','턱이 바를 넘은 반복(추정)',nChin&&nTop+nLow===nChin?nFull:null,'회',0,{sub:(bkV&&nChin?'등 쪽에서 찍힌 것으로 보여 머리 위치로 짐작한 값 · ':'')+(!nChin?'얼굴이 보이지 않아 판단 못 함':nTop+nLow<nChin?[nTop?`${nTop}회는 넘음`:'',`${nChin-nTop-nLow}회는 확실하지 않음`,nLow?`${nLow}회는 못 넘음`:'',nHid?`얼굴이 가려진 ${nHid}회는 판단 안 함`:''].filter(Boolean).join(' · '):(nHid?`얼굴이 보인 ${nChin}회 가운데`:`${R.length}회 가운데`)),how:'꼭대기에서 코가 두 손목보다 팔 길이의 22% 넘게(약 13cm) 높은 반복. 바는 손목보다, 턱은 코보다 그만큼 떨어져 있어서 이렇게 짐작해요'});
   M('hang','반복 사이 팔꿈치 각도',hang,'°',0,{sub:'180°=완전히 매달림',how:'반복 사이 가장 내려온 자세의 팔꿈치 각도'});
   const hidT=nHid&&nChin?` 얼굴이 가려진 ${nHid}회는 판단하지 않았어요.`:'';if(nLow)fb.push({lv:'info',q:['턱이 바 높이를 넘었는지',1,0,`${nLow}회가 턱이 바보다 낮음`,1],t:`${nLow}회는 턱이 바 높이까지 올라오지 않았어요.${hidT}`});
-  else if(nChin&&nTop<nChin)fb.push({lv:'info',t:`${nChin-nTop}회는 턱이 바를 넘었는지 이 영상으로는 확실하지 않아요(코는 손목보다 높지만 차이가 작아요).${hidT} 영상에서 직접 확인해 보세요.`});
+  else if(nChin&&nTop<nChin)fb.push({lv:'info',t:`${nChin-nTop}회는 턱이 바를 넘었는지 이 영상으로는 확실하지 않아요(코와 손목의 높이 차이가 작거나 장마다 다르게 읽혔어요).${hidT} 영상에서 직접 확인해 보세요.`});
   else if(nChin&&bkV)fb.push({lv:'info',q:['턱이 바 높이를 넘었는지',1,0,'',1],t:`등 쪽에서 찍었거나 왼쪽·오른쪽이 자주 뒤바뀌어 읽힌 영상으로 보여요. 얼굴이 보이지 않으면 턱 높이는 머리 위치로 짐작한 값이라, 턱이 바 높이를 넘었는지는 영상에서 직접 확인해 주세요(짐작으로는 ${nChin>1?nChin+'회 모두 ':''}넘은 것으로 보여요).`}); /* ‘턱이 바 높이’라는 말을 넣어, 손목까지 가려 짐작한 영상이면 poseHide 가 7차처럼 이 문장도 물려요 */
   else if(nChin)fb.push({lv:'good',q:['턱이 바 높이를 넘었는지',1,0,'',1],t:nHid?`얼굴이 보인 ${nChin}회는 모두 턱이 바 높이를 넘었어요.${hidT}`:'모든 반복에서 턱이 바 높이를 넘었어요.'});
   if(hang!=null&&hang<150)fb.push({lv:'info',q:['반복 사이에 팔을 폈는지',150-hang,STR_HANG.hangQ,`팔꿈치 ${Math.round(hang)}°`,1,STR_HANG.hangT],t:`반복 사이에 팔을 ${Math.round(hang)}°까지만 펴요. 끝까지 내려와야 전체 가동 범위로 훈련돼요.`});
-  R.forEach(x=>{if(x.chin!=null&&x.chin<.11)x.flags.push('덜 올라감');if(x.hang!=null&&x.hang<150-STR_HANG.hangQ)x.flags.push('덜 내려옴')});
+  R.forEach(x=>{if(x.low)x.flags.push('덜 올라감');if(x.hang!=null&&x.hang<150-STR_HANG.hangQ)x.flags.push('덜 내려옴')});
   kf.push({f:B(R[R.length-1]),label:`${R.length}회째 꼭대기`,hi:[0,15,16,11,12]})}
  if(ex==='pullup'&&front){ /* 좌우 차이: 꼭대기에서 두 어깨의 높이 차. 매달려 있을 때를 0으로 놓고 달라진 만큼만 봐요(휴대폰 기울기와 관절 인식의 치우침은 두 자세에 똑같이 들어 있어서 빼면 없어져요) */
   const sd=bl('asy',g=>visOk(g,[11,12])?(g.s[12][1]-g.s[11][1])/AN(g):null),hz=g=>visOk(g,[23,24,15,16])?((g.s[23][0]+g.s[24][0])-(g.s[15][0]+g.s[16][0]))/2/stat:null;
@@ -15909,7 +15980,8 @@ function poseStr(res,ok,I,legLen){
  /* --- 공통: 속도 · 템포 --- */
  const ecc=med(sel(x=>x.ecc)),con=med(sel(x=>x.con)),hold=med(sel(x=>x.hold)),ms=med(sel(x=>x.ms));
  const eE=sel(x=>x.ecc).filter(v=>v!=null).sort((a,b)=>a-b),eU=eE.length?eE[eE.length>>1]:null; /* eE = 내리는 시간을 실제로 잰 반복들(이어 붙였거나 잘린 반복은 빠짐), eU = 그 가운데 위쪽 중앙값(두 번이면 더 긴 쪽). 두 번뿐인 영상의 중앙값은 두 값의 평균이라, 한 번만 짧게 잘못 읽혀도 ‘짧다’가 돼요(화면까지 그린 영상 · 실제 Full: 벤치 1회를 2회로 읽어 0.2초 · 0.9초 → 0.6초라고 단정, 정답 1.3초). 그래서 잰 반복의 과반(두 번이면 둘 다)이 0.6초보다 짧을 때만 단정해요 */
- M('tempo','템포(내림 · 멈춤 · 올림)',null,'',0,{txt:ecc!=null||con!=null?`${ecc!=null?r1(ecc):'—'} · ${hold!=null?r1(hold):'—'} · ${con!=null?r1(con):'—'}초`:'—',sub:'반복별 중앙값',how:'움직이는 속도가 그 구간 최고 속도의 10%를 넘는 동안을 내림·올림으로, 꼭짓점에서 그보다 느린 동안을 멈춤으로 쟀어요(아주 느린 시작·끝은 빠져 실제보다 조금 짧게 나올 수 있어요)'});
+ M('tempo','템포(내림 · 멈춤 · 올림)',null,'',0,{txt:ecc!=null||con!=null?`${ecc!=null?r1(ecc):'—'} · ${hold!=null?r1(hold):'—'} · ${con!=null?r1(con):'—'}초`:'—',sub:'반복별 중앙값'+(ecc!=null||con!=null?hQ===2?' · 반복 수가 확실하지 않아 참고만 하세요':` · 값마다 대개 ±${STR_TE[ex]||.4}초 안`:''), /* 반복 수가 확실하지 않은 영상은 다섯에 넷이 아니라 셋쯤만 이 폭 안이라(맞추기용 69~77%) 폭을 말하지 않아요 */how:'몸(바)의 높이가 움직이기 시작해서 거의 멈출 때까지를 내리고 올리는 시간으로, 그 사이를 멈춤으로 쟀어요. 아주 느리게 시작하거나 끝나는 부분은 빠져요'});
+ if(vlX&&cutT==null)M('vl','반복 속도 감소',null,'%',0,{sub:'재는 방법마다 다르게 나와 보여 드리지 않아요'});
  if(vl!=null)M('vl','반복 속도 감소',vl,'%',0,{sub:`첫 반복들 대비 마지막 반복${ms!=null?` · 가운데 구간 속도 약 ${r2(ms)} m/s(영상 추정)`:''}`,how:'올리는 동안 몸(바)이 움직인 거리의 가운데 80% 구간 평균 속도'});
  if(shaky){}else if(vl!=null&&vl>=40)fb.push({lv:'info',q:['반복 속도 감소',vlO?0:vlP==null||vlP>=.3*vl?9:0,1,`마지막 반복이 처음 세 번 가운데 가장 빠른 반복보다 ${Math.round(vl)}% 느림`,0,vlO?'처음 세 번 가운데 한 번만 유난히 빠르게 나와서, 지쳐서 느려진 것인지 그 한 번이 잘못 읽힌 것인지 단정하기 어려워요.':'마지막 한 번만 갑자기 느리게 나와서 지친 것인지 잘못 읽힌 것인지 단정하기 어려워요.'],t:`마지막 반복이 처음 세 번 가운데 가장 빠른 반복보다 ${Math.round(vl)}% 느려졌어요. 같은 무게로 속도 손실 20%에서 멈춘 그룹은 40%까지 한 그룹과 스쿼트 근력 향상이 비슷하고 점프 향상은 더 컸지만, 허벅지 앞쪽 근육 일부는 40% 쪽이 더 커졌다는 연구가 있어요(젊은 남성 22명, Pareja-Blanco 2017). 힘·속도가 목표라면 손실 20~30%에서 세트를 끝내는 방법도 있어요.`});
  else if(vl!=null&&vl>=20)fb.push({lv:'info',q:['반복 속도 감소',vlO?0:vlP==null||vlP>=.3*vl?vl-20:0,15,`마지막 반복이 처음 세 번 가운데 가장 빠른 반복보다 ${Math.round(vl)}% 느림`,0,'반복이 적거나 한두 번의 속도가 잘못 읽히면 이만큼은 다르게 나올 수 있어, 지쳐서 느려졌다고 단정하기 어려워요.'],t:`마지막 반복이 처음 세 번 가운데 가장 빠른 반복보다 ${Math.round(vl)}% 느려졌어요(속도 손실 ${Math.round(vl)}%). 세트 안 피로를 가늠하는 지표예요(Pareja-Blanco 2017: 20% vs 40% 비교).`});
@@ -15934,6 +16006,9 @@ Object.assign(PC_ERR['pushup.side'],{el:[10,9.5,9,10.5,12,9],top:[10,9,9,8.5,8.5
 (T=>{for(const k in T)for(const m in T[k])if(PC_ERR[k]&&PC_ERR[k][m])PC_ERR[k][m]=PC_ERR[k][m].map((v,i)=>i?Math.max(v,T[k][m]):v)})({'bench.side':{'el':21,'fa':10,'lift':7.5,'top':26},'deadlift.side':{'back':16,'bar':0.68,'lock':11,'shoot':0.78,'vl':17},'dip.side':{'el':21,'top':26,'trunk':13,'vl':17},'lunge.side':{'bkh':21,'fk':22,'trunk':13,'vl':17},'ohp.front':{'asym':9,'lockE':58,'vl':17},'ohp.side':{'back':16,'lockE':58,'off':0.24,'vl':17},'pullup.front':{'hang':37,'vl':17},'pullup.side':{'hang':35,'vl':17},'pushup.side':{'el':21,'sag':3,'top':26,'vl':17},'run.back':{'drop':6,'fppa':17},'run.side':{'elbow':42,'fsa':21,'gct':174,'knee':23,'lean':11,'over':0.22,'tibia':23,'vo':2.5},'squat.front':{'kasr':51,'kmin':58,'shift':42,'vl':17},'squat.side':{'depth':17,'diff':23,'heel':3,'knee':23,'vl':17}});
 /* (V31) 새로 그린 영상까지 넣어(맞추기용 Full 2,040편쯤) 다시 재니 화면이 말한 폭 안에 든 값이 80%에 못 미친 지표가 있어, 그것만 80% 분위로 넓혔어요(넓히기만). 벤치 팔뚝 기울기 48% · 데드리프트 등 68% · 꼭대기 엉덩이 75% · 런지 앞무릎 77% · 달리기 발 위치 59% 처럼 ‘넷 중 셋’에 못 미치던 말이 맞게 돼요 */
 (T=>{for(const k in T)for(const m in T[k])PC_ERR[k][m]=PC_ERR[k][m].map((v,i)=>i?Math.max(v,T[k][m]):v)})({'bench.side':{fa:20,top:27},'deadlift.side':{back:22,lock:15,shoot:2.3},'dip.side':{trunk:17},'lunge.side':{fk:24},'ohp.front':{asym:12},'pullup.front':{vl:28},'pushup.side':{top:31},'run.back':{drop:8},'run.side':{over:.3,tibia:27},'squat.side':{depth:19,diff:27,heel:4}});
+/* (V34) 수영은 ‘몸 기울기 · 대개 ±6°’라고 해 놓고 실제로는 다섯에 하나가 22° 넘게(가장 크게는 67°), 팔꿈치 각도는 다섯에 하나가 38° 넘게 틀렸어요(맞추기용 물속 영상 Full 19편 · Lite 14편). 실제 오차로 넓혀 ‘참고만 하세요’가 붙게 해요.
+   딥스와 옆 풀업의 반복 속도 감소는 넓힐 칸이 없어 V25 의 폭이 말없이 빠져 있었어요 */
+(T=>{for(const k in T)for(const m in T[k]){const [b,w]=T[k][m];(PC_ERR[k]=PC_ERR[k]||{})[m]=[b,w,w,w,w,w]}})({'swim.under':{spm:[4,3],incl:[4,25],pullEl:[12,40]},'swim.above':{spm:[4,3],incl:[4,30],pullEl:[12,40]},'dip.side':{vl:[10,17]},'pullup.side':{vl:[10,17]}});
 /* 맨몸운동의 말: 바벨 운동과 식을 함께 쓰므로, 무게·바벨·원판을 말하는 문장은 맨몸에 맞게 바꾸거나 빼요 */
 const STR_BW=['pushup','pullup','dip','bwsquat','bwlunge'];
 function poseBwText(res){if(!STR_BW.includes(res.ex))return;
@@ -16003,7 +16078,7 @@ function poseTable(res){const L=[];
  L.push(res.quality&&res.quality.gaps==null&&res.live?LV_NORES:motionQualityText(res));
  L.push('지표,값,설명,앱 기준 범위');
  res.metrics.forEach(m=>L.push([m.n,poseVal(m),[m.sub,m.how,poseCfTxt(m)].filter(Boolean).join(' — '),m.range?m.rt:''].map(x=>String(x).replace(/,/g,' ')).join(',')));
- if(res.reps&&res.reps.length)L.push('반복별(번호: 핵심 값 / 내림·올림 초 / 처음 세 번 가운데 가장 빠른 반복 대비 속도 / 표시): '+res.reps.map(x=>`#${x.k} ${x.main} / ${x.ecc??'—'}·${x.con??'—'}초 / ${x.v!=null?x.v+'%':'—'}${x.flags&&x.flags.length?' / '+x.flags.join('·'):''}`).join(' ; '));
+ if(res.reps&&res.reps.length)L.push((hm=>`반복별(번호${hm?': 핵심 값':''} / 내림·올림 초 / 처음 세 번 가운데 가장 빠른 반복 대비 속도 / 표시): `+res.reps.map(x=>`#${x.k}${hm?' '+(x.main||'—'):''} / ${x.ecc??'—'}·${x.con??'—'}초 / ${x.v!=null?x.v+'%':'—'}${x.flags&&x.flags.length?' / '+x.flags.join('·'):''}`).join(' ; '))(res.reps.some(x=>x.main)));
  if(res.fb.length)L.push('앱 규칙 피드백: '+res.fb.map(x=>x.t).join(' / '));
  if(res.cmp)L.push('같은 날 운동 기록 비교(영상 / 기록): '+res.cmp.rows.map(r=>`${r[0]} ${r[1]} / ${r[2]}`).join(' · '));
  if(res.keys&&res.keys.length)L.push(`첨부 프레임 ${res.keys.length}장: `+res.keys.map((k,i)=>`#${i+1} ${res.live?'':r1(k.t)+'초 '}${k.label}`).join(' · '));
@@ -16551,12 +16626,12 @@ function planAdaptSignals(){
  /* ② 피로 누적 → 이번 주를 회복 주(−20%)로 당기기 */
  const w=planWeekOf(t);
  if(w&&!w.cut&&w.phase!=='taper'&&w.phase!=='race'&&w.ses.some(s=>s.d>=t&&!planDone(s))){ /* 이번 주에 남은 훈련이 있을 때만 */
-  let reason='',ill=0,sk=''; /* ill: 회복 지표가 여러 날 나빠 ‘감기 초기나 스트레스일 수 있어요’(illness)라고 하는 때의 날 수 — 이때는 20% 줄이기보다 며칠 쉬기를 먼저 권해요(C5-O32) */
+  let reason='',ill=0,sk='',dk=false; /* ill: 회복 지표가 여러 날 나빠 ‘감기 초기나 스트레스일 수 있어요’(illness)라고 하는 때의 날 수 — 이때는 20% 줄이기보다 며칠 쉬기를 먼저 권해요(C5-O32) */
   try{
    const F=fatigue(),Rd=healthReady(t);
    const st=typeof fatigueStreak==='function'?fatigueStreak(t):null;
    if(st&&st.kind==='illness')ill=st.days;
-   if(F&&F.lvl==='crit'){const me=selfState();if(me&&me.lv==='crit'&&me.pain&&(me.pain.ill||me.pain.lv==='rest')&&!me.pain.k&&me.pain.lv!=='red')sk=painSaid(me.pain);reason=me&&me.lv==='crit'?'직접 적은 몸 상태가 운동을 쉬어야 하는 정도예요':'피로 판정이 ‘회복 우선’이에요'}
+   if(F&&F.lvl==='crit'){const me=selfState(),mp=me&&me.lv==='crit'&&me.pain||null;dk=!!mp&&!!(mp.ban||mp.thr);if(mp&&(mp.ill||mp.lv==='rest')&&(!mp.k||dk)&&mp.lv!=='red')sk=painSaid(mp);reason=me&&me.lv==='crit'?(mp&&mp.lv==='red'?'':'직접 적은 몸 상태가 운동을 쉬어야 하는 정도예요'):'피로 판정이 ‘회복 우선’이에요'} /* 가슴 통증·실신처럼 ‘진료부터’인 날에는 20% 줄이기를 권하지 않아요(바로 위에 진료 안내가 있어요). 의사의 금지·뼈 부상·유산 위험은 ‘며칠 쉬어 갈까요?’ 쪽이에요 */
    else if(Rd&&Rd.lvl==='crit')reason='컨디션이 ‘회복 필요’예요';
    else if(st&&st.kind==='overreach')reason=`피로 누적 신호가 ${st.days}일 이어졌어요`;
    else if(st&&st.kind==='illness')reason=`회복 지표가 ${st.days}일 연속 좋지 않아요`;
@@ -16568,7 +16643,7 @@ function planAdaptSignals(){
    }
   }catch(e){}
   if(reason){
-   if(ill||sk)out.push({id:'cutwk',lv:'crit',ic:'🛡',title:'며칠 쉬어 갈까요?',desc:`${ill?`회복 지표가 ${ill}일 연속 좋지 않아요. 감기 초기나 스트레스일 수 있으니 지표가 평소로 돌아올 때까지`:`${sk} 몸이 나을 때까지`} 며칠은 강한 훈련을 멈추고 쉬세요. 쉰 훈련은 채우지 않아도 돼요. 다시 시작할 때 ${fit?'이번 주를 가벼운 주로 바꿀':'이번 주 훈련량을 20% 줄일'} 수도 있어요.`,wkStart:w.start,fit,rest:true,skip:(q=>q?q.origDate||t:'')(planOn(t).find(s=>s.k!=='race'&&!planDone(s)))});
+   if(ill||sk)out.push({id:'cutwk',lv:'crit',ic:'🛡',title:'며칠 쉬어 갈까요?',desc:`${ill?`회복 지표가 ${ill}일 연속 좋지 않아요. 감기 초기나 스트레스일 수 있으니 지표가 평소로 돌아올 때까지 며칠은`:`${sk} ${dk?'의사가 괜찮다고 할 때까지는':'몸이 나을 때까지 며칠은'}`} 강한 훈련을 멈추고 쉬세요. 쉰 훈련은 채우지 않아도 돼요. 다시 시작할 때 ${fit?'이번 주를 가벼운 주로 바꿀':'이번 주 훈련량을 20% 줄일'} 수도 있어요.`,wkStart:w.start,fit,rest:true,skip:(q=>q?q.origDate||t:'')(planOn(t).find(s=>s.k!=='race'&&!planDone(s)))});
    else out.push(fit?{id:'cutwk',lv:'crit',ic:'🛡',title:'이번 주는 가볍게 할까요?',desc:`${reason}. 남은 근력은 세트를 하나씩 줄이고 유산소는 20% 짧게 바꿔 드려요.`,wkStart:w.start,fit:true}:{id:'cutwk',lv:'crit',ic:'🛡',title:'이번 주를 회복 주(−20%)로 바꿀까요?',desc:`${reason}. 이번 주 훈련량을 20% 줄여 회복할 시간을 벌어 보세요.`,wkStart:w.start});
   }
  }
@@ -17457,8 +17532,8 @@ async function poseHistRender(){
  const cmpHTML=before?(()=>{
   const rows=latest.metrics.filter(m=>m.v!=null).slice(0,6).map(m=>{
    const b=before.metrics.find(x=>x.k===m.k&&x.v!=null);
-   const dc=m.dec!=null?m.dec:(m.d||0),diff=b?+(m.v-b.v).toFixed(Math.max(1,dc)):null;
-   return `<tr><td>${esc(m.n)}</td><td>${b?esc(poseVal(b)):'—'}</td><td><b>${esc(poseVal(m))}</b></td><td class="num">${diff!=null?`<span style="color:${diff===0?'var(--tx3)':'var(--acc)'}">${diff>0?'+':''}${diff}${esc(m.u)}</span>`:'—'}</td></tr>`;
+   const dc=m.dec!=null?m.dec:(m.d||0),tx=[m,b].map(x=>x&&x.txt||''),un=tx.some(t=>/^약 /.test(t)),apx=tx.some(t=>/^≈/.test(t))?'≈ ':'',diff=b&&!un?+(m.v-b.v).toFixed(Math.max(1,dc)):null; /* (V34) 어느 한쪽이라도 ‘약 N회’처럼 확실하지 않은 수면 차이를 숫자로 단정하지 않아요. 가려진 관절을 짐작한 값(≈)이 섞이면 차이에도 ≈ 를 붙여요 */
+   return `<tr><td>${esc(m.n)}</td><td>${b?esc(poseVal(b)):'—'}</td><td><b>${esc(poseVal(m))}</b></td><td class="num">${diff!=null?`<span style="color:${diff===0?'var(--tx3)':'var(--acc)'}">${apx}${diff>0?'+':''}${diff}${esc(m.u)}</span>`:b&&un?'<span class="small dim">확실하지 않음</span>':'—'}</td></tr>`;
   }).join('');
   return `<h4>🔄 전후 비교</h4>
   <div class="pose-cmp">
@@ -18143,7 +18218,7 @@ function liveSetEnd(L,t,why,quiet){
  S.score=liveScore(S.reps);
  {const m=S.reps.filter(r=>r.ecc!=null||r.con!=null||r.hold!=null);S.tut=m.length?r1(sum(m,r=>(r.ecc||0)+(r.con||0)+(r.hold||0))*S.reps.length/m.length):0} /* 버틴 시간: 시간을 잰 반복의 평균 × 반복 수 */
  if(S.was||S.reps[S.reps.length-1].co){const m=S.res&&S.res.metrics.find(x=>x.k==='vl');S.vl=m&&m.v!=null?Math.max(0,m.v):null} /* 반복을 고쳤거나 마지막 반복을 재지 못했으면, 속도 손실은 정밀 분석이 잰 것만 */
- {const m=S.vl!=null&&S.res?S.res.metrics.find(x=>x.k==='vl'):null;if(m&&m.v!=null)S.vl=Math.max(0,m.v)} /* 세트 표의 속도 손실을 바로 아래 정밀 분석과 같은 값으로. 라이브로 잰 값과 다시 잰 값은 오차가 비슷한데(중앙값 약 5%p), 따로 보여 주면 ‘−16%’ 옆에 ‘느려지지 않았어요’가 함께 뜨기도 했어요 */
+ {const m=S.vl!=null&&S.res?S.res.metrics.find(x=>x.k==='vl'):null;if(m)S.vl=m.v!=null?Math.max(0,m.v):null} /* 세트 표의 속도 손실을 바로 아래 정밀 분석과 같은 값으로. 라이브로 잰 값과 다시 잰 값은 오차가 비슷한데(중앙값 약 5%p), 따로 보여 주면 ‘−16%’ 옆에 ‘느려지지 않았어요’가 함께 뜨기도 했어요 */
  S.fix=liveTopFix(S.reps);
  L.sets.push(S);if(!quiet)liveDraft(L);
  L.state=L.rest>0&&!quiet?'rest':'ready';L.restStart=t;L.restEnd=t+L.rest;L.said10=false;L.restDone=false;
