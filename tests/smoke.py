@@ -45,7 +45,7 @@ with sync_playwright() as pw:
       SRC.hc.auto=true;actsTidy();check(ACTS.length===4&&!HID.length,'automatic recording did not return');
       SRC.hc.auto=false;actsTidy();check(ACTS.length===3&&HID.length===1,'auto setting repeat');
       ACTS=[];HID=[];
-      mergeActs([g,{...c,userEdit:{name:true}}]);check(ACTS.length===2,'edited record lost');
+      mergeActs([g,{...c,name:'E',userEdit:{name:true}}]);check(ACTS.length===1&&ACTS[0].name==='E','edited record lost');
       ACTS=[];HID=[];mergeActs([g,c]);
       return {visible:ACTS.length,hidden:HID.length};
     }''')

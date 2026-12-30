@@ -7,7 +7,8 @@ import vm from 'node:vm';
 const path=process.argv[2]||'index.html',html=readFileSync(path,'utf8');
 for(const [,script] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(script);
 const section=(from,to)=>{const a=html.indexOf(from),b=html.indexOf(to,a+from.length);assert.ok(a>=0&&b>a,from);return html.slice(a,b)};
-const context=vm.createContext({console,Map,Set,Date,Math,JSON});
+const context=vm.createContext({console,Map,Set,Date,Math,JSON,Intl});
+const __h=html.split("\n");const __pick=re=>__h.find(l=>re.test(l))||"";
 vm.runInContext(`
 let ACTS=[],HID=[],SRC={hc:{auto:false}},UI={},CACHE=new Map();const pendingDetails=new Map();
 const HID_LOSER={hc:1,strava:1,svfile:1,nrc:1,coros:1};
@@ -16,7 +17,7 @@ const sanitizeAct=a=>({...a}),SP=()=>({n:'running'}),guessSport=()=>null;
 const hcT=v=>Date.parse(v),hashStr=s=>s.replace(/[^a-z0-9]/gi,'');
 const HC_SPORT={running:'run'},HC_SUB={},HC_INDOOR={};
 const detKeep=()=>{},detAttach=()=>{},detMerge=()=>{};
-`+section('function actSig(', '/* ---------- 백업(JSON)')+
+`+'const TX_SEG=null;'+__pick(/^(const txG|function txG)/)+'\n'+__pick(/^function cutTx\(/)+'\n'+section('function actSig(', '/* ---------- 백업(JSON)')+
 section('function hcPkgOf(', '/* 운동 구간의 심박 표본')+
 section('function mergeBackupActs(', 'function mergeRec('),context);
 vm.runInContext(`
@@ -38,7 +39,7 @@ must(rows.map(a=>a.hcAuto).join(',')==='0,0,1,0','HC classification');
 mergeActs(rows);must(ACTS.length===3&&HID.length===1,'hide without loss');
 SRC.hc.auto=true;actsTidy();must(ACTS.length===4&&!HID.length,'show automatic record');
 SRC.hc.auto=false;actsTidy();must(ACTS.length===3&&HID.length===1,'toggle automatic record');
-ACTS=[];HID=[];mergeActs([g,{...c,userEdit:{name:true}}]);must(ACTS.length===2,'edited record priority');
+ACTS=[];HID=[];mergeActs([g,{...c,name:'E',userEdit:{name:true}}]);must(ACTS.length===1&&ACTS[0].name==='E','edited record priority');
 ACTS=[];HID=[];mergeBackupActs([g,c]);mergeBackupActs([g,c]);must(ACTS.length===1&&HID.length===1,'restore dedup');
 `,context);
 for(const file of ['vendor/chart.umd.js','vendor/leaflet.js','vendor/leaflet.css','vendor/images/marker-icon.png','vendor/images/layers.png','vendor/images/marker-shadow.png'])assert.ok(existsSync(join(dirname(path),file)),file);
