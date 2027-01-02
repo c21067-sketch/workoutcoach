@@ -2083,11 +2083,21 @@ function specSoccer(a,b){const d=a._det,o={max:+a.maxSpeed||null,sprints:null,hs
   B.forEach(x=>x.m=Math.round(x.m));o.bands=B;o.tot=sum(B,x=>x.m);o.sprints=sp;o.step=d.step;o.hsd=B[3].m+B[4].m;if(!o.max&&mx)o.max=mx*3.6}
  return o}
 /* 오르막·평지·내리막 나눠 보기(경사 ±3% 기준) */
-function terrain(a){const d=a._det;if(!d||!d.al||!d.ds)return null;const n=d.n;
- const G=new Float32Array(n).fill(NaN);if(chHas(d,'gr'))for(let i=0;i<n;i++)G[i]=d.gr[i];
- else{const w=Math.max(1,Math.round(30/d.step));for(let i=0;i<n;i++){const j=Math.max(0,i-w),k=Math.min(n-1,i+w);if(isNaN(d.al[j])||isNaN(d.al[k])||isNaN(d.ds[j])||isNaN(d.ds[k]))continue;const dd=d.ds[k]-d.ds[j];if(dd>5)G[i]=(d.al[k]-d.al[j])/dd*100}}
- const mk=()=>({t:0,d:0,hs:0,hw:0,gain:0,loss:0}),o={up:mk(),flat:mk(),down:mk()};let any=0;
- for(let i=1;i<n;i++){const g=G[i];if(isNaN(g)||isNaN(d.ds[i])||isNaN(d.ds[i-1]))continue;const dd=d.ds[i]-d.ds[i-1];if(dd<0||dd>200)continue;const q=g>3?o.up:g<-3?o.down:o.flat;
+/* 칸마다 움직인 거리는 세 곳에서 구해 보고(누적 거리 기록 · 속도×시간 · GPS 경로), 합이 이 운동의 거리와 가장 가까운 것을 써요.
+   누적 거리 기록이 중간에 멈추거나 끊긴 기록은 그것만 믿으면 오르막 거리가 0.03km처럼 나왔어요 */
+function terrainInc(a,d){const n=d.n,st=d.step,mk=()=>new Float32Array(n).fill(NaN),C=[];
+ if(d.ds){const o=mk();let t=0;for(let i=1;i<n;i++){const x=d.ds[i],y=d.ds[i-1];if(isNaN(x)||isNaN(y))continue;const dd=x-y;if(dd>=0&&dd<=Math.max(200,40*st)){o[i]=dd;t+=dd}}C.push({k:'ds',o,t})}
+ if(chHas(d,'sp')){const o=mk();let t=0;for(let i=1;i<n;i++){const v=d.sp[i];if(isNaN(v)||v<0||v>=40)continue;o[i]=v*st;t+=v*st}C.push({k:'sp',o,t})}
+ const K=d.trk;if(K&&K.t&&K.la&&K.t.length>1){const m=K.t.length,cum=new Float64Array(m);for(let j=1;j<m;j++){const dt=K.t[j]-K.t[j-1],dd=hav([K.la[j-1],K.lo[j-1]],[K.la[j],K.lo[j]]);cum[j]=cum[j-1]+(dt>0&&dd/dt<=40?dd:0)}
+  const at=ptsAt(Array.from(K.t,(t,j)=>[t,cum[j]]),true),o=mk();let t=0,prev=NaN;for(let i=0;i<n;i++){const c=at((i+1)*st);if(!isNaN(c)&&!isNaN(prev)&&c>=prev){o[i]=c-prev;t+=c-prev}prev=c}C.push({k:'trk',o,t})}
+ const C2=C.filter(c=>c.t>0);if(!C2.length)return null;const tot=+a.distance||0;
+ if(!(tot>0))return C2[0];const B=C2.reduce((b,c)=>Math.abs(c.t-tot)<Math.abs(b.t-tot)?c:b);return B.t>=tot*0.5&&B.t<=tot*2?B:null} /* 어느 것도 운동 거리의 절반~두 배 안에 들지 않으면 틀린 거리를 보여 주지 않고 카드를 빼요 */
+function terrain(a){const d=a._det;if(!d||!d.al)return null;const n=d.n,I=terrainInc(a,d);if(!I)return null;const inc=I.o;
+ const cum=new Float64Array(n).fill(NaN);{let c=0,on=false;for(let i=0;i<n;i++){if(!isNaN(inc[i])){c+=inc[i];on=true}if(on)cum[i]=c}}
+ const G=new Float32Array(n).fill(NaN);if(chHas(d,'gr')&&!d.grD)for(let i=0;i<n;i++)G[i]=d.gr[i];
+ else{const w0=Math.max(1,Math.round(30/d.step));for(let i=0;i<n;i++){if(isNaN(cum[i])||isNaN(d.al[i]))continue;for(let w=w0;w<=w0*8;w*=2){const j=Math.max(0,i-w),k=Math.min(n-1,i+w);if(isNaN(d.al[j])||isNaN(d.al[k])||isNaN(cum[j])||isNaN(cum[k]))break;const dd=cum[k]-cum[j];if(dd>=25){G[i]=clamp((d.al[k]-d.al[j])/dd*100,-40,40);break}}}} /* 앞뒤 30초를 보고, 그사이 25m도 못 갔으면(가파른 오르막을 천천히) 더 넓게 봐요 */
+ const mk=()=>({t:0,d:0,hs:0,hw:0,gain:0,loss:0}),o={up:mk(),flat:mk(),down:mk(),src:I.k};let any=0;
+ for(let i=1;i<n;i++){const g=G[i],dd=inc[i];if(isNaN(g)||isNaN(dd))continue;const q=g>3?o.up:g<-3?o.down:o.flat;
   q.t+=d.step;q.d+=dd;if(d.hr&&d.hr[i]>0){q.hs+=d.hr[i];q.hw++}const da=(d.al[i]-d.al[i-1]);if(!isNaN(da)){if(da>0)q.gain+=da;else q.loss-=da}any=1}
  return any&&o.up.t+o.down.t>60?o:null}
 function terrainCardHTML(a,R){if(!['run','hike','walk','bike'].includes(a.sport)||(R.elev||0)<30)return '';const T=terrain(a);if(!T)return '';
