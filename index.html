@@ -2084,21 +2084,28 @@ function specSoccer(a,b){const d=a._det,o={max:+a.maxSpeed||null,sprints:null,hs
  return o}
 /* 오르막·평지·내리막 나눠 보기(경사 ±3% 기준) */
 /* 칸마다 움직인 거리는 세 곳에서 구해 보고(누적 거리 기록 · 속도×시간 · GPS 경로), 합이 이 운동의 거리와 가장 가까운 것을 써요.
-   누적 거리 기록이 중간에 멈추거나 끊긴 기록은 그것만 믿으면 오르막 거리가 0.03km처럼 나왔어요 */
-function terrainInc(a,d){const n=d.n,st=d.step,mk=()=>new Float32Array(n).fill(NaN),C=[];
- if(d.ds){const o=mk();let t=0;for(let i=1;i<n;i++){const x=d.ds[i],y=d.ds[i-1];if(isNaN(x)||isNaN(y))continue;const dd=x-y;if(dd>=0&&dd<=Math.max(200,40*st)){o[i]=dd;t+=dd}}C.push({k:'ds',o,t})}
- if(chHas(d,'sp')){const o=mk();let t=0;for(let i=1;i<n;i++){const v=d.sp[i];if(isNaN(v)||v<0||v>=40)continue;o[i]=v*st;t+=v*st}C.push({k:'sp',o,t})}
+   누적 거리 기록이 중간에 멈추거나 끊긴 기록은 그것만 믿으면 오르막 거리가 0.03km처럼 나왔어요.
+   기록이 띄엄띄엄 찍힌 운동(스마트 기록)은 빈 칸을 건너뛰면 그사이 움직인 거리가 빠져서, 90초보다 짧은 빈 곳은 앞뒤 값을 이어요.
+   그보다 긴 빈 곳은 시계를 멈춘 때라 잇지 않아요 */
+var TN_M=25;
+function tnFill(a,maxGap){const n=a.length;let last=-1;for(let i=0;i<n;i++){if(isNaN(a[i]))continue;if(last>=0&&i-last>1&&i-last-1<=maxGap){const x=a[last],y=a[i];for(let k=last+1;k<i;k++)a[k]=x+(y-x)*(k-last)/(i-last)}last=i}return a}
+function terrainCum(a,d){const n=d.n,st=d.step,gap=Math.max(2,Math.round(90/st)),mk=()=>new Float64Array(n).fill(NaN),C=[];
+ if(d.ds){const o=mk();let off=0,prev=NaN,hi=NaN;for(let i=0;i<n;i++){const x=d.ds[i];if(isNaN(x))continue;if(!isNaN(prev)&&x<prev-50)off=hi; /* 기록 중간에 0부터 다시 센 거리 */const v=x+off;hi=isNaN(hi)?v:Math.max(hi,v);o[i]=hi;prev=x}C.push({k:'ds',o:tnFill(o,gap)})}
+ if(chHas(d,'sp')){const o=mk();let c=0,lastI=-1;for(let i=0;i<n;i++){const v=d.sp[i];if(isNaN(v)||v<0||v>=40)continue;const k=lastI<0?1:i-lastI;c+=v*st*(k<=gap?k:1);o[i]=c;lastI=i}if(lastI>=0)C.push({k:'sp',o:tnFill(o,gap)})}
  const K=d.trk;if(K&&K.t&&K.la&&K.t.length>1){const m=K.t.length,cum=new Float64Array(m);for(let j=1;j<m;j++){const dt=K.t[j]-K.t[j-1],dd=hav([K.la[j-1],K.lo[j-1]],[K.la[j],K.lo[j]]);cum[j]=cum[j-1]+(dt>0&&dd/dt<=40?dd:0)}
-  const at=ptsAt(Array.from(K.t,(t,j)=>[t,cum[j]]),true),o=mk();let t=0,prev=NaN;for(let i=0;i<n;i++){const c=at((i+1)*st);if(!isNaN(c)&&!isNaN(prev)&&c>=prev){o[i]=c-prev;t+=c-prev}prev=c}C.push({k:'trk',o,t})}
+  const at=ptsAt(Array.from(K.t,(t,j)=>[t,cum[j]]),true),o=mk();for(let i=0;i<n;i++){const c=at((i+0.5)*st);if(!isNaN(c))o[i]=c}C.push({k:'trk',o})}
+ C.forEach(c=>{let lo=NaN,hi=NaN;for(const v of c.o)if(!isNaN(v)){if(isNaN(lo))lo=v;hi=v}c.t=isNaN(lo)?0:hi-lo});
  const C2=C.filter(c=>c.t>0);if(!C2.length)return null;const tot=+a.distance||0;
- if(!(tot>0))return C2[0];const B=C2.reduce((b,c)=>Math.abs(c.t-tot)<Math.abs(b.t-tot)?c:b);return B.t>=tot*0.5&&B.t<=tot*2?B:null} /* 어느 것도 운동 거리의 절반~두 배 안에 들지 않으면 틀린 거리를 보여 주지 않고 카드를 빼요 */
-function terrain(a){const d=a._det;if(!d||!d.al)return null;const n=d.n,I=terrainInc(a,d);if(!I)return null;const inc=I.o;
- const cum=new Float64Array(n).fill(NaN);{let c=0,on=false;for(let i=0;i<n;i++){if(!isNaN(inc[i])){c+=inc[i];on=true}if(on)cum[i]=c}}
- const G=new Float32Array(n).fill(NaN);if(chHas(d,'gr')&&!d.grD)for(let i=0;i<n;i++)G[i]=d.gr[i];
- else{const w0=Math.max(1,Math.round(30/d.step));for(let i=0;i<n;i++){if(isNaN(cum[i])||isNaN(d.al[i]))continue;for(let w=w0;w<=w0*8;w*=2){const j=Math.max(0,i-w),k=Math.min(n-1,i+w);if(isNaN(d.al[j])||isNaN(d.al[k])||isNaN(cum[j])||isNaN(cum[k]))break;const dd=cum[k]-cum[j];if(dd>=25){G[i]=clamp((d.al[k]-d.al[j])/dd*100,-40,40);break}}}} /* 앞뒤 30초를 보고, 그사이 25m도 못 갔으면(가파른 오르막을 천천히) 더 넓게 봐요 */
+ if(!(tot>0))return C2[0];const B=C2.reduce((b,c)=>Math.abs(c.t-tot)<Math.abs(b.t-tot)?c:b);if(!(B.t>=tot*0.5&&B.t<=tot*2))return null;
+ const f=tot/B.t;if(Math.abs(f-1)>0.002){const o=B.o;for(let i=0;i<o.length;i++)if(!isNaN(o[i]))o[i]*=f}B.f=f;return B} /* 합은 이 운동의 거리(기기가 낸 값)에 맞춰요. GPS 경로는 흔들림만큼 길게 나오기도 해요 */ /* 어느 것도 운동 거리의 절반~두 배 안에 들지 않으면 틀린 거리를 보여 주지 않고 카드를 빼요 */
+function terrain(a){const d=a._det;if(!d||!d.al)return null;const n=d.n,I=terrainCum(a,d);if(!I)return null;const cum=I.o,gap=Math.max(2,Math.round(90/d.step));
+ const al=tnFill(Float64Array.from(d.al),gap);
+ const G=new Float32Array(n).fill(NaN),dev=chHas(d,'gr')&&!d.grD;if(dev){for(let i=0;i<n;i++)G[i]=d.gr[i];tnFill(G,gap)}
+ const w0=Math.max(1,Math.round(30/d.step)),need=TN_M;for(let i=0;i<n;i++){if(!isNaN(G[i])||isNaN(cum[i])||isNaN(al[i]))continue;for(let w=w0;w<=w0*8;w*=2){const j=Math.max(0,i-w),k=Math.min(n-1,i+w);if(isNaN(al[j])||isNaN(al[k])||isNaN(cum[j])||isNaN(cum[k]))break;const dd=cum[k]-cum[j];if(dd>=need){G[i]=clamp((al[k]-al[j])/dd*100,-40,40);break}}} /* 기기 경사가 없는 칸만: 앞뒤 30초를 보고, 그사이 need m도 못 갔으면(가파른 오르막을 천천히) 더 넓게 봐요 */
+ {let last=NaN;const L=new Float32Array(n).fill(NaN);for(let i=0;i<n;i++){if(!isNaN(G[i]))last=G[i];L[i]=last}last=NaN;for(let i=n-1;i>=0;i--){if(!isNaN(G[i])){last=G[i];continue}if(isNaN(cum[i]))continue;const a=L[i],b=last;G[i]=isNaN(a)?b:isNaN(b)?a:a;}} /* 경사를 못 낸 칸(맨 앞·뒤 30초, 아주 천천히 걸은 곳)은 가장 가까운 칸의 경사로 채워요. 비워 두면 짧은 운동에서 거리가 20~45% 빠졌어요 */
  const mk=()=>({t:0,d:0,hs:0,hw:0,gain:0,loss:0}),o={up:mk(),flat:mk(),down:mk(),src:I.k};let any=0;
- for(let i=1;i<n;i++){const g=G[i],dd=inc[i];if(isNaN(g)||isNaN(dd))continue;const q=g>3?o.up:g<-3?o.down:o.flat;
-  q.t+=d.step;q.d+=dd;if(d.hr&&d.hr[i]>0){q.hs+=d.hr[i];q.hw++}const da=(d.al[i]-d.al[i-1]);if(!isNaN(da)){if(da>0)q.gain+=da;else q.loss-=da}any=1}
+ for(let i=1;i<n;i++){const g=G[i],dd=cum[i]-cum[i-1];if(isNaN(g)||isNaN(dd)||dd<0)continue;const q=g>3?o.up:g<-3?o.down:o.flat;
+  q.t+=d.step;q.d+=dd;if(d.hr&&d.hr[i]>0){q.hs+=d.hr[i];q.hw++}const da=al[i]-al[i-1];if(!isNaN(da)){if(da>0)q.gain+=da;else q.loss-=da}any=1}
  return any&&o.up.t+o.down.t>60?o:null}
 function terrainCardHTML(a,R){if(!['run','hike','walk','bike'].includes(a.sport)||(R.elev||0)<30)return '';const T=terrain(a);if(!T)return '';
  const bk=a.sport==='bike',tot=T.up.t+T.flat.t+T.down.t||1,sp=x=>x.t&&x.d>=50?(bk?`${r1(x.d/x.t*3.6)}<small>km/h</small>`:`${fmtPace(x.t/(x.d/1000))}<small>/km</small>`):'—';
