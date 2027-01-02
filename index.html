@@ -1044,7 +1044,7 @@ html.fs1 .mopts button{font-size:13.5px}html.fs2 .mopts button{font-size:14.5px}
 #weekProg .kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#weekProg .kpis.k4 .kpi{padding:9px 7px;min-width:0}#weekProg .kpis.k4 .kpi b{font-size:18px}#weekProg .kpis.k4 .kpi em{font-size:12px;overflow-wrap:anywhere} /* 네 칸짜리 좁은 칸에서 ‘모르는 운동 2번’이 ‘모르는 운…’으로 잘려 몇 번인지 안 보였어요 — 줄을 바꿔 다 보여 줘요(L06-001) */
 /* 글은 낱말 가운데서 줄을 바꾸지 않아요. 띄어쓰기 없는 아주 긴 글(파일 이름·주소)만 칸 끝에서 끊어요 — 활동 상세·창·자세히 보기·라이브 코칭 */
 #v-acts,.sheet .pn,.lp-pn,.plv,.xdlg .pn{word-break:keep-all;overflow-wrap:anywhere}
-/* 꾹 누르면 자세한 데이터가 열리는 칸: 오른쪽 위 점 대신 칸 뒤로 은은한 네온 빛(원래 그림자는 그대로 두고 빛을 더해요. 움직임은 없어요) */.kpi.lp-ok{position:relative;isolation:isolate;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 0 1px rgba(198,244,50,.18),0 0 14px -2px rgba(198,244,50,.32),0 0 30px -10px rgba(198,244,50,.28)}.kpi.lp-ok::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:radial-gradient(130% 90% at 50% 120%,rgba(198,244,50,.13),transparent 62%)}html[data-theme=light] .kpi.lp-ok{box-shadow:inset 0 1px 0 #fff,0 6px 14px -10px rgba(15,23,42,.22),0 0 0 1px rgba(101,163,13,.22),0 0 14px -3px rgba(101,163,13,.34),0 0 28px -10px rgba(101,163,13,.3)}html[data-theme=light] .kpi.lp-ok::after{background:radial-gradient(130% 90% at 50% 120%,rgba(101,163,13,.11),transparent 62%)}.lp-pn .kpi::after{display:none}.lp-pn .kpi.lp-ok{box-shadow:none}.lp-hint{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:0 0 8px;border-radius:12px;background:var(--acc-soft);border:1px solid var(--acc-line);color:var(--tx)}.lp-hint .chip{color:var(--tx)}
+/* 꾹 누르면 자세한 데이터가 열리는 칸: 오른쪽 위 점 대신 얇은 네온 테두리와 칸 안쪽 빛. 바깥 빛은 2px 안에서 끝나 칸 사이 틈(가장 좁은 곳 6px)의 절반에 닿지 않아요. 움직임은 없어요 */.kpi.lp-ok{position:relative;isolation:isolate;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 0 1px rgba(198,244,50,.42),inset 0 0 12px -3px rgba(198,244,50,.32),0 0 2px 0 rgba(198,244,50,.45)}.kpi.lp-ok::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:radial-gradient(130% 90% at 50% 120%,rgba(198,244,50,.12),transparent 62%)}html[data-theme=light] .kpi.lp-ok{box-shadow:inset 0 1px 0 #fff,0 6px 14px -10px rgba(15,23,42,.22),inset 0 0 0 1px rgba(101,163,13,.42),inset 0 0 12px -3px rgba(101,163,13,.26),0 0 2px 0 rgba(101,163,13,.4)}html[data-theme=light] .kpi.lp-ok::after{background:radial-gradient(130% 90% at 50% 120%,rgba(101,163,13,.1),transparent 62%)}.lp-pn .kpi::after{display:none}.lp-pn .kpi.lp-ok{box-shadow:none}.lp-hint{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:0 0 8px;border-radius:12px;background:var(--acc-soft);border:1px solid var(--acc-line);color:var(--tx)}.lp-hint .chip{color:var(--tx)}
 </style>
 </head>
 <body>
@@ -7941,7 +7941,7 @@ function geoGet(){
  return {lat:r.coords.latitude,lon:r.coords.longitude,acc:r.coords.accuracy}})()}
 async function wxPos(){WX_NEED=false; /* [보3] */
  if(WXC.loc==='place'&&WXC.place&&isFinite(WXC.place.lat))return Object.assign({how:'place'},WXC.place);
- try{/* [보3] 누르지 않았고 아직 허락도 없으면 묻지 않아요 */{const ask=Date.now()-WX_ASK<6e4;WX_ASK=0;if(!ask&&!(await geoOk())){WX_NEED=!((WXC.place&&isFinite(WXC.place.lat))||(WXC.lastGps&&isFinite(WXC.lastGps.lat)));throw new Error('위치 허락이 아직 없어요')}}
+ try{if(window.__WCBG)throw new Error('앱을 닫아 둔 동안이라 지난번 위치를 써요'); /* [위젯] 화면 없이 돌 때는 위치를 새로 묻거나 켜지 않아요 *//* [보3] 누르지 않았고 아직 허락도 없으면 묻지 않아요 */{const ask=Date.now()-WX_ASK<6e4;WX_ASK=0;if(!ask&&!(await geoOk())){WX_NEED=!((WXC.place&&isFinite(WXC.place.lat))||(WXC.lastGps&&isFinite(WXC.lastGps.lat)));throw new Error('위치 허락이 아직 없어요')}}
  const p=await geoGet();return {how:'gps',lat:Math.round(p.lat*1e3)/1e3,lon:Math.round(p.lon*1e3)/1e3,acc:p.acc,name:null}}
  catch(e){const why=String(e&&e.message||e),b=WXC.place&&isFinite(WXC.place.lat)?WXC.place:WXC.lastGps&&isFinite(WXC.lastGps.lat)?WXC.lastGps:null;
   if(b)return Object.assign({how:'fallback',why,name:b.name||'지난번 위치'},{lat:b.lat,lon:b.lon});
@@ -19385,10 +19385,41 @@ function widgetPayload(){
   last={name:cutTx(L.name||s.n,60),icon:s.i||'🏅',t:Date.parse(L.date)||0,km:R.dist?Math.round(R.dist/10)/100:0,dur:Math.round(R.dur||+L.duration||0)}}
  const h=HD(hToday());
  const rec=(k,n)=>{let d=hToday();for(let i=0;i<n;i++){const x=+HD(d)[k];if(isFinite(x)&&x>0)return {v:Math.round(x),day:d};d=dayAdd(d,-1)}return null};
- let wx=null;try{if(WX&&WX.cur){const W=wxAssess(WX);if(W&&isFinite(W.score))wx={score:Math.round(W.score),lv:W.lv,at:WX.at||0}}}catch(e){}
+ let wx=null;try{if(WX&&WX.cur){const W=wxAssess(WX);wx=Object.assign({score:W&&isFinite(W.score)?Math.round(W.score):null,lv:W&&W.lv||'info',at:WX.at||0},wxWidgetNote(WX))}}catch(e){}
  return {v:1,at:Date.now(),day:hToday(),theme:themePref(),wk0,lv:C.lv||'info',label:String(C.label||''),score:C.score!=null?Math.round(C.score):null,
   say:C.docAsk?'의사 확인 후 · '+String(C.say||'').replace(/^오늘은 /,''):String(C.say||''),name:cutTx(S.name||'',20),week,days,today:(now.getDay()+6)%7,last,
   health:{sleep:h.sleep?Math.round(h.sleep):null,hrv:h.hrv?Math.round(h.hrv):null,rhr:h.rhr?Math.round(h.rhr):null},wx,bb:rec('bbMax',2),rhr:rec('rhr',7)}}
+/* [위젯] 야외 지수 칸 대신 보여 줄 것: 지금 기온 · 체감 · 특이사항 한 줄(kind: storm·rain·snow·soon·dust·wind·none) */
+function wxWidgetNote(m){const c=m.cur||{},r=x=>x==null||!isFinite(x)?null:Math.round(x),o={t:r(c.t),feels:r(c.feels),ic:wxIco(c),place:cutTx(String(m.loc&&m.loc.name||''),20)};
+ const nm=p=>PTY_N[+p]||'비',hr=k=>{const h=+String(k).slice(8,10),d=String(k).slice(0,8)!==kstParts(Date.now()).ymd;return `${d?'내일 ':''}${h}시`};
+ if(c.lgt>0)return Object.assign(o,{note:'지금 뇌우',kind:'storm'});
+ if(+c.pty>0)return Object.assign(o,{note:'지금 '+nm(c.pty),kind:isSnow(c.pty)&&!isRain(c.pty)?'snow':'rain'});
+ const nx=(m.hours||[]).slice(0,6).find(h=>h&&(h.lgt>0||+h.pty>0||(h.pop!=null&&h.pop>=60)));
+ if(nx){const w=nx.lgt>0?'뇌우':+nx.pty>0?nm(nx.pty):(nx.t!=null&&nx.t<=0?'눈':'비')+` ${Math.round(nx.pop)}%`;return Object.assign(o,{note:`${hr(nx.k)} ${w}`,kind:nx.lgt>0?'storm':+nx.pty>0&&isSnow(nx.pty)&&!isRain(nx.pty)||(!(+nx.pty)&&nx.t!=null&&nx.t<=0)?'snow':'soon'})}
+ const pm=pmWorst(c);if(pm&&pm.i>=2)return Object.assign(o,{note:'먼지 '+pm.n,kind:'dust'});
+ const ws=Math.max(c.ws||0,(c.gust||0)*.65);if(ws>=9)return Object.assign(o,{note:`강풍 ${Math.round(ws)}m/s`,kind:'wind'});
+ return Object.assign(o,{note:SKY_N[+c.sky]||'특이사항 없음',kind:'none'})}
+/* [위젯] 앱을 닫아 둔 동안 1시간마다: 휴대폰이 이 파일을 화면 없이 열어(window.__WCBG) 저장된 기록으로 컨디션 지수를 다시 계산하고, 날씨를 새로 받아 위젯에 넘겨요.
+   · 운동·건강 기록은 읽기만 해요(저장하지 않음). 새로 받은 날씨만 앱과 같은 곳에 저장해 다음에 앱을 열 때 그대로 써요.
+   · 새벽 동기화가 받은 어젯밤 수면·HRV·안정시 심박은, 앱에 아직 없는 값만 이번 계산에 잠깐 넣어요(저장하지 않음) */
+async function bgWidget(){const B=window.WCBG,out=o=>{try{B.done(JSON.stringify(o))}catch(e){}};
+ try{
+  try{await openWorkoutStore()}catch(e){dbLocked=true}
+  try{await vaultInit()}catch(e){}
+  const cl=[];for(const it of ACTS){let c;try{c=sanitizeAct(it,false,true)}catch(e){}if(c)cl.push(c)}ACTS=cl;
+  REC=REC.map(r=>{try{return cleanRec(r,true)}catch(e){return null}}).filter(Boolean);sortActs();
+  let nt=null;try{nt=JSON.parse(B.night()||'null')}catch(e){}
+  const t=hToday(),used=[];
+  if(nt&&nt.day===t){const d=HEALTH.days[t]=Object.assign({},HEALTH.days[t]);
+   if(d.sleep==null&&nt.sleepMin>0&&nt.sleepMin<=1440){d.sleep=Math.round(nt.sleepMin*60);used.push('sleep')}
+   if(d.hrv==null&&nt.hrv>=1&&nt.hrv<=300){d.hrv=Math.round(nt.hrv*10)/10;used.push('hrv')}
+   if(d.rhr==null&&nt.rhr>=20&&nt.rhr<=150){d.rhr=Math.round(nt.rhr*10)/10;used.push('rhr')}
+   if(!used.length&&!Object.keys(d).length)delete HEALTH.days[t]}
+  HSM_N=-1;RC_KEY='';COACH_LAST=null;dirty();
+  const w0=WX&&WX.at||0;if(!WX||Date.now()-w0>45*60e3)await wxLoad(true);
+  const p=widgetPayload();p.bg=1;
+  out({ok:1,json:JSON.stringify(p),wxNew:(WX&&WX.at||0)!==w0,wxErr:WX_ERR?String(WX_ERR).slice(0,160):'',night:used.join(',')})
+ }catch(e){out({ok:0,err:String(e&&e.message||e).slice(0,200)})}}
 function widgetPush(){if(!WIDGET_ON)return;
  let j;try{const p=widgetPayload();j=JSON.stringify(Object.assign({},p,{at:0}));if(j===WIDGET_LAST)return;WIDGET_LAST=j;j=JSON.stringify(p)}catch(e){try{console.error(e)}catch(_){}return}
  capCall('CoachWidget','update',{json:j}).catch(()=>{WIDGET_LAST=''})}
@@ -19421,6 +19452,7 @@ const WIN_LOAD={
  [LS_GOALS]:v=>{GOALS=asArr(v).map(goalClean).filter(Boolean).slice(0,6)},
  [LS_SPORTS]:v=>{if(Array.isArray(v.list))MYSP={list:v.list.filter(k=>MYSP_KEYS.includes(k)),asked:!!v.asked}},
  [LS_PLAN]:v=>{PLAN=planClean(v);PLAN_CACHE=null},
+ [LS_WX]:v=>{if(v&&v.cur&&(!WX||+v.at>+WX.at))WX=v}, /* [위젯] 앱을 닫아 둔 동안 받은 날씨 */
  [LS_DEL]:v=>{DELS=asArr(v).filter(x=>x.id).slice(-3000);DEL_ID=new Set(DELS.map(x=>x.id));DEL_SIG=new Set(DELS.map(x=>x.sig).filter(Boolean))}};
 let WIN_STALE=false,WIN_Q=Promise.resolve();
 const WIN_BC=(()=>{try{return typeof BroadcastChannel==='function'?new BroadcastChannel('tc2-win'):null}catch(e){return null}})();
@@ -19445,6 +19477,7 @@ async function winPull(m){
  ACTS=ACTS.filter(a=>!out(a.id)).concat(add);HID=HID.filter(h=>!out(h.a.id)).concat(hid);SM_K=null;sortActs();winFresh()}
 if(WIN_BC)WIN_BC.onmessage=e=>{WIN_Q=WIN_Q.then(()=>winPull(e.data)).catch(()=>{})};
 (async function init(){
+ if(window.__WCBG){bgWidget();return} /* [위젯] 휴대폰이 1시간마다 화면 없이 열 때 */
  window.__APP_STARTING=true;
  try{
  document.body.inert=true;
