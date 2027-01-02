@@ -19424,7 +19424,23 @@ function widgetPush(){if(!WIDGET_ON)return;
  let j;try{const p=widgetPayload();j=JSON.stringify(Object.assign({},p,{at:0}));if(j===WIDGET_LAST)return;WIDGET_LAST=j;j=JSON.stringify(p)}catch(e){try{console.error(e)}catch(_){}return}
  capCall('CoachWidget','update',{json:j}).catch(()=>{WIDGET_LAST=''})}
 function widgetSoon(ms){if(!WIDGET_ON)return;clearTimeout(WIDGET_T);WIDGET_T=setTimeout(widgetPush,ms==null?1500:ms)}
-function widgetOpenTab(t){if(EXIT_OPEN)exitClose();if(t==='post'){if(UI.tab!=='home')goTab('home');setTimeout(()=>{try{const L=postFresh();if(L.length)postSheet(L[0].id)}catch(e){}},4000);return}
+/* [위젯] 2×2 지표 위젯의 칸을 누르면 그 칸의 정보로 바로 가요: cond 컨디션 지수(건강 탭) · wx 날씨 카드(홈) · rhr 안정시 심박 자세히 보기 · pose 라이브 자세 코칭.
+   · 라이브 코칭을 하는 중이면 아무것도 끊지 않아요. 적던 창(고친 칸이 있는 창)이 떠 있으면 그대로 두고 알려 줘요. 그 밖의 창은 닫고 가요.
+   · 카메라는 켜지 않아요. 라이브 화면까지 열고, 시작은 직접 눌러요. 자세히 볼 자료가 없으면 그 탭의 맨 위(그 카드 자리)로 가요 */
+function sheetEdited(){const pn=$('#sheetPn');if(!pn)return false;return [...pn.querySelectorAll('input,textarea,select')].some(e=>{if(e.type==='hidden'||e.type==='file'||e.disabled)return false;if(e.tagName==='SELECT')return [...e.options].some(o=>o.selected!==o.defaultSelected);if(e.type==='checkbox'||e.type==='radio')return e.checked!==e.defaultChecked;return e.value!==e.defaultValue})}
+function widgetGo(k){
+ if(typeof POSE_LIVE!=='undefined'&&POSE_LIVE.on){toast(k==='pose'?'라이브 자세 코칭이 이미 진행 중이에요':'라이브 자세 코칭 중이라 화면을 그대로 뒀어요',3500);return}
+ if(sheetOpen()&&sheetEdited()){toast('적던 창이 열려 있어 그대로 뒀어요. 창을 닫은 뒤 위젯을 다시 눌러 주세요',4500);return}
+ let shut=false;if(sheetOpen()){closeSheet();shut=true}try{if(LP.open){lpClose();shut=true}}catch(e){}
+ /* 닫을 때 뒤로 가기 기록을 하나 지우는데(history.back), 그게 끝나기 전에 새 화면을 쌓으면 기록이 어긋나요 → 잠깐 기다렸다가 가요 */
+ setTimeout(()=>{
+  if(k==='pose'){poseSheetRender('live');return}
+  if(k==='rhr'){EXTRA_ACTIONS.dbgo({dataset:{v:'rhr'}});setTimeout(()=>{try{const v=$('#v-health'),c=v&&[...v.querySelectorAll('.kpi')].find(x=>lpLabel(x)==='안정시 심박'),info=c&&lpResolve(c,v);if(info&&!LP.open&&!sheetOpen()){c.scrollIntoView({block:'center'});lpOpen(c,info)}}catch(e){}},200);return} /* 오늘 값이 있으면 그 칸의 ‘자세히’(꾹 누르면 열리는 창)까지 열어요. 없으면 추이 그래프 자리 */
+  const spot=(tab,id)=>{if(tab==='health'){UI.hSeg='data';UI.hDate=null}goTab(tab);setTimeout(()=>{if(document.getElementById(id))goSpot(id);else window.scrollTo(0,0)},120)};
+  if(k==='cond')spot('health','hReady');
+  else if(k==='wx'){spot('home','wxCard');try{wxEnsure()}catch(e){}}
+ },shut?350:0)}
+function widgetOpenTab(t){if(EXIT_OPEN)exitClose();if(typeof t==='string'&&t.slice(0,2)==='w:'){widgetGo(t.slice(2));return}if(t==='post'){if(UI.tab!=='home')goTab('home');setTimeout(()=>{try{const L=postFresh();if(L.length)postSheet(L[0].id)}catch(e){}},4000);return}
  if(!t||!VIEWS[t])return;const old=(t==='acts'&&!!UI.detail)||(t==='health'&&(UI.hSeg==='rec'||!!UI.hDate)); /* 열어 둔 상세·지난 날짜가 아니라 위젯이 보여 준 화면(목록·오늘)으로 */
  if(t==='acts')UI.detail=null;if(t==='health'){UI.hSeg='data';UI.hDate=null}
  if(UI.tab!==t||old)goTab(t);else if(!sheetOpen())window.scrollTo(0,0)} /* 적던 창이 떠 있으면 그대로 둬요 */
